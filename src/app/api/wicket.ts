@@ -787,7 +787,7 @@ export async function recalculate(
   }, options)
 }
 
-export type MaterialAttributeDataType = 'string' | 'integer' | 'decimal' | 'boolean' | 'option'
+export type MaterialAttributeDataType = 'string' | 'integer' | 'decimal' | 'boolean' | 'option' | 'color' | 'coating' | 'materialReference'
 
 export interface MaterialUnitDto {
   code: string
@@ -814,6 +814,8 @@ export interface MaterialAttributeDefinitionDto {
   code: string
   name: string
   dataType: MaterialAttributeDataType
+  referencedMaterialTypeId?: number | null
+  isMultiple?: boolean
   unit: MaterialUnitDto | null
   isRequired: boolean
   isFilterable: boolean
@@ -846,6 +848,8 @@ export interface MaterialItemDto {
   price: number
   unit: MaterialUnitDto
   attributes: Record<string, string | number | boolean>
+  /** Reference characteristic code to selected material IDs; single references also use arrays. */
+  references?: Record<string, number[]>
   imageUrls: string[]
   documents: MaterialDocumentDto[]
 }
