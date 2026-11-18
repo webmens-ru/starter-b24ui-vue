@@ -588,7 +588,7 @@ export async function getAssortmentJumper(
   return { assortmentJumper: parsePipeOptions(raw, 'assortmentJumper') }
 }
 
-/** Primer option IDs point to universal materials of type primer; primerId remains the selection FK. */
+/** Primer option IDs point to universal materials of type primer; thinnerId identifies the paint type’s optional thinner. */
 export async function getColorShield(
   modelId: string | number
 ): Promise<{ colorShield: PaintItem[]; paintCategories?: PaintCategoryItem[] }> {

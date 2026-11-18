@@ -211,6 +211,7 @@ export interface PaintItem {
   isCustomerSupplied: boolean
   paintTypeId: number | null
   paintTypeName: string | null
+  thinnerId?: number | null
   consumptionRate: number | null
   /** Reference material cost per m² at normative consumption, excluding work. */
   priceM2?: number | null
