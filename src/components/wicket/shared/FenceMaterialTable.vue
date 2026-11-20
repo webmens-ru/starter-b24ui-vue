@@ -54,7 +54,7 @@ function goToPage(page: number): void { emit('page', page) }
     </div>
 
     <p v-if="selectionLocked" data-testid="locked-yard-material" class="font-semibold">
-      Штакетник как на фасаде: {{ selectedRow?.material }} · {{ selectedRow?.typeOfCoating }}.
+      Штакетник как на фасаде: {{ selectedRow?.material }}<template v-if="selectedRow?.typeOfCoating"> · {{ selectedRow.typeOfCoating }}</template>.
     </p>
     <slot name="appearance" />
 
