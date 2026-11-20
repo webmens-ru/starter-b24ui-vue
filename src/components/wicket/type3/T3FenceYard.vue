@@ -44,6 +44,7 @@ function openModal(msg: string, title = 'Внимание') {
 
 const inheritedGap = computed(() => calc.gapName.value)
 const widthLocked = computed(() => inheritedGap.value !== null && inheritedGap.value > 0)
+const materialLocked = computed(() => widthLocked.value && calc.fillSide.value === 2 && !!calc.idFacade.value)
 const inheritedMode = computed(() => calc.layingFacadeCode.value ?? (inheritedGap.value === 0 ? 'butt' : inheritedGap.value === null ? null : 'gap'))
 
 const filters = reactive({
@@ -64,6 +65,16 @@ let tableRevision = 0
 const pagination   = ref<SidingPagination>({ page: 1, pageSize: 100, totalCount: 0, pageCount: 1 })
 
 async function loadTable(page = currentPage.value) {
+  if (materialLocked.value) {
+    const changed = String(calc.idYard.value) !== String(calc.idFacade.value)
+    const snapshot = await inheritedYardLaying(calc, inheritedMode.value, inheritedGap.value)
+    if (!isCurrent()) return
+    applyYardSnapshot(calc, snapshot)
+    selectedRow.value = restoreFromCalc()
+    rows.value = selectedRow.value ? [selectedRow.value] : []
+    if (changed && selectedRow.value) await persistSelection(selectedRow.value)
+    return
+  }
   const revision = ++tableRevision
   const current = () => isCurrent() && revision === tableRevision
   tableLoading.value = true
@@ -117,6 +128,7 @@ function restoreFromCalc(): FenceRow | null {
 }
 
 async function save(row: FenceRow) {
+  if (materialLocked.value && String(row.id) !== String(calc.idFacade.value)) throw new Error('Штакетник двора должен совпадать с фасадом')
   if (widthLocked.value && Number(row.widthFence) !== Number(calc.thicknessFacade.value)) throw new Error('Ширина штакетника двора должна совпадать с фасадом')
   if (!isCurrent()) throw new Error('Расчёт изменился')
 
@@ -210,6 +222,7 @@ async function persistSelection(row: FenceRow | null): Promise<boolean> {
 
 let selectionRevision = 0
 async function selectRow(row: FenceRow) {
+  if (materialLocked.value) return
   if (saving.value || edgeSaving.value) return
   const revision = ++selectionRevision
   if (String(calc.idYard.value) !== String(row.id)) {
@@ -287,7 +300,7 @@ onMounted(async () => {
     <p v-if="saveError" role="alert" class="text-red-700">{{ saveError }}</p>
 
     <FenceMaterialTable
-      :model-id="calc.modelId.value" :rows="rows" :selected-row="selectedRow"
+      :selection-locked="materialLocked" :model-id="calc.modelId.value" :rows="rows" :selected-row="selectedRow"
       :loading="tableLoading" :filters="filters" :pagination="pagination"
       @update:filters="Object.assign(filters, $event)"
       @select="selectRow" @deselect="deselectRow" @page="goToPage"

@@ -266,3 +266,25 @@ it('preserves appearance IDs for a compatible selected yard material', async () 
   expect(c.manufacturerYardId.value).toBe(4)
   expect(c.fenceEdgeYardId.value).toBe(7)
 })
+
+it('copies the exact facade material and defaults its appearance for double-sided gap laying', async () => {
+  const c = useCalculation()
+  c.fillSide.value = 2
+  c.colorFacadeId.value = 84
+  c.materialFacade.value = 'Новый материал фасада'
+  c.fenceEdgeFacadeId.value = 7
+  const w = page()
+  await flushPromises()
+  await w.get('[data-testid="laying-gap"]').setValue()
+  await w.get('[data-testid="type3-gap-select"]').setValue('17')
+  await flushPromises()
+  expect(c.idYard.value).toBe(c.idFacade.value)
+  expect(c.colorYardId.value).toBe(84)
+  expect(c.data.value.find(block => block.blockCode === 'fillingYard')?.params.some(param => param.paramCode === 'material' && param.value === 'Новый материал фасада')).toBe(true)
+  expect(c.fenceEdgeYardId.value).toBe(7)
+  c.colorYardId.value = 24
+  c.fenceEdgeYardId.value = 8
+  await w.vm.validateBeforeLeave()
+  expect(c.colorYardId.value).toBe(24)
+  expect(c.fenceEdgeYardId.value).toBe(8)
+})

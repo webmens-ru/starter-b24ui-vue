@@ -156,7 +156,7 @@ it('marks missing laying incomplete and blocks sidebar jumps past filling', () =
 })
 
 it('rejects independently saved yard gap or physical width in gap mode', () => {
-  const shared = state({ yardTrimCode: 'none', idFacade: 100, idYard: 101, fillSide: 2, layingFacadeCode: 'gap', gapName: 28, layingYardCode: 'gap', gapYardMm: 28, thicknessFacade: '100', thicknessYard: '100.0' })
+  const shared = state({ yardTrimCode: 'none', idFacade: 100, idYard: 100, fillSide: 2, layingFacadeCode: 'gap', gapName: 28, layingYardCode: 'gap', gapYardMm: 28, thicknessFacade: '100', thicknessYard: '100.0' })
   expect(type3Route.validations(shared).get('page2')?.valid).toBe(true)
   expect(type3Route.validations({ ...shared, gapYardMm: 17 }).get('page2')?.valid).toBe(false)
   expect(type3Route.validations({ ...shared, thicknessYard: '120' }).get('page2')?.valid).toBe(false)
@@ -183,4 +183,10 @@ it('selects edges inside material pages and skips standalone edge steps', () => 
   expect(getNextPage('page2_yard_fence', s)).not.toBe('page2_yard_fence_edge')
   expect(getPrevPage('page2_yard_fence_edge', s)).toBe('page2_yard_fence')
   expect(getNextPage('page2_facade_fence', state({ hasFenceEdges: false }))).toBe('page2_facade_fence_laying')
+})
+
+it('rejects another yard material ID in gap mode even with the same width', () => {
+  const s = state({ fillSide: 2, idFacade: 100, idYard: 101, layingFacadeCode: 'gap', gapName: 28, layingYardCode: 'gap', gapYardMm: 28, thicknessFacade: '100', thicknessYard: '100', yardTrimCode: 'none' })
+  expect(type3Route.validations(s).get('page2')?.valid).toBe(false)
+  expect(type3Route.validations({ ...s, idYard: 100 }).get('page2')?.valid).toBe(true)
 })

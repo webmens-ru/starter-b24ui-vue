@@ -131,8 +131,7 @@ async function save(row: FenceRow) {
   await reconcileFacadeLaying(calc, row.widthFence)
   if (!isCurrent()) throw new Error('Расчёт изменился')
 
-  const yardSnapshot = await inheritedYardLaying(calc, calc.layingFacadeCode.value ?? (calc.gapName.value === null ? null : calc.gapName.value === 0 ? 'butt' : 'gap'), calc.gapName.value, row.widthFence)
-  if (!isCurrent()) throw new Error('Расчёт изменился')
+
 
   calc.idFacade.value                = row.id
   calc.manufacturerFacadeId.value = row.manufacturerId ?? null
@@ -143,6 +142,9 @@ async function save(row: FenceRow) {
   calc.thicknessFacade.value         = String(row.widthFence)
   calc.typeOfCoatingFacade.value   = row.typeOfCoating
   calc.reliefFacadeImage.value       = row.profileImage ?? ''
+
+  const yardSnapshot = await inheritedYardLaying(calc, calc.layingFacadeCode.value ?? (calc.gapName.value === null ? null : calc.gapName.value === 0 ? 'butt' : 'gap'), calc.gapName.value, row.widthFence)
+  if (!isCurrent()) throw new Error('Расчёт изменился')
 
   calc.updateOrCreateBlock('fillingFacade', [
     { paramCode: 'materialManufacturer', name: 'Производитель материала', value: calc.materialSupplierFacade.value },

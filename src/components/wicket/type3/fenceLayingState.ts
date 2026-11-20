@@ -9,15 +9,15 @@ export interface FenceYardSnapshot {
   layingYardCode: 'butt' | 'gap' | null
   gapYardMm: number | null
   numberOfSticksYard: number | null
-  idYard?: null
-  widthFenceYard?: null
-  materialSupplierYard?: null
-  materialYard?: null
-  typeOfCoatingYard?: null
-  colorYard?: null
-  colorYardId?: null
-  manufacturerYardId?: null
-  fenceEdgeYardId?: null
+  idYard?: string | number | null
+  widthFenceYard?: string | number | null
+  materialSupplierYard?: string | null
+  materialYard?: string | null
+  typeOfCoatingYard?: string | null
+  colorYard?: string | null
+  colorYardId?: string | number | null
+  manufacturerYardId?: string | number | null
+  fenceEdgeYardId?: number | null
 }
 
 /** Yard inherits facade geometry; changing material must never pick a different gap. */
@@ -26,9 +26,43 @@ export async function inheritedYardLaying(
   facadeWidth: string | number = calc.thicknessFacade.value,
   yardWidth: string | number = calc.thicknessYard.value,
 ): Promise<FenceYardSnapshot> {
+  const inheritedMaterial: Partial<FenceYardSnapshot> = {}
+  if (calc.fillSide.value === 2 && mode === 'gap' && gap !== null && gap > 0 && calc.idFacade.value) {
+    if (String(calc.idYard.value) !== String(calc.idFacade.value)) {
+      calc.yardTrimCode.value = null
+      calc.idYard.value = calc.idFacade.value
+      calc.thicknessYard.value = String(facadeWidth)
+      calc.materialYard.value = calc.materialFacade.value
+      calc.materialSupplierYard.value = calc.materialSupplierFacade.value
+      calc.manufacturerYardId.value = calc.manufacturerFacadeId.value
+      calc.typeOfCoatingYard.value = calc.typeOfCoatingFacade.value
+      calc.formYard.value = calc.formFacade.value
+      calc.reliefYardImage.value = calc.reliefFacadeImage.value
+      calc.colorYardId.value = calc.colorFacadeId.value
+      calc.colorYard.value = calc.colorFacade.value
+      calc.colorYardHex.value = calc.colorFacadeHex.value
+      calc.colorYardImage.value = calc.colorFacadeImage.value
+      calc.fenceEdgeYardId.value = calc.fenceEdgeFacadeId.value
+    }
+    if (calc.colorYardId.value == null) {
+      calc.colorYardId.value = calc.colorFacadeId.value
+      calc.colorYard.value = calc.colorFacade.value
+      calc.colorYardHex.value = calc.colorFacadeHex.value
+      calc.colorYardImage.value = calc.colorFacadeImage.value
+    }
+    if (calc.fenceEdgeYardId.value == null) calc.fenceEdgeYardId.value = calc.fenceEdgeFacadeId.value
+    calc.thicknessYard.value = String(facadeWidth)
+    yardWidth = facadeWidth
+    Object.assign(inheritedMaterial, {
+      idYard: calc.idFacade.value, widthFenceYard: facadeWidth,
+      materialYard: calc.materialYard.value, materialSupplierYard: calc.materialSupplierYard.value,
+      manufacturerYardId: calc.manufacturerYardId.value, typeOfCoatingYard: calc.typeOfCoatingYard.value,
+      colorYard: calc.colorYard.value, colorYardId: calc.colorYardId.value, fenceEdgeYardId: calc.fenceEdgeYardId.value,
+    })
+  }
   const yardTrimCode = mode === 'gap' && gap !== null && gap > 0 && gap === calc.gapName.value && Number(facadeWidth) === Number(calc.thicknessFacade.value) && Number(yardWidth) === Number(calc.thicknessYard.value) ? calc.yardTrimCode.value : null
   const preserveButt = mode === 'butt' && gap === 0 && calc.layingYardCode.value === 'butt' && calc.gapYardMm.value === 0 && Number(facadeWidth) === Number(calc.thicknessFacade.value) && Number(yardWidth) === Number(calc.thicknessYard.value)
-  const result: FenceYardSnapshot = { yardButtTrimCode: preserveButt ? calc.yardButtTrimCode.value : null, yardButtTrimSide: preserveButt ? calc.yardButtTrimSide.value : null, yardTrimCode, layingYardCode: mode, gapYardMm: gap, numberOfSticksYard: null }
+  const result: FenceYardSnapshot = { ...inheritedMaterial, yardButtTrimCode: preserveButt ? calc.yardButtTrimCode.value : null, yardButtTrimSide: preserveButt ? calc.yardButtTrimSide.value : null, yardTrimCode, layingYardCode: mode, gapYardMm: gap, numberOfSticksYard: null }
   const clearedAppearance = { colorYardId: null, manufacturerYardId: null, fenceEdgeYardId: null }
   if (!calc.idYard.value) return { ...result, ...clearedAppearance }
   if (mode === 'gap' && Number(facadeWidth) !== Number(yardWidth)) {
@@ -56,6 +90,15 @@ export async function inheritedYardLaying(
 }
 
 export function applyYardSnapshot(calc: Calculation, snapshot: FenceYardSnapshot): void {
+  if (snapshot.idYard !== undefined && snapshot.idYard !== null) {
+    calc.updateOrCreateBlock('fillingYard', [
+      { paramCode: 'materialManufacturer', name: 'Производитель материала', value: calc.materialSupplierYard.value },
+      { paramCode: 'material', name: 'Материал', value: calc.materialYard.value },
+      { paramCode: 'fenceWidth', name: 'Ширина штакетника', value: String(calc.thicknessYard.value) },
+      { paramCode: 'coating', name: 'Тип покрытия', value: calc.typeOfCoatingYard.value },
+      { paramCode: 'color', name: 'Цвет', value: calc.colorYard.value },
+    ], 'Заполнение (двор)')
+  }
   if (snapshot.yardButtTrimCode !== undefined) { calc.yardButtTrimCode.value = snapshot.yardButtTrimCode; calc.yardButtTrimSide.value = snapshot.yardButtTrimSide ?? null; if (snapshot.yardButtTrimCode === null) calc.yardButtTrim.value = null }
   if (snapshot.yardTrimCode !== undefined) calc.yardTrimCode.value = snapshot.yardTrimCode
   if (snapshot.idYard === null || snapshot.gapYardMm === null || snapshot.gapYardMm === 0) calc.yardTrimCode.value = null

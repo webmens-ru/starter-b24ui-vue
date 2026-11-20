@@ -25,6 +25,7 @@ it('filters the complete server-side catalog to the facade width and saves inher
   const wrapper = page(); await flushPromises()
   expect(getFenceTable).toHaveBeenLastCalledWith('3', expect.objectContaining({ widthFence: ['100'] }), 1)
   expect(wrapper.findAll('span').some(span => span.text() === 'Ширина штакетника')).toBe(false)
+  expect(wrapper.findAll('span').some(span => span.text() === 'Форма')).toBe(true)
   await wrapper.get('tbody input').setValue(true); await flushPromises()
   expect(saveWicketData).toHaveBeenLastCalledWith(expect.objectContaining({ idYard: 2, widthFenceYard: '100', layingYardCode: 'gap', gapYardMm: 28, numberOfSticksYard: 7 }))
   expect(useCalculation().gapYardMm.value).toBe(28)
@@ -85,10 +86,57 @@ it('places the color field above the table and persists its independent choice',
   await flushPromises()
   const appearance = wrapper.getComponent(FillingAppearanceFields)
   expect(appearance.props('showManufacturer')).toBe(false)
+  expect(appearance.props('fenceId')).toBe(useCalculation().idYard.value)
   expect(appearance.props('side')).toBe('yard')
   expect(wrapper.html().indexOf('appearance-fields')).toBeLessThan(wrapper.html().indexOf('<table'))
   appearance.vm.$emit('change')
   await flushPromises()
   expect(saveWicketData).toHaveBeenLastCalledWith(expect.objectContaining({ colorYardId: 8, colorYard: 'Сохранённый цвет' }))
   wrapper.unmount()
+})
+
+
+it('inherits manufacturer FK and caption from the selected material and hides manual manufacturer selection', async () => {
+  const calc = useCalculation()
+  calc.manufacturerYardId.value = 99
+  calc.materialSupplierYard.value = 'Старое название'
+  const row = { id: 999, manufacturerId: 37, manufacturerName: 'Переименовано', company: 'Другое имя', material: 'Материал', widthFence: '100', typeOfCoating: 'Покрытие', profileMarking: 'Профиль 100', price: 1250.5 }
+  vi.mocked(getFenceTable).mockResolvedValueOnce({ table: [row], pagination: { page: 1, pageSize: 100, totalCount: 1, pageCount: 1 } })
+  const wrapper = page()
+  await flushPromises()
+  const inputs = wrapper.findAll('tbody input')
+  await inputs[inputs.length - 1]!.setValue(true)
+  await flushPromises()
+  expect(calc.manufacturerYardId.value).toBe(37)
+  expect(calc.materialSupplierYard.value).toBe('Переименовано')
+  expect(saveWicketData).toHaveBeenLastCalledWith(expect.objectContaining({ manufacturerYardId: 37, materialSupplierYard: 'Переименовано' }))
+  expect(wrapper.findComponent(FillingAppearanceFields).props('showManufacturer')).toBe(false)
+  expect(wrapper.find('thead').text()).toContain('Цена за пог. м')
+  expect(wrapper.text()).toContain('Профиль 100')
+  wrapper.unmount()
+})
+
+it('locks the exact facade material for a double-sided gap while keeping appearance editable', async () => {
+  const c = useCalculation()
+  c.fillSide.value = 2
+  c.idFacade.value = 2
+  c.idYard.value = ''
+  c.materialFacade.value = 'Материал фасада'
+  c.colorFacadeId.value = 8
+  c.colorFacade.value = 'Сохранённый цвет'
+  c.fenceEdgeFacadeId.value = 7
+  c.raspolozheniyePolotna.value = 'vertical'
+  c.fenceEdgeOptions.value = [{ id: 7, name: 'Первый', isHorizontal: 1, isVertical: 1, maskFile: null, materialIds: [2] }, { id: 8, name: 'Другой край', isHorizontal: 1, isVertical: 1, maskFile: null, materialIds: [2] }]
+  const w = page()
+  await flushPromises()
+  expect(c.idYard.value).toBe(2)
+  expect(c.colorYardId.value).toBe(8)
+  expect(w.find('table').exists()).toBe(false)
+  expect(w.get('[data-testid="locked-yard-material"]').text()).toContain('Материал фасада')
+  expect(w.getComponent(FillingAppearanceFields).props('disabled')).toBe(false)
+  await w.get('#fence-edge-yard').setValue('8')
+  await flushPromises()
+  expect(c.fenceEdgeYardId.value).toBe(8)
+  expect(c.idYard.value).toBe(2)
+  w.unmount()
 })
