@@ -18,12 +18,12 @@ beforeEach(() => {
 })
 it.each(['facade', 'yard'] as const)('filters and saves %s by ID without selecting a default', async side => {
   const w = page(side)
-  expect(w.findAll('input')).toHaveLength(1)
-  expect((w.get('input').element as HTMLInputElement).checked).toBe(false)
+  expect(w.findAll('option:not(:disabled)')).toHaveLength(1)
+  expect((w.get('select').element as HTMLSelectElement).value).toBe('')
   const next = w.findAll('button').find(b => b.text() === 'Далее')!
   await next.trigger('click'); await flushPromises()
   expect(saveWicketData).not.toHaveBeenCalled()
-  await w.get('input').setValue(); await flushPromises()
+  await w.get('select').setValue('7'); await flushPromises()
   await next.trigger('click'); await flushPromises()
   expect(saveWicketData).toHaveBeenCalledWith(expect.objectContaining({ [side === 'yard' ? 'fenceEdgeYardId' : 'fenceEdgeFacadeId']: 7 }))
   expect(w.emitted('next')).toHaveLength(1)
@@ -35,7 +35,7 @@ it('keeps saved choice after failed persistence and filters horizontal options',
   expect(w.text()).toContain('Второй')
   expect(w.text()).not.toContain('Любое имя')
   vi.mocked(saveWicketData).mockRejectedValueOnce(new Error('network'))
-  await w.get('input').setValue(); await flushPromises()
+  await w.get('select').setValue('8'); await flushPromises()
   expect(c.fenceEdgeFacadeId.value).toBe(7)
   expect(w.emitted('next')).toBeUndefined()
   expect(w.get('[role="alert"]').text()).toContain('Не удалось')
@@ -46,7 +46,7 @@ it('allows returning without a choice and does not save a confirmed selection tw
   const step = w.vm as unknown as { validateBeforeLeave(): boolean | Promise<boolean> }
   expect(await step.validateBeforeLeave()).toBe(true)
   expect(saveWicketData).not.toHaveBeenCalled()
-  await w.get('input').setValue(); await flushPromises()
+  await w.get('select').setValue('7'); await flushPromises()
   expect(await step.validateBeforeLeave()).toBe(true)
   expect(await step.validateBeforeLeave()).toBe(true)
   expect(saveWicketData).toHaveBeenCalledTimes(1)
@@ -61,10 +61,10 @@ it('filters independently by selected material and never treats equal widths as 
   ]
   const facade = page('facade')
   const yard = page('yard')
-  expect(facade.findAll('input')).toHaveLength(1)
+  expect(facade.findAll('option:not(:disabled)')).toHaveLength(1)
   expect(facade.text()).toContain('Только фасад')
   expect(facade.text()).not.toContain('Только двор')
-  expect(yard.findAll('input')).toHaveLength(1)
+  expect(yard.findAll('option:not(:disabled)')).toHaveLength(1)
   expect(yard.text()).toContain('Только двор')
   expect(yard.text()).not.toContain('Только фасад')
 })
@@ -80,7 +80,7 @@ it('permits keeping an unchanged historical edge even when no longer offered', a
 
 it('does not offer edges until the orientation is selected', () => {
   useCalculation().raspolozheniyePolotna.value = ''
-  expect(page('facade').findAll('input')).toHaveLength(0)
+  expect(page('facade').findAll('option:not(:disabled)')).toHaveLength(0)
 })
 
 it('embeds without step navigation and follows material selection resets', async () => {
@@ -89,9 +89,9 @@ it('embeds without step navigation and follows material selection resets', async
   const w = mount(Edge, { props: { side: 'facade', embedded: true } })
   expect(w.findAll('button')).toHaveLength(0)
   expect(w.text()).not.toContain('Фасад — край штакетника')
-  await w.get('input').setValue(); await flushPromises()
+  await w.get('select').setValue('7'); await flushPromises()
   c.fenceEdgeFacadeId.value = null
   c.idFacade.value = '22'
   await flushPromises()
-  expect((w.get('input').element as HTMLInputElement).checked).toBe(false)
+  expect((w.get('select').element as HTMLSelectElement).value).toBe('')
 })

@@ -14,6 +14,10 @@ const options = computed(() => {
     && Number(orientation === 'horizontal' ? edge.isHorizontal : edge.isVertical) === 1)
 })
 const selected = ref<number | null>(field.value.value == null ? null : Number(field.value.value))
+const selectValue = computed({
+  get: () => selected.value ?? '',
+  set: (value: number | string) => { selected.value = value === '' ? null : Number(value) },
+})
 const saving = ref(false)
 watch(saving, value => emit('busy', value), { flush: 'sync' })
 const error = ref('')
@@ -65,44 +69,36 @@ defineExpose({ validateBeforeLeave: () => {
       <B24Button label="Далее" color="air-secondary" :disabled="saving" @click="next" />
     </div>
     <div :class="embedded ? 'edge-inline' : 'max-w-[600px] mx-auto'">
-      <p v-if="embedded" class="font-semibold mb-2">Форма края</p>
+      <label :for="`fence-edge-${side}`" class="block font-semibold mb-2">Форма края</label>
       <p v-if="error" role="alert" class="text-red-600 mb-4">{{ error }}</p>
       <p v-if="!options.length">Для выбранного типа штакетника и направления нет доступных форм края.</p>
       <p v-if="selected != null && !options.some(option => Number(option.id) === selected)" role="status">Сохранённый край недоступен для нового выбора. Можно оставить его в этом заказе или выбрать другой вариант.</p>
-      <div class="flex flex-wrap gap-3">
-        <label v-for="option in options" :key="option.id" class="edge-choice" :class="{ selected: selected === Number(option.id) }">
-          <input v-model="selected" class="sr-only" type="radio" :value="Number(option.id)" :disabled="saving || disabled" :name="`edge-${side}`" @change="persist">
-          <img v-if="option.maskFile" :src="option.maskFile" alt="" class="edge-preview">
-          <span class="text-sm font-semibold text-center">{{ option.name }}</span>
-        </label>
-      </div>
+      <select
+        :id="`fence-edge-${side}`"
+        v-model="selectValue"
+        class="edge-select"
+        :disabled="saving || disabled || !options.length"
+        @change="persist"
+      >
+        <option value="" disabled>Не выбран</option>
+        <option v-if="selected != null && !options.some(option => Number(option.id) === selected)" :value="selected" disabled>Сохранённая форма края</option>
+        <option v-for="option in options" :key="option.id" :value="Number(option.id)">{{ option.name }}</option>
+      </select>
     </div>
   </div>
 </template>
 <style scoped>
-.edge-choice {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 12px;
-  padding: 12px;
+.edge-inline { padding: 8px 4px; }
+.edge-select {
+  width: 100%;
+  min-height: 38px;
+  padding: 8px 12px;
+  border: 1px solid #d1d5db;
+  border-radius: 8px;
   background: #fff;
-  border: 2px solid #e5e7eb;
-  border-radius: 12px;
-  cursor: pointer;
-  transition: border-color 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
+  color: inherit;
+  font: inherit;
 }
-.edge-choice:hover { border-color: #93c5fd; }
-.edge-choice.selected {
-  border-color: #3b82f6;
-  background: #eff6ff;
-  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.15);
-}
-.edge-choice:has(input:focus-visible) {
-  outline: 2px solid #2563eb;
-  outline-offset: 3px;
-}
-.edge-choice:has(input:disabled) { cursor: default; opacity: 0.6; }
-.edge-preview { width: 130px; height: 40px; object-fit: contain; background: #9ca3af; }
+.edge-select:focus-visible { outline: 2px solid #2563eb; outline-offset: 2px; }
+.edge-select:disabled { cursor: default; opacity: 0.6; }
 </style>
