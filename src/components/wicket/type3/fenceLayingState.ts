@@ -15,6 +15,9 @@ export interface FenceYardSnapshot {
   materialYard?: null
   typeOfCoatingYard?: null
   colorYard?: null
+  colorYardId?: null
+  manufacturerYardId?: null
+  fenceEdgeYardId?: null
 }
 
 /** Yard inherits facade geometry; changing material must never pick a different gap. */
@@ -26,9 +29,10 @@ export async function inheritedYardLaying(
   const yardTrimCode = mode === 'gap' && gap !== null && gap > 0 && gap === calc.gapName.value && Number(facadeWidth) === Number(calc.thicknessFacade.value) && Number(yardWidth) === Number(calc.thicknessYard.value) ? calc.yardTrimCode.value : null
   const preserveButt = mode === 'butt' && gap === 0 && calc.layingYardCode.value === 'butt' && calc.gapYardMm.value === 0 && Number(facadeWidth) === Number(calc.thicknessFacade.value) && Number(yardWidth) === Number(calc.thicknessYard.value)
   const result: FenceYardSnapshot = { yardButtTrimCode: preserveButt ? calc.yardButtTrimCode.value : null, yardButtTrimSide: preserveButt ? calc.yardButtTrimSide.value : null, yardTrimCode, layingYardCode: mode, gapYardMm: gap, numberOfSticksYard: null }
-  if (!calc.idYard.value) return result
+  const clearedAppearance = { colorYardId: null, manufacturerYardId: null, fenceEdgeYardId: null }
+  if (!calc.idYard.value) return { ...result, ...clearedAppearance }
   if (mode === 'gap' && Number(facadeWidth) !== Number(yardWidth)) {
-    return { ...result, yardTrimCode: null, idYard: null, widthFenceYard: null, materialSupplierYard: null,
+    return { ...result, ...clearedAppearance, yardTrimCode: null, idYard: null, widthFenceYard: null, materialSupplierYard: null,
       materialYard: null, typeOfCoatingYard: null, colorYard: null }
   }
   if (gap === null) return result
@@ -59,7 +63,12 @@ export function applyYardSnapshot(calc: Calculation, snapshot: FenceYardSnapshot
   calc.gapYardMm.value = snapshot.gapYardMm
   calc.numberOfSticksYard.value = snapshot.numberOfSticksYard
   if (calc.yardTrimCode.value === null) calc.data.value = calc.data.value.filter(block => block.blockCode !== 'yardFenceTrim')
-  if (snapshot.idYard === null) {
+  if (snapshot.idYard === null || !calc.idYard.value) {
+    calc.colorYardId.value = null
+    calc.manufacturerYardId.value = null
+    calc.fenceEdgeYardId.value = null
+    calc.colorYardHex.value = ''
+    calc.colorYardImage.value = ''
     calc.idYard.value = ''
     calc.thicknessYard.value = ''
     calc.materialSupplierYard.value = ''

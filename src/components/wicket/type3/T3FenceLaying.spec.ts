@@ -227,3 +227,42 @@ it('stages new facade and inherited yard geometry before readiness acknowledgeme
   expect(atAcknowledgement).toEqual([0, 'butt', 10])
   expect(calc.fillingFacadeReady.value).toBe(true)
 })
+
+it('clears orphan yard appearance before saving facade gap 71 with no yard material', async () => {
+  const c = useCalculation()
+  c.idYard.value = ''
+  c.colorFacadeId.value = 84
+  c.colorYardId.value = 24
+  c.manufacturerYardId.value = 4
+  c.fenceEdgeYardId.value = 7
+  vi.mocked(getFenceGapOptions).mockResolvedValue([{ id: 2, gapMm: 71, label: '71 мм — 4 шт.', quantity: 4 }])
+  vi.mocked(saveWicketData).mockImplementation(async payload => {
+    if (payload.colorYardId === 24) throw new Error('fenceColorYardId: invalid yard palette')
+    return undefined as never
+  })
+  const w = page()
+  await flushPromises()
+  await w.get('[data-testid="laying-gap"]').setValue()
+  await w.get('[data-testid="type3-gap-select"]').setValue('2')
+  await flushPromises()
+  expect(saveWicketData).toHaveBeenLastCalledWith(expect.objectContaining({ gapName: 71, numberOfSticks: 4, colorFacadeId: 84, colorYardId: null, manufacturerYardId: null, fenceEdgeYardId: null }))
+  expect(c.colorYardId.value).toBeNull()
+  expect(c.fenceEdgeYardId.value).toBeNull()
+  expect(w.text()).not.toContain('Не удалось сохранить')
+})
+
+it('preserves appearance IDs for a compatible selected yard material', async () => {
+  const c = useCalculation()
+  c.thicknessYard.value = '100'
+  c.colorYardId.value = 24
+  c.manufacturerYardId.value = 4
+  c.fenceEdgeYardId.value = 7
+  const w = page()
+  await flushPromises()
+  await w.get('[data-testid="laying-gap"]').setValue()
+  await w.get('[data-testid="type3-gap-select"]').setValue('17')
+  await flushPromises()
+  expect(c.colorYardId.value).toBe(24)
+  expect(c.manufacturerYardId.value).toBe(4)
+  expect(c.fenceEdgeYardId.value).toBe(7)
+})
