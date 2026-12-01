@@ -165,6 +165,14 @@ describe('ShieldType top-only subtype', () => {
     expect(saveWicketData).toHaveBeenLastCalledWith(expect.objectContaining({ grilleSideCode: 'hinge' }))
     expect(vi.mocked(saveWicketData).mock.lastCall?.[0]).not.toHaveProperty('grilleLocation')
     expect(wrapper.get('img[alt="Сетка сбоку"]').attributes('src')).toContain('/w_v_1.4_p.png')
+
+    await wrapper.get('input[value="noNet"]').setValue(true)
+    await flushPromises()
+    expect(wrapper.get('img[alt="Сетка сбоку"]').attributes('src')).toContain('/w_v_1.4_z.png')
+    expect(saveWicketData).toHaveBeenLastCalledWith(expect.objectContaining({ grilleSideCode: null }))
+    await wrapper.get('input[value="sideNet"]').setValue(true)
+    await flushPromises()
+    expect(await validateBeforeLeave(wrapper)).toBe(false)
     wrapper.unmount()
   })
 

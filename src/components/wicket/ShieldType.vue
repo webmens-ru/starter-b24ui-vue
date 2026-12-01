@@ -88,7 +88,7 @@ const showInputSide   = computed(() => !isExecutorSide.value)
 const heightTopPart   = ref<string>('')
 const heightLowerPart = ref<string>('')
 const widthSidePart   = ref<string>('')
-const grilleLocation   = ref<GrilleSideSelection>('hinge')
+const grilleLocation   = ref<GrilleSideSelection>(null)
 
 const netItems = ref<GrilleNetItem[]>([])
 const netsLoading = ref(false)
@@ -253,7 +253,7 @@ async function onShieldTypeChange() {
     widthSidePart.value  = ''
 
     assortmentSideGrilleNetId.value = null
-    grilleLocation.value  = 'hinge'
+    grilleLocation.value  = null
   }
   errHeightTop.value       = false
   errHeightUpperNet.value  = false
