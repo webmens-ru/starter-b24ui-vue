@@ -138,9 +138,9 @@ const shieldOptions = computed(() => {
   const orient = panelOrientation.value
   const base = sharedShieldImgBase.value
   // z - замок, p - петля (только для Тип_4)
-  const type4Suffix = isGrilleSide(grilleLocation.value) ? (grilleLocation.value === 'lock' ? 'z' : 'p') : null
+  const sidePreviewSuffix = grilleLocation.value === 'hinge' ? 'p' : 'z'
   return frameSubtypeOptions().map(option => ({ ...option,
-    img: orient === null || (option.value === 'sideNet' && type4Suffix === null) ? null : `${base}/w_${orient}_1.${option.imageIndex}${option.value === 'sideNet' ? `_${type4Suffix}` : ''}.png`,
+    img: orient === null ? null : `${base}/w_${orient}_1.${option.imageIndex}${option.value === 'sideNet' ? `_${sidePreviewSuffix}` : ''}.png`,
   }))
 })
 
