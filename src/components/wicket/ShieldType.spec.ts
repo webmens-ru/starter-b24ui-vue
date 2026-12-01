@@ -88,6 +88,36 @@ describe('ShieldType top-only subtype', () => {
     wrapper.unmount()
   })
 
+  it.each([
+    ['upperNet', 'top', 'heightTopPart', 'netWidthProviderTop'],
+    ['lowerNet', 'lower', 'heightLowerPart', 'netWidthProviderLower'],
+    ['sideNet', 'side', 'widthSidePart', 'netWidthProviderSide'],
+  ] as const)('clears the customer size immediately when switching %s to executor', async (subtype, section, sizeField, providerField) => {
+    const calc = useCalculation()
+    calc.shieldType.value = subtype
+    calc.grilleLocation.value = 'lock'
+    calc[providerField].value = 'customer'
+    calc[sizeField].value = '275'
+    const wrapper = mountShieldType()
+    await flushPromises()
+    expect(calc[sizeField].value).toBe('275')
+
+    await wrapper.get(`input[name="provider-${section}"][value="executor"]`).setValue(true)
+    expect(calc[sizeField].value).toBe('')
+    expect(wrapper.find('.grille-net-card.card-selected').exists()).toBe(false)
+    expect(await validateBeforeLeave(wrapper)).toBe(false)
+    await vi.waitFor(() => {
+      const payload = vi.mocked(saveWicketData).mock.lastCall?.[0]
+      expect(payload?.[providerField]).toBe('executor')
+      expect(String(payload?.[sizeField])).toBe('0')
+    })
+
+    await wrapper.findAll('.grille-net-card')[1]!.trigger('click')
+    expect(await validateBeforeLeave(wrapper)).toBe(true)
+    expect(calc[sizeField].value).toBe('300')
+    wrapper.unmount()
+  })
+
   it('keeps catalog available after switching provider and frame subtype', async () => {
     const calc = useCalculation()
     calc.shieldType.value = 'upperNet'

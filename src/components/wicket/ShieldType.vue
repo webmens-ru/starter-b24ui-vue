@@ -194,6 +194,13 @@ function debouncedSave() {
   debounceTimer = setTimeout(() => save(), 500)
 }
 
+function syncProviderChange() {
+  if (!isCurrent()) return
+  syncCalcFields()
+  buildBlock()
+  debouncedSave()
+}
+
 function onProviderTopChange() {
   if (providerTop.value === '') {
     heightTopPart.value = ''
@@ -206,7 +213,7 @@ function onProviderTopChange() {
   }
   errHeightTop.value = false
   errHeightUpperNet.value = false
-  debouncedSave()
+  syncProviderChange()
 }
 
 function onProviderLowerChange() {
@@ -221,7 +228,7 @@ function onProviderLowerChange() {
   }
   errHeightLower.value = false
   errHeightLowerNet.value = false
-  debouncedSave()
+  syncProviderChange()
 }
 
 function onProviderSideChange() {
@@ -236,7 +243,7 @@ function onProviderSideChange() {
   }
   errWidthSide.value = false
   errGrilleNet.value = false
-  debouncedSave()
+  syncProviderChange()
 }
 
 // ─── Обработчики ─────────────────────────────────────────────────────────────
