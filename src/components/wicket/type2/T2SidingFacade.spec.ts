@@ -37,6 +37,24 @@ describe('Type 2 historical siding correction', () => {
     apiMocks.recalculate.mockReset()
   })
 
+  it.each([
+    [0, []],
+    [1, ['Материал заполнения (фасад): Профнастил']],
+    [2, ['Материал заполнения (фасад): Профнастил', 'Материал заполнения (двор): Профнастил']],
+  ] as const)('shows fixed material for filling side count %i', async (sideCount, expected) => {
+    const calc = useCalculation()
+    calc.fillSide.value = sideCount
+    const wrapper = mount(T2FillSide, {
+      global: { stubs: { B24Button: true, Button: true } },
+    })
+    await flushPromises()
+
+    expect(wrapper.findAll('.fixed-material').map(section => (
+      `${section.get('h2').text()}: ${section.get('p').text()}`
+    ))).toEqual(expected)
+    wrapper.unmount()
+  })
+
   it('returns historical siding steps to filling selection', () => {
     const wrapper = mount(Type2, {
       global: { stubs: { WicketWizardPage: WizardStub } },

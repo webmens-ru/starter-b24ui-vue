@@ -159,12 +159,31 @@ onMounted(async () => {
         </div>
       </div>
 
+      <section v-if="calc.fillSide.value === 1 || calc.fillSide.value === 2" class="fixed-material">
+        <h2 class="text-center text-xl font-semibold mb-3">Материал заполнения (фасад)</h2>
+        <p>{{ fillingMaterialGroupLabel('profnastil') }}</p>
+      </section>
 
+      <section v-if="calc.fillSide.value === 2" class="fixed-material">
+        <h2 class="text-center text-xl font-semibold mb-3">Материал заполнения (двор)</h2>
+        <p>{{ fillingMaterialGroupLabel('profnastil') }}</p>
+      </section>
     </div>
   </div>
 </template>
 
 <style scoped>
+.fixed-material p {
+  max-width: 600px;
+  margin-inline: auto;
+  padding: 12px;
+  border: 2px solid #3b82f6;
+  border-radius: 12px;
+  background: #eff6ff;
+  text-align: center;
+  font-weight: 600;
+}
+
 .option-grid {
   display: grid;
   grid-template-columns: 1fr;
