@@ -202,45 +202,30 @@ function syncProviderChange() {
 }
 
 function onProviderTopChange() {
-  if (providerTop.value === '') {
+  if (providerTop.value !== 'customer' || calc.netWidthProviderTop.value === 'executor') {
     heightTopPart.value = ''
-    assortmentHeightUpperNetId.value = null
-  } else if (providerTop.value === 'customer') {
-    assortmentHeightUpperNetId.value = null
-  } else if (providerTop.value === 'executor') {
-    heightTopPart.value = ''
-    assortmentHeightUpperNetId.value = null
   }
+  assortmentHeightUpperNetId.value = null
   errHeightTop.value = false
   errHeightUpperNet.value = false
   syncProviderChange()
 }
 
 function onProviderLowerChange() {
-  if (providerLower.value === '') {
+  if (providerLower.value !== 'customer' || calc.netWidthProviderLower.value === 'executor') {
     heightLowerPart.value = ''
-    assortmentHeightLowerNetId.value = null
-  } else if (providerLower.value === 'customer') {
-    assortmentHeightLowerNetId.value = null
-  } else if (providerLower.value === 'executor') {
-    heightLowerPart.value = ''
-    assortmentHeightLowerNetId.value = null
   }
+  assortmentHeightLowerNetId.value = null
   errHeightLower.value = false
   errHeightLowerNet.value = false
   syncProviderChange()
 }
 
 function onProviderSideChange() {
-  if (providerSide.value === '') {
+  if (providerSide.value !== 'customer' || calc.netWidthProviderSide.value === 'executor') {
     widthSidePart.value = ''
-    assortmentSideGrilleNetId.value = null
-  } else if (providerSide.value === 'customer') {
-    assortmentSideGrilleNetId.value = null
-  } else if (providerSide.value === 'executor') {
-    widthSidePart.value = ''
-    assortmentSideGrilleNetId.value = null
   }
+  assortmentSideGrilleNetId.value = null
   errWidthSide.value = false
   errGrilleNet.value = false
   syncProviderChange()

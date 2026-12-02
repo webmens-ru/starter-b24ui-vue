@@ -92,7 +92,7 @@ describe('ShieldType top-only subtype', () => {
     ['upperNet', 'top', 'heightTopPart', 'netWidthProviderTop'],
     ['lowerNet', 'lower', 'heightLowerPart', 'netWidthProviderLower'],
     ['sideNet', 'side', 'widthSidePart', 'netWidthProviderSide'],
-  ] as const)('clears the customer size immediately when switching %s to executor', async (subtype, section, sizeField, providerField) => {
+  ] as const)('requires a fresh size when switching %s between customer and executor', async (subtype, section, sizeField, providerField) => {
     const calc = useCalculation()
     calc.shieldType.value = subtype
     calc.grilleLocation.value = 'lock'
@@ -115,6 +115,15 @@ describe('ShieldType top-only subtype', () => {
     await wrapper.findAll('.grille-net-card')[1]!.trigger('click')
     expect(await validateBeforeLeave(wrapper)).toBe(true)
     expect(calc[sizeField].value).toBe('300')
+
+    await wrapper.get(`input[name="provider-${section}"][value="customer"]`).setValue(true)
+    const manualSize = wrapper.get<HTMLInputElement>(`#${sizeField}Custom`)
+    expect(manualSize.element.value).toBe('')
+    expect(calc[sizeField].value).toBe('')
+    expect(await validateBeforeLeave(wrapper)).toBe(false)
+    await manualSize.setValue('245')
+    expect(await validateBeforeLeave(wrapper)).toBe(true)
+    expect(Number(calc[sizeField].value)).toBe(245)
     wrapper.unmount()
   })
 
