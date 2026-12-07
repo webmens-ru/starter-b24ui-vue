@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
+import { saveWicketData } from '../../app/api/wicket'
 import { participantRoleOptions } from '../../app/participantRoles'
 import type { FillingMaterialGroup } from '../../app/fillingMaterialGroups'
 import { hasInvalidFillingGroupSelection } from '../../app/fillingMaterialGroups'
@@ -10,12 +11,27 @@ const calc = useCalculation()
 const props = defineProps<{ persist: () => Promise<void>; defaultFacadeGroup: FillingMaterialGroup }>()
 const busy = ref(false)
 const saveError = ref('')
+let retrySave = props.persist
 async function persist(): Promise<void> {
+  await save(props.persist)
+}
+
+async function persistNote(): Promise<void> {
+  await save(async () => {
+    await saveWicketData({
+      ...calc.getCurrentProductRowContext(),
+      customerSidingNote: calc.customerSidingNote.value.trim() || null,
+    })
+  })
+}
+
+async function save(operation: () => Promise<void>): Promise<void> {
+  retrySave = operation
   busy.value = true
   calc.fillingSaveBlocked.value = true
   saveError.value = ''
   try {
-    await props.persist()
+    await operation()
     calc.fillingSaveBlocked.value = false
   } catch {
     saveError.value = 'Не удалось сохранить заполнение. Повторите сохранение.'
@@ -50,9 +66,20 @@ const choice = computed({
         <span class="block p-3 text-sm font-semibold text-center">{{ option.label }}</span>
       </label>
     </div>
+    <div v-if="calc.showCustomerSidingNote.value" class="mt-4 space-y-2">
+      <label for="customerSidingNote" class="block text-sm font-semibold">Примечание</label>
+      <textarea
+        id="customerSidingNote"
+        v-model="calc.customerSidingNote.value"
+        rows="5"
+        maxlength="1000"
+        class="block w-full rounded border border-gray-300 bg-white px-3 py-2"
+        @change="persistNote"
+      />
+    </div>
   </fieldset>
   <p v-if="saveError" role="alert" data-filling-save-error class="text-red-500">{{ saveError }}</p>
-  <button v-if="saveError" data-filling-save-retry type="button" :disabled="busy" @click="persist">Повторить сохранение</button>
+  <button v-if="saveError" data-filling-save-retry type="button" :disabled="busy" @click="save(retrySave)">Повторить сохранение</button>
   <p v-if="hasInvalidFillingSideCountSelection(calc.fillSide.value)" role="alert" data-side-count-problem class="text-red-500">
     Сохранённое количество сторон некорректно. Выберите количество сторон заново.
   </p>
