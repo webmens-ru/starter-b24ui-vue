@@ -134,6 +134,8 @@ const fillingProfileYardProblem = ref<FillingDrawingProfileProblem | null>(null)
 // Поля шага "Столбы / Вариант открытия / Перемычка"
 const nalichieStolbovName       = ref<string>('Со столбами')
 const hasStolby                  = ref<0 | 1 | null>(null)
+  const specialPostsConfiguration = ref(false)
+  const specialPostsNote = ref('')
 const postsPresenceProblem = ref<JumperPlacementProblem | null>(null)
 const jumperPlacement = ref<JumperPlacement | null>(null)
 const jumperPlacementProblem = ref<JumperPlacementProblem | null>(null)
@@ -540,6 +542,8 @@ const fieldsFilled = ref<number>(0)
     materialYardGlob.value = null
     nalichieStolbovName.value = 'Со столбами'
     hasStolby.value = null
+    specialPostsConfiguration.value = false
+    specialPostsNote.value = ''
     postsPresenceProblem.value = null
     jumperPlacement.value = null
     jumperPlacementProblem.value = null
@@ -1093,6 +1097,9 @@ const fieldsFilled = ref<number>(0)
     // The existing API field also stores notes for other customer filling materials.
     customerFillingNote.value = typeof apiData.customerSidingNote === 'string' ? apiData.customerSidingNote : ''
     applyWicketApiPayloadForModel(modelIdForLoad, apiData, refMap)
+    specialPostsConfiguration.value = hasStolby.value === 0 && (apiData.specialPostsConfiguration === 1 || apiData.specialPostsConfiguration === '1' || apiData.specialPostsConfiguration === true)
+    specialPostsNote.value = specialPostsConfiguration.value && typeof apiData.specialPostsNote === 'string' ? apiData.specialPostsNote : ''
+    if (specialPostsConfiguration.value) nalichieStolbovName.value = 'Особая конфигурация'
     normalizeFillingPaintingPerformer()
     if (fillSide.value === 0) clearFilling()
     savedPaintId.value = paintId.value
@@ -1361,6 +1368,8 @@ const fieldsFilled = ref<number>(0)
     materialYardGlob,
     nalichieStolbovName,
     hasStolby,
+    specialPostsConfiguration,
+    specialPostsNote,
     postsPresenceProblem,
     jumperPlacement,
     jumperPlacementProblem,

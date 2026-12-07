@@ -47,7 +47,9 @@ function openModal(msg: string, title = 'Внимание') {
 
 // ─── Столбы ──────────────────────────────────────────────────────────────────
 const stolbOptions      = ref<PipeOption[]>([])
-const postsChoice = ref<0 | 1 | null>(null)
+const postsChoice = ref<0 | 1 | 'special' | null>(null)
+const specialPostsNote = ref('')
+const effectivePosts = computed(() => postsChoice.value === 'special' ? 0 : postsChoice.value)
 const stolbId          = ref<string>('')
 const showStolbList = computed(() => postsChoice.value === 1)
 const stolbLoading = ref(true)
@@ -220,6 +222,7 @@ async function onNalichieChange() {
   if (!isCurrent()) return
   ++editVersion
   calc.postsPresenceProblem.value = null
+  if (postsChoice.value !== 'special') specialPostsNote.value = ''
   syncPostFields()
   await save()
 }
@@ -285,8 +288,11 @@ async function onSortamentChange() {
 
 // ─── Синхронизация + сохранение ──────────────────────────────────────────────
 function syncPostFields() {
-  calc.hasStolby.value = postsChoice.value
-  calc.nalichieStolbovName.value = postsChoice.value === 1 ? 'Со столбами' : postsChoice.value === 0 ? 'Без столбов' : ''
+  calc.hasStolby.value = effectivePosts.value
+  calc.specialPostsConfiguration.value = postsChoice.value === 'special'
+  calc.specialPostsNote.value = calc.specialPostsConfiguration.value ? specialPostsNote.value.trim() : ''
+  calc.nalichieStolbovName.value = postsChoice.value === 'special' ? 'Особая конфигурация'
+    : postsChoice.value === 1 ? 'Со столбами' : postsChoice.value === 0 ? 'Без столбов' : ''
 
   if (postsChoice.value === 1) {
     const previousName = String(calc.stolbId.value) === stolbId.value ? calc.stolbName.value : ''
@@ -354,14 +360,14 @@ function selectionProblem(): string {
 
 function isComplete(): boolean {
   return postsChoice.value !== null && !!selectedOpening.value && !!selectedJumper.value
-    && (postsChoice.value === 0 || postDescriptor.value.profile !== null)
+    && (effectivePosts.value === 0 || postDescriptor.value.profile !== null)
     && (!showSortament.value || jumperDescriptor.value.profile !== null)
 }
 
 function geometry(): string {
   const hasJumper = selectedJumper.value?.hasJumper ?? (calc.jumperPlacement.value !== null && calc.jumperPlacement.value !== 'none')
   return JSON.stringify([
-    postsChoice.value,
+    effectivePosts.value,
     postsChoice.value === 1 ? canonicalGeometryNumber(stolbId.value) : null,
     canonicalGeometryNumber(openingOptionId.value),
     selectedJumper.value?.placement ?? calc.jumperPlacement.value,
@@ -392,6 +398,8 @@ async function save(version = editVersion): Promise<boolean> {
     await saveWicketData({
       ...calc.getBaseSavePayload(),
       ...(calc.hasStolby.value === null ? {} : { hasStolby: calc.hasStolby.value }),
+      specialPostsConfiguration: calc.specialPostsConfiguration.value ? 1 : 0,
+      specialPostsNote: calc.specialPostsNote.value || null,
       stolbId:                  calc.stolbId.value || null,
       openingOptionId:         calc.openingOptionId.value,
       peremichkaPolozheniyeId:   calc.peremichkaPolozheniyeId.value || null,
@@ -462,7 +470,8 @@ onMounted(async () => {
   // Восстанавливаем сохранённые значения
   // Важно: восстанавливаем через hasStolby (1/0), а не через nalichieStolbovName,
   // потому что бэкенд возвращает 'Есть'/'Нет', а компонент использует 'Со столбами'/'Без столбов'
-  postsChoice.value = calc.hasStolby.value
+  postsChoice.value = calc.specialPostsConfiguration.value ? 'special' : calc.hasStolby.value
+  specialPostsNote.value = calc.specialPostsNote.value
   stolbId.value = String(calc.stolbId.value || '')
   peremichkaPolozheniyeId.value = String(calc.peremichkaPolozheniyeId.value || '')
   assortmentJumperId.value = String(calc.assortmentJumperId.value || '')
@@ -537,6 +546,22 @@ onMounted(async () => {
               <span class="block text-sm font-semibold text-center">Без столбов</span>
             </div>
           </label>
+          <label class="lock-card">
+            <input v-model="postsChoice" type="radio" value="special" class="sr-only" @change="onNalichieChange" />
+            <div class="card-content">
+              <span class="block text-sm font-semibold text-center">Особая конфигурация</span>
+            </div>
+          </label>
+        </div>
+        <div v-if="postsChoice === 'special'" class="w-full space-y-2">
+          <label for="specialPostsNote" class="block text-sm font-semibold">Примечание</label>
+          <textarea
+            id="specialPostsNote"
+            v-model="specialPostsNote"
+            rows="5"
+            maxlength="1000"
+            class="block w-full rounded border border-gray-300 bg-white px-3 py-2"
+          />
         </div>
         <div v-show="showStolbList" class="stolb-select-wrap">
           <span class="text-sm font-semibold whitespace-nowrap">Столб:</span>
@@ -632,9 +657,8 @@ onMounted(async () => {
 
 @media (min-width: 640px) {
   .stolb-grid {
-    grid-template-columns: repeat(2, 1fr);
-    min-width: 350px;
-    max-width: 600px;
+    grid-template-columns: repeat(3, 1fr);
+    max-width: 960px;
   }
 }
 

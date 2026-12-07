@@ -56,6 +56,8 @@ export interface WicketSavePayload extends ProductRowContext, ParticipantRolePro
   customerNetNote?: string | null
   customerSidingNote?: string | null
   customerLockNote?: string | null
+  specialPostsConfiguration?: 0 | 1
+  specialPostsNote?: string | null
   lamelConcaveSide?: 'street' | 'yard'
   louverBottomGap?: number | null
   louverTopGap?: number | null
@@ -594,6 +596,8 @@ export interface WicketGetDataResponse extends WicketStructureProperties, Partic
   customerNetNote?: string | null
   customerSidingNote?: string | null
   customerLockNote?: string | null
+  specialPostsConfiguration?: 0 | 1 | null
+  specialPostsNote?: string | null
   readonly lamelConcaveSideSelectable?: boolean
   readonly lamelWorkingWidthFacade?: number | null
   readonly lamelWorkingWidthYard?: number | null

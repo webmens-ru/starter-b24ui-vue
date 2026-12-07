@@ -11,7 +11,7 @@ const props = withDefaults(defineProps<{ closable?: boolean; blockOrder?: readon
 const emit = defineEmits<{ close: [] }>()
 
 const {
-  data, number, model, priceDealer, priceRetail, customerLockNote, customerFillingNote, customerNetNote,
+  data, number, model, priceDealer, priceRetail, customerLockNote, customerFillingNote, customerNetNote, specialPostsNote,
 } = useCalculation()
 const isSummaryOpen = ref(false)
 const showFallbackPrices = computed(() =>
@@ -25,6 +25,7 @@ const presentation: Record<string, BlockPresentation> = embeddedSchema
 const blocksWithNotes = computed(() => {
   const blocks = [...data.value]
   const notes: Array<{ blockCode: string; blockName: string; param: CalcBlock['params'][number] }> = [
+    { blockCode: 'postsOpeningJumper', blockName: 'Столбы / вариант открытия / перемычка', param: { paramCode: 'specialPostsNote', name: 'Примечание к особой конфигурации', value: specialPostsNote.value.trim() } },
     { blockCode: 'lock', blockName: 'Замок', param: { paramCode: 'customerLockNote', name: 'Примечание к замку заказчика', value: customerLockNote.value.trim() } },
     { blockCode: 'filling', blockName: 'Заполнение', param: { paramCode: 'customerSidingNote', name: 'Примечание к заполнению заказчика', value: customerFillingNote.value.trim() } },
     { blockCode: 'frameSubtype', blockName: 'Тип щита', param: { paramCode: 'customerNetNote', name: 'Примечание к сетке заказчика', value: (customerNetNote.value ?? '').trim() } },

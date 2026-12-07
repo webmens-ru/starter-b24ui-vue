@@ -66,6 +66,35 @@ describe('StolbVariantOtkritiya navigation', () => {
     ], problems: [] })
   })
 
+  it('restores a special configuration and saves it with the geometry of a wicket without posts', async () => {
+    const calc = useCalculation()
+    calc.loadFromApi({
+      modelId: '1', hasStolby: 0, specialPostsConfiguration: 1,
+      specialPostsNote: 'Монтаж на существующее ограждение', openingOptionId: 819,
+      peremichkaPolozheniyeId: 1733, jumperPlacement: 'none',
+    })
+    calc.orderId.value = 42
+    calc.productRowId.value = 7
+    const wrapper = mountComponent()
+    await flushPromises()
+    expect(wrapper.get('input[value="special"]').element).toHaveProperty('checked', true)
+    const note = wrapper.get('textarea#specialPostsNote')
+    expect(note.element).toHaveProperty('value', 'Монтаж на существующее ограждение')
+    await note.setValue('Монтаж на существующее ограждение\nУточнить крепёж')
+    expect(await validateBeforeLeave(wrapper)).toBe(true)
+    expect(saveWicketData).toHaveBeenLastCalledWith(expect.objectContaining({
+      hasStolby: 0, stolbId: null, specialPostsConfiguration: 1,
+      specialPostsNote: 'Монтаж на существующее ограждение\nУточнить крепёж',
+    }))
+    await wrapper.get('input[type="radio"][value="0"]').setValue()
+    await flushPromises()
+    expect(wrapper.find('textarea#specialPostsNote').exists()).toBe(false)
+    expect(saveWicketData).toHaveBeenLastCalledWith(expect.objectContaining({
+      hasStolby: 0, specialPostsConfiguration: 0, specialPostsNote: null,
+    }))
+    wrapper.unmount()
+  })
+
   it('invalidates type3 post changes immediately and preserves laying until save acknowledgement', async () => {
     const calc = useCalculation()
     calc.modelId.value = '3'
