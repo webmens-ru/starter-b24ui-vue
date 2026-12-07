@@ -273,6 +273,7 @@ const assortmentHeightLowerNetId = ref<string | number | null>(null)
 const grilleLocation         = ref<GrilleSideSelection>('hinge')
 const netWidthProviderTop  = ref<string>('executor')
 const customerNetNote = ref('')
+  const customerLockNote = ref('')
   const customerSidingNote = ref('')
   const showCustomerSidingNote = computed(() => providesMaterial.value === 'customer'
     && isFillingSideCount(fillSide.value) && fillSide.value !== 0
@@ -635,6 +636,7 @@ const fieldsFilled = ref<number>(0)
     grilleLocation.value = 'hinge'
     netWidthProviderTop.value = 'executor'
     customerNetNote.value = ''
+    customerLockNote.value = ''
     customerSidingNote.value = ''
     netWidthProviderLower.value = 'executor'
     netWidthProviderSide.value = 'executor'
@@ -1089,6 +1091,7 @@ const fieldsFilled = ref<number>(0)
       })
     }
     fillingSaveBlocked.value = false
+    customerLockNote.value = typeof apiData.customerLockNote === 'string' ? apiData.customerLockNote : ''
     customerSidingNote.value = typeof apiData.customerSidingNote === 'string' ? apiData.customerSidingNote : ''
     applyWicketApiPayloadForModel(modelIdForLoad, apiData, refMap)
     normalizeFillingPaintingPerformer()
@@ -1442,6 +1445,7 @@ const fieldsFilled = ref<number>(0)
     grilleLocation,
     netWidthProviderTop,
     customerNetNote,
+    customerLockNote,
     customerSidingNote,
     showCustomerSidingNote,
     netWidthProviderLower,

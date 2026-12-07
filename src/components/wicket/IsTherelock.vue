@@ -18,8 +18,12 @@ const presenceOptions = optionPresenceOptions('lock')
 const presenceError = ref('')
 const providesLock = ref<string>('manufacturer')
 const lockInstaller = ref<string>('manufacturer')
+const customerLockNote = ref('')
+const noteError = ref('')
+const saving = ref(false)
 
 const showLockDetails = computed(() => presence.value === 1)
+const showCustomerLockNote = computed(() => showLockDetails.value && providesLock.value === 'customer')
 
 // ─── Группы радио ────────────────────────────────────────────────────────────
 const providesOptions = [
@@ -76,7 +80,7 @@ function buildBlock() {
 }
 
 async function save() {
-  if (!isOptionPresence(presence.value)) return
+  if (saving.value || !isOptionPresence(presence.value)) return
   presenceError.value = ''
   const previous = {
     isThereLockName: calc.isThereLockName.value,
@@ -95,6 +99,7 @@ async function save() {
 
   try {
     const hasLockSet = calc.isThereLock.value === 1
+    const keepsCustomerNote = showCustomerLockNote.value
     await saveWicketData({
       ...calc.getBaseSavePayload(),
       lockSetId: hasLockSet ? calc.lockSetId.value : null,
@@ -104,6 +109,11 @@ async function save() {
       lockPenMaterialItemId: hasLockSet ? calc.lockPenMaterialItemId.value : null,
       lockPenColorId: hasLockSet ? calc.lockPenColorId.value : null,
     })
+    if (!keepsCustomerNote) {
+      customerLockNote.value = ''
+      calc.customerLockNote.value = ''
+      noteError.value = ''
+    }
   } catch (e) {
     calc.isThereLockName.value = previous.isThereLockName
     calc.isThereLock.value = previous.isThereLock
@@ -146,17 +156,33 @@ onMounted(() => {
   presence.value = parseOptionPresence(calc.isThereLock.value)
   providesLock.value = calc.providesLock.value
   lockInstaller.value = calc.lockInstaller.value
-
+  customerLockNote.value = calc.customerLockNote.value
 })
 
-function validateBeforeLeave(): boolean {
+async function validateBeforeLeave(): Promise<boolean> {
   const valid = isOptionPresence(presence.value)
   presenceError.value = valid ? '' : 'Выберите наличие замка'
-  return valid
+  if (!valid || saving.value) return false
+  if (!showCustomerLockNote.value) return true
+
+  const note = customerLockNote.value.trim()
+  noteError.value = ''
+  if (note === calc.customerLockNote.value) return true
+  saving.value = true
+  try {
+    await saveWicketData({ ...calc.getCurrentProductRowContext(), customerLockNote: note || null })
+    calc.customerLockNote.value = note
+    return true
+  } catch {
+    noteError.value = 'Не удалось сохранить примечание. Повторите попытку.'
+    return false
+  } finally {
+    saving.value = false
+  }
 }
 
-function next(): void {
-  if (validateBeforeLeave()) emit('next')
+async function next(): Promise<void> {
+  if (await validateBeforeLeave()) emit('next')
 }
 
 defineExpose({ validateBeforeLeave })
@@ -169,7 +195,7 @@ defineExpose({ validateBeforeLeave })
     <div class="sticky-header-fill sticky top-0 z-10 pb-2 bg-gray-50 border-b border-gray-200 flex items-center justify-between flex-wrap gap-2">
       <B24Button label="Назад" color="air-secondary" @click="emit('back')" />
       <span class="text-2xl font-bold flex-1 text-center">Замок</span>
-      <B24Button label="Далее" color="air-secondary" @click="next" />
+      <B24Button label="Далее" color="air-secondary" :disabled="saving" @click="next" />
     </div>
 
     <div class="flex flex-col gap-6" style="padding-inline: 4px;">
@@ -178,7 +204,7 @@ defineExpose({ validateBeforeLeave })
       <div>
         <div class="option-grid">
           <label v-for="option in presenceOptions" :key="option.value" class="lock-card">
-            <input v-model="presence" name="lock-presence" type="radio" :value="option.value" class="sr-only" @change="save" />
+            <input v-model="presence" name="lock-presence" type="radio" :value="option.value" class="sr-only" :disabled="saving" @change="save" />
             <div class="card-content">
               <span class="block text-sm font-semibold text-center">{{ option.label }}</span>
             </div>
@@ -194,7 +220,7 @@ defineExpose({ validateBeforeLeave })
         <div>
           <div class="option-grid">
             <label v-for="opt in providesOptions" :key="opt.value" class="lock-card">
-              <input v-model="providesLock" name="providesLock" type="radio" :value="opt.value" class="sr-only" @change="save" />
+              <input v-model="providesLock" name="providesLock" type="radio" :value="opt.value" class="sr-only" :disabled="saving" @change="save" />
               <div class="card-content">
                 <span class="block text-sm font-semibold text-center">{{ opt.label }}</span>
               </div>
@@ -202,11 +228,24 @@ defineExpose({ validateBeforeLeave })
           </div>
         </div>
 
+        <div v-if="showCustomerLockNote" class="space-y-2">
+          <label for="customerLockNote" class="block text-sm font-semibold">Примечание</label>
+          <textarea
+            id="customerLockNote"
+            v-model="customerLockNote"
+            :disabled="saving"
+            rows="5"
+            maxlength="1000"
+            class="block w-full rounded border border-gray-300 bg-white px-3 py-2"
+          />
+          <p v-if="noteError" role="alert" class="text-sm text-red-500">{{ noteError }}</p>
+        </div>
+
         <!-- Кто выполняет врезку -->
         <div>
           <div class="option-grid">
             <label v-for="opt in installerOptions" :key="opt.value" class="lock-card">
-              <input v-model="lockInstaller" name="lockInstaller" type="radio" :value="opt.value" class="sr-only" @change="save" />
+              <input v-model="lockInstaller" name="lockInstaller" type="radio" :value="opt.value" class="sr-only" :disabled="saving" @change="save" />
               <div class="card-content">
                 <span class="block text-sm font-semibold text-center">{{ opt.label }}</span>
               </div>

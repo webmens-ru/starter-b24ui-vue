@@ -30,6 +30,37 @@ describe('root lock numeric presence', () => {
     calc.isThereLock.value = 1
   })
 
+  it('saves the multiline customer lock note before proceeding', async () => {
+    const calc = useCalculation()
+    const wrapper = mountPresence()
+    await flushPromises()
+    expect(wrapper.find('textarea#customerLockNote').exists()).toBe(false)
+    await wrapper.get('input[name="providesLock"][value="customer"]').setValue()
+    await flushPromises()
+
+    const note = 'Замок заказчика\nПередать комплект в цех'
+    await wrapper.get('textarea#customerLockNote').setValue(note)
+    await wrapper.findAll('button').find(button => button.text() === 'Далее')!.trigger('click')
+    await flushPromises()
+    expect(saveWicketData).toHaveBeenLastCalledWith(expect.objectContaining({ customerLockNote: note }))
+    expect(calc.customerLockNote.value).toBe(note)
+    expect(wrapper.emitted('next')).toHaveLength(1)
+    await wrapper.get('input[name="lock-presence"][value="0"]').setValue()
+    await flushPromises()
+    expect(wrapper.find('textarea#customerLockNote').exists()).toBe(false)
+    expect(calc.customerLockNote.value).toBe('')
+    wrapper.unmount()
+  })
+
+  it('restores the note from a saved customer lock', async () => {
+    const calc = useCalculation()
+    calc.loadFromApi({ providesLockCode: 'customer', lockSetId: null, customerLockNote: 'Сохранённое примечание' })
+    const wrapper = mountPresence()
+    await flushPromises()
+    expect(wrapper.get('textarea#customerLockNote').element).toHaveProperty('value', 'Сохранённое примечание')
+    wrapper.unmount()
+  })
+
   it('uses canonical presence rather than a contradictory caption', async () => {
     const calc = useCalculation()
     calc.isThereLockName.value = 'Нет'
