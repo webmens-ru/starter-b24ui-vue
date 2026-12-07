@@ -34,7 +34,7 @@ const lockSet8 = {
 
 function mountLockType() {
   return mount(LockType, {
-    global: { stubs: { B24Button: true, B24SelectMenu: true, teleport: true } },
+    global: { stubs: { B24Button: { props: ['label'], template: '<button>{{ label }}</button>' }, B24SelectMenu: true, teleport: true } },
   })
 }
 
@@ -54,6 +54,29 @@ describe('LockType', () => {
     apiMocks.getPensByLock.mockResolvedValue({ items: [] })
     apiMocks.saveWicketData.mockResolvedValue(undefined)
     apiMocks.recalculate.mockResolvedValue({ priceDealer: 0, priceRetail: 0 })
+  })
+
+  it('blocks forward navigation until the selected lock set is saved and allows going back', async () => {
+    const wrapper = mountLockType()
+    await flushPromises()
+    const next = wrapper.findAll('button').find(button => button.text() === 'Далее')!
+    await next.trigger('click')
+    expect(wrapper.emitted('next')).toBeUndefined()
+    expect(wrapper.get('[role="alert"]').text()).toBe('Выберите комплект замка.')
+    expect(wrapper.vm.validateBeforeLeave('back')).toBe(true)
+
+    let finishSave!: () => void
+    apiMocks.saveWicketData.mockReturnValueOnce(new Promise<void>(resolve => { finishSave = resolve }))
+    await wrapper.get('input[value="7"]').setValue(true)
+    await next.trigger('click')
+    expect(wrapper.emitted('next')).toBeUndefined()
+
+    finishSave()
+    await flushPromises()
+    await next.trigger('click')
+    expect(wrapper.emitted('next')).toHaveLength(1)
+    expect(wrapper.find('[role="alert"]').exists()).toBe(false)
+    wrapper.unmount()
   })
 
   it('preserves a migrated primary handle on mount and clears it only for a changed lock set', async () => {

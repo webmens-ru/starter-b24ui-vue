@@ -20,6 +20,8 @@ const lockCatalog = useWicketLockCatalogStore()
 
 const lockItems = ref<LockSetListItem[]>([])
 const loading = ref(true)
+const saving = ref(false)
+const selectionError = ref('')
 const search = ref('')
 /** Выбранный комплект замка (id из get-list) */
 const selectedLockId = ref<number | null>(null)
@@ -42,10 +44,16 @@ const selectedLock = computed(() =>
   lockItems.value.find(lock => lock.id === selectedLockId.value) ?? null,
 )
 
+function chooseLock(lockId: number): void {
+  if (saving.value) return
+  selectionError.value = ''
+  selectedLockId.value = lockId
+}
+
 function selectLock(lockId: number, event: Event): void {
   const checkbox = event.currentTarget as HTMLInputElement
   checkbox.checked = true
-  selectedLockId.value = lockId
+  chooseLock(lockId)
 }
 
 function syncSelectionToCalc() {
@@ -86,6 +94,7 @@ function inferSavedLockSetId(): number | null {
 }
 
 async function save() {
+  saving.value = true
   const previous = {
     lockSetId: calc.lockSetId.value,
     typeLock: calc.typeLock.value,
@@ -122,8 +131,11 @@ async function save() {
     } finally {
       isRestoringSelection = false
     }
+    selectionError.value = 'Не удалось сохранить комплект замка. Повторите выбор.'
     console.warn('saveWicketData:', e)
     return
+  } finally {
+    saving.value = false
   }
 
   if (calc.priceRetail.value) {
@@ -141,6 +153,20 @@ async function save() {
     }
   }
 }
+
+function validateBeforeLeave(direction?: 'back' | 'forward'): boolean {
+  if (direction === 'back') return true
+  if (loading.value || saving.value) return false
+  if (selectedLock.value) return true
+  selectionError.value = 'Выберите комплект замка.'
+  return false
+}
+
+function next(): void {
+  if (validateBeforeLeave('forward')) emit('next')
+}
+
+defineExpose({ validateBeforeLeave })
 
 onMounted(async () => {
   calc.setActivePage('page_lock_type')
@@ -171,9 +197,10 @@ onMounted(async () => {
     <div class="sticky-header-fill sticky top-0 z-10 pb-2 bg-gray-50 border-b border-gray-200 flex items-center justify-between flex-wrap gap-2">
       <B24Button label="Назад" color="air-secondary" @click="emit('back')" />
       <span class="text-2xl font-bold flex-1 text-center">Комплект замка</span>
-      <B24Button label="Далее" color="air-secondary" @click="emit('next')" />
+      <B24Button label="Далее" color="air-secondary" :disabled="loading || saving" @click="next" />
     </div>
 
+    <p v-if="selectionError" role="alert" class="text-sm text-red-500">{{ selectionError }}</p>
     <div v-if="loading" role="status" class="py-4 text-center text-sm text-gray-600">Загрузка комплектов…</div>
     <p v-else-if="!lockItems.length" class="py-4 text-center text-sm text-gray-600">Нет доступных комплектов замка.</p>
     <template v-else>
@@ -199,9 +226,9 @@ onMounted(async () => {
             <template v-for="lock in sortedRows" :key="lock.id">
               <tr :data-lock-id="lock.id"
                 class="catalog-table-hoverable cursor-pointer"
-                :class="{ selected: selectedLockId === lock.id }" @click="selectedLockId = lock.id">
+                :class="{ selected: selectedLockId === lock.id }" @click="chooseLock(lock.id)">
                 <td class="catalog-table-choice">
-                  <input type="checkbox" name="wicket-lock-set" :value="lock.id" :checked="selectedLockId === lock.id"
+                  <input type="checkbox" name="wicket-lock-set" :value="lock.id" :checked="selectedLockId === lock.id" :disabled="saving"
                     :aria-label="lock.marking" class="h-5 w-5 cursor-pointer accent-blue-600" @click.stop @change="selectLock(lock.id, $event)" />
                 </td>
                 <td class="lock-photo-column">
