@@ -398,7 +398,7 @@ async function updateQuantity(productRow: ProductRowSummary, quantity: number): 
     productRowId: productRow.id,
     lockVersion: productRow.lockVersion,
     quantity,
-  }))
+  }), { reload: productRow.parentProductRowId !== null })
 }
 
 async function updateAdjustment(
@@ -839,9 +839,6 @@ watch(orderIdParam, () => {
                   :materials="group.root.productType === 'wicket' ? group.children.map(material => ({
                     productRow: presentationProductRow(material),
                     disabled: staleView || busyProductRowIds.has(material.id),
-                    pdfUrl: staleView || busyProductRowIds.has(material.id) ? undefined : productRowPdfUrl(material),
-                    htmlUrl: staleView || busyProductRowIds.has(material.id) ? undefined : productRowHtmlUrl(material),
-                    costDetailsUrl: costDetailsUrl(material.id),
                   })) : undefined"
                   :can-add-material="canAddWicketMaterial(group.root)"
                   :composition-totals="group.compositionTotals"

@@ -364,10 +364,7 @@ describe('ProductRowsPage', () => {
     expect(childCard.text()).toContain('Комплектующее: Замок из снимка')
     expect(childCard.text()).toContain('OLD-LOCK')
     expect(childCard.element.tagName).toBe('TR')
-    await openProductRowActions(wrapper, 8)
-    expect(wrapper.find('[aria-label="Переместить товарную позицию 8 вверх"]').exists()).toBe(false)
-    expect(wrapper.find('[aria-label="Редактировать товарную позицию 8"]').exists()).toBe(false)
-    expect(wrapper.find('[aria-label="Пересчитать товарную позицию 8"]').exists()).toBe(false)
+    expect(childCard.find('[aria-label="Действия товарной позиции 8"]').exists()).toBe(false)
 
     await openProductRowActions(wrapper, 7)
     expect(wrapper.get('[aria-label="Переместить товарную позицию 7 вниз"]').attributes('disabled')).toBeUndefined()
@@ -388,7 +385,7 @@ describe('ProductRowsPage', () => {
       productType: 'material', modelId: null, rowKind: 'material', parentProductRowId: 8,
       materialItemId: 101, relationRole: 'wicket_material', name: 'Цилиндр',
       isActual: true, dealerTotalPrice: 200, retailTotalPrice: 250,
-      allowedActions: ['product_row.delete'],
+      allowedActions: ['product_row.delete', 'product_row.change_quantity'],
     })
     mocks.listProductRows.mockResolvedValueOnce(makeOrderResponse([first, second]))
       .mockResolvedValueOnce(makeOrderResponse([first, second, material]))
@@ -410,12 +407,29 @@ describe('ProductRowsPage', () => {
     expect(subtotal).toContain('1 250')
     expect(wrapper.findAll('[data-product-row]').map(row => row.attributes('data-product-row'))).toEqual(['7', '8', '9'])
 
+    await openProductRowActions(wrapper, 9)
+    expect(wrapper.get('[role="menu"]').findAll('[role="menuitem"]').map(item => item.text())).toEqual(['Изменить', 'Удалить'])
+    await wrapper.get('[aria-label="Изменить материал 9"]').trigger('click')
+    const editor = wrapper.get('[aria-label="Количество материала 9"]')
+    await editor.setValue(3)
+    const editedMaterial = { ...material, quantity: 3, dealerTotalPrice: 300, retailTotalPrice: 375, lockVersion: material.lockVersion + 1 }
+    mocks.updateProductRow.mockResolvedValueOnce({
+      productRow: editedMaterial,
+      orderTotals: { priceDealer: 1100, priceRetail: 1375 },
+    })
+    mocks.listProductRows.mockResolvedValueOnce(makeOrderResponse([first, second, editedMaterial]))
+    await wrapper.get('[data-product-row="9"] form').trigger('submit')
+    await flushPromises()
+    expect(mocks.updateProductRow).toHaveBeenCalledWith({ orderId: 42, productRowId: 9, lockVersion: material.lockVersion, quantity: 3 })
+    expect(wrapper.find('[aria-label="Количество материала 9"]').exists()).toBe(false)
+    expect(wrapper.get('[data-product-row="8"] [data-composition-totals]').text().replace(/\s/g, ' ')).toContain('1 375')
+
     mocks.listProductRows.mockResolvedValueOnce(makeOrderResponse([first, second]))
     await openProductRowActions(wrapper, 9)
     await wrapper.get('[aria-label="Удалить товарную позицию 9"]').trigger('click')
     await wrapper.get('[aria-label="Подтвердить удаление товарной позиции 9"]').trigger('click')
     await flushPromises()
-    expect(mocks.deleteProductRow).toHaveBeenCalledWith({ orderId: 42, productRowId: 9, lockVersion: material.lockVersion })
+    expect(mocks.deleteProductRow).toHaveBeenCalledWith({ orderId: 42, productRowId: 9, lockVersion: material.lockVersion + 1 })
     expect(wrapper.find('[data-product-row="9"]').exists()).toBe(false)
     wrapper.unmount()
   })

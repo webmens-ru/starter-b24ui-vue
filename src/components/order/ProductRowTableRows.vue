@@ -13,9 +13,6 @@ const props = withDefaults(defineProps<{
   materials?: Array<{
     productRow: ProductRowSummary
     disabled: boolean
-    pdfUrl?: string
-    htmlUrl?: string
-    costDetailsUrl?: string
   }>
   compositionTotals?: { dealer: number | null, retail: number | null }
   costDetailsUrl?: string
@@ -52,6 +49,21 @@ const materialsOpen = ref(false)
 watch(() => props.materials?.length ?? 0, (count, previous) => {
   if (count > previous) materialsOpen.value = true
 })
+const editingMaterialId = ref<number | null>(null)
+const materialQuantity = ref<number | string>('')
+
+function editMaterial(material: ProductRowSummary): void {
+  editingMaterialId.value = material.id
+  materialQuantity.value = material.quantity
+}
+
+function saveMaterialQuantity(material: ProductRowSummary): void {
+  const next = Number(materialQuantity.value)
+  if (!Number.isInteger(next) || next <= 0) return
+  editingMaterialId.value = null
+  if (next !== material.quantity) emit('updateQuantity', material, next)
+}
+
 const quantity = ref(props.productRow.quantity)
 const adjustmentType = ref(props.productRow.adjustmentType ?? 'none')
 const adjustmentValue = ref(props.productRow.adjustmentValue ?? 0)
@@ -328,7 +340,7 @@ function emitDeadline(): void {
         </thead>
         <tbody>
           <tr
-            v-for="{ productRow: material, disabled: materialDisabled, pdfUrl: materialPdf, htmlUrl: materialHtml, costDetailsUrl: materialCost } in materials"
+            v-for="{ productRow: material, disabled: materialDisabled } in materials"
             :key="material.id"
             :data-product-row="material.id"
             data-product-row-depth="1"
@@ -338,7 +350,23 @@ function emitDeadline(): void {
               {{ material.name }}<span v-if="material.article" class="text-gray-500"> · {{ material.article }}</span>
             </th>
             <td class="px-2 py-2 text-right tabular-nums">
-              {{ material.quantity }}<span v-if="material.unit?.symbol"> {{ material.unit.symbol }}</span>
+              <form v-if="editingMaterialId === material.id" class="inline-flex flex-wrap justify-end gap-1" @submit.prevent="saveMaterialQuantity(material)">
+                <input
+                  v-model.number="materialQuantity"
+                  type="number"
+                  min="1"
+                  step="1"
+                  required
+                  :aria-label="`Количество материала ${material.id}`"
+                  :disabled="materialDisabled"
+                  class="w-16 rounded border border-gray-300 px-2 py-1 text-right"
+                >
+                <button type="submit" class="text-blue-700" :disabled="materialDisabled">Сохранить</button>
+                <button type="button" class="text-gray-600" @click="editingMaterialId = null">Отмена</button>
+              </form>
+              <template v-else>
+                {{ material.quantity }}<span v-if="material.unit?.symbol"> {{ material.unit.symbol }}</span>
+              </template>
             </td>
             <td class="px-2 py-2 text-right tabular-nums">
               <template v-if="material.isActual">
@@ -356,14 +384,13 @@ function emitDeadline(): void {
             </td>
             <td class="px-2 py-2 text-right">
               <ProductRowActionsMenu
-                :product-row="material"
+                v-if="material.allowedActions.includes('product_row.change_quantity') || material.allowedActions.includes('product_row.delete')"
+                :product-row="{ ...material, allowedActions: material.allowedActions.filter(action => action === 'product_row.delete') }"
+                :edit-material-quantity="material.allowedActions.includes('product_row.change_quantity')"
                 :disabled="materialDisabled"
-                :cost-details-url="materialCost"
-                :pdf-url="materialPdf"
-                :html-url="materialHtml"
                 :can-move-up="false"
                 :can-move-down="false"
-                @open-cost-details="emit('openCostDetails', material)"
+                @edit="editMaterial(material)"
                 @delete="emit('delete', material)"
               />
             </td>

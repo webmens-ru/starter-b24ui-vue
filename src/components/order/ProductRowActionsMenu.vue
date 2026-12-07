@@ -9,6 +9,7 @@ const props = withDefaults(defineProps<{
   reorderDisabled?: boolean
   canAddMaterial?: boolean
   showTerms?: boolean
+  editMaterialQuantity?: boolean
   costDetailsUrl?: string
   technicalSpecificationUrl?: string
   pdfUrl?: string
@@ -266,6 +267,18 @@ onBeforeUnmount(() => {
       @keydown="handleMenuKeydown"
     >
       <template v-if="!confirmingDelete">
+        <button
+          v-if="editMaterialQuantity"
+          type="button"
+          role="menuitem"
+          tabindex="-1"
+          class="block w-full rounded px-3 py-2 text-left text-sm hover:bg-gray-50 disabled:opacity-40"
+          :aria-label="`Изменить материал ${productRow.id}`"
+          :disabled="disabled"
+          @click="select('edit')"
+        >
+          Изменить
+        </button>
         <button
           v-if="isAllowed('product_row.edit_configuration')"
           type="button"
