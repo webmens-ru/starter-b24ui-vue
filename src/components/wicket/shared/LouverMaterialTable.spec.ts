@@ -1,0 +1,75 @@
+import { mount } from '@vue/test-utils'
+import { expect, it } from 'vitest'
+import type { LouverMaterial } from '../../../app/api/wicket'
+import LouverMaterialTable from './LouverMaterialTable.vue'
+
+const first: LouverMaterial = { id: 1, louverTypeId: 2, material: 'Сталь', marking: '100', manufacturerId: 10, manufacturerName: 'Завод', louverFormId: 20, formName: 'Форма', layoutCode: 'classic', installationStep: 90, price: 1250.5, typeOfCoatingId: 30, typeOfCoating: 'Покрытие', colors: [] }
+const second: LouverMaterial = { ...first, id: 2, manufacturerId: 11, louverFormId: 21, typeOfCoatingId: 31 }
+const create = (props = {}) => mount(LouverMaterialTable, { props: { rows: [first, second], selectedId: null, loading: false, ...props } })
+
+it('renders five columns and selects by ID through rows and checkboxes', async () => {
+  const wrapper = create({ selectedId: 2 })
+  expect(wrapper.findAll('thead th')).toHaveLength(5)
+  expect(wrapper.text()).toContain('Цена за пог. м')
+  expect(wrapper.text().replace(/\s/g, ' ')).toContain('1 250,50 ₽')
+  expect(wrapper.findAll('tbody tr')[1]!.classes()).toContain('selected')
+  await wrapper.findAll('tbody tr')[0]!.trigger('click')
+  expect(wrapper.emitted('select')?.[0]).toEqual([first])
+  await wrapper.findAll('tbody input')[1]!.setValue(false)
+  expect(wrapper.emitted('deselect')).toHaveLength(1)
+  await wrapper.findAll('tbody tr')[0]!.trigger('keydown', { key: 'Enter' })
+  await wrapper.findAll('tbody tr')[1]!.trigger('keydown', { key: ' ' })
+  expect(wrapper.emitted('select')).toHaveLength(2)
+  expect(wrapper.emitted('deselect')).toHaveLength(2)
+})
+
+it('filters available rows by manufacturer, form and coating IDs despite identical captions', async () => {
+  for (const index of [0, 1, 2]) {
+    const wrapper = create()
+    const filters = wrapper.findAll('select')
+    expect(filters).toHaveLength(3)
+    expect(filters[index]!.findAll('option')).toHaveLength(3)
+    await filters[index]!.setValue(String([11, 21, 31][index]))
+    expect(wrapper.findAll('tbody tr')).toHaveLength(1)
+    await wrapper.get('tbody tr').trigger('click')
+    expect(wrapper.emitted('select')?.[0]).toEqual([second])
+  }
+})
+
+it('blocks mouse, keyboard and checkbox selection when disabled or loading', async () => {
+  for (const state of [{ disabled: true }, { loading: true }]) {
+    const wrapper = create(state)
+    expect(wrapper.findAll('select').every(filter => filter.attributes('disabled') !== undefined)).toBe(true)
+    for (const row of wrapper.findAll('tbody tr[data-material-id]')) {
+      await row.trigger('click')
+      await row.trigger('keydown', { key: 'Enter' })
+      await row.get('input').trigger('change')
+    }
+    expect(wrapper.emitted('select')).toBeUndefined()
+    expect(wrapper.emitted('deselect')).toBeUndefined()
+  }
+})
+
+it('distinguishes loading from empty states', async () => {
+  const wrapper = create({ rows: [], loading: true })
+  expect(wrapper.get('tbody td').attributes('colspan')).toBe('5')
+  expect(wrapper.text()).toContain('Загрузка')
+  expect(wrapper.text()).not.toContain('Нет данных')
+  await wrapper.setProps({ loading: false })
+  expect(wrapper.text()).toContain('Нет данных')
+})
+
+it('sorts visible material columns in both directions and keeps selection by ID', async () => {
+  const wrapper = create({ rows: [{ ...first, price: 250 }, { ...second, price: 80 }], selectedId: 1 })
+  expect(wrapper.findAll('thead th').map(cell => cell.text())).toEqual(['Выбрать ↕', 'Форма ↕', 'Материал ↕', 'Тип покрытия ↕', 'Цена за пог. м ↓'])
+  expect(wrapper.findAll('tbody tr').map(row => row.attributes('data-material-id'))).toEqual(['1', '2'])
+  await wrapper.get('[data-material-sort="price"]').trigger('click')
+  expect(wrapper.findAll('tbody tr').map(row => row.attributes('data-material-id'))).toEqual(['2', '1'])
+  expect(wrapper.get('th[aria-sort="ascending"]').text()).toContain('Цена')
+  expect(wrapper.findAll('tbody tr')[1]!.classes()).toContain('selected')
+  await wrapper.get('[data-material-sort="price"]').trigger('click')
+  expect(wrapper.findAll('tbody tr').map(row => row.attributes('data-material-id'))).toEqual(['1', '2'])
+  expect(wrapper.get('th[aria-sort="descending"]').text()).toContain('Цена')
+  await wrapper.get('[data-material-sort="formName"]').trigger('click')
+  expect(wrapper.get('th[aria-sort="ascending"]').text()).toContain('Форма')
+})

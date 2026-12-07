@@ -68,11 +68,26 @@ describe('independent additional pens', () => {
     const wrapper = mountPen()
     await flushPromises()
     for (const side of ['street', 'yard']) {
-      expect(wrapper.get(`[data-pen-price="${side}-7"]`).text().replace(/\s/g, ' ')).toBe('Цена: 1 250,50 ₽')
-      expect(wrapper.get(`[data-pen-price="${side}-8"]`).text().replace(/\s/g, ' ')).toBe('Цена: 0,00 ₽')
+      expect(wrapper.get(`[data-pen-price="${side}-7"]`).text().replace(/\s/g, ' ')).toBe('1 250,50 ₽')
+      expect(wrapper.get(`[data-pen-price="${side}-8"]`).text().replace(/\s/g, ' ')).toBe('0,00 ₽')
     }
     expect(saveWicketData).not.toHaveBeenCalled()
     wrapper.unmount()
+  })
+
+  it('shows compact photo tables and places the color control above the selected side table', async () => {
+    vi.mocked(getAdditionalPens).mockResolvedValueOnce({ items: [
+      { materialItemId: 7, marking: 'Ручка', mountingType: 'threaded', canUseFrameColor: true, colors: [{ id: 4, name: 'Чёрный' }], imageUrls: ['/pen.jpg'] },
+    ] })
+    const wrapper = mountPen()
+    await flushPromises()
+    expect(wrapper.findAll('.pen-table-scroll table')).toHaveLength(2)
+    expect(wrapper.findAll('image-viewer-stub[compact="true"]')).toHaveLength(2)
+    expect(wrapper.findAll('input[type="checkbox"]')).toHaveLength(4)
+    await wrapper.get('input[name="street-pen"][value="7"]').setValue(true)
+    const color = wrapper.get('select[name="street-pen-color"]')
+    expect(color.element.closest('label')?.nextElementSibling?.classList.contains('pen-table-scroll')).toBe(true)
+    expect(wrapper.find('select[name="yard-pen-color"]').exists()).toBe(false)
   })
 
   it('does not select a first model or save on mount', async () => {
@@ -86,8 +101,8 @@ describe('independent additional pens', () => {
   it('saves two independent welded models with fixed manufacturer roles', async () => {
     const wrapper = mountPen()
     await flushPromises()
-    await wrapper.get('input[name="street-pen"][value="7"]').setValue()
-    await wrapper.get('input[name="yard-pen"][value="8"]').setValue()
+    await wrapper.get('input[name="street-pen"][value="7"]').setValue(true)
+    await wrapper.get('input[name="yard-pen"][value="8"]').setValue(true)
     await flushPromises()
     expect(wrapper.findAllComponents(SelectStub)).toHaveLength(0)
     expect(await validateBeforeLeave(wrapper)).toBe(true)
@@ -100,7 +115,7 @@ describe('independent additional pens', () => {
   it('saves universal references in explicit material item fields', async () => {
     const wrapper = mountPen()
     await flushPromises()
-    await wrapper.get('input[name="street-pen"][value="7"]').setValue()
+    await wrapper.get('input[name="street-pen"][value="7"]').setValue(true)
     await flushPromises()
     expect(await validateBeforeLeave(wrapper)).toBe(true)
     expect(saveWicketData).toHaveBeenLastCalledWith(expect.objectContaining({ additionalPenStreetMaterialItemId: 7 }))
@@ -128,7 +143,7 @@ describe('independent additional pens', () => {
     expect(await validateBeforeLeave(wrapper)).toBe(false)
     expect(saveWicketData).not.toHaveBeenCalled()
     expect(calc.additionalPenStreetId.value).toBe(7)
-    await wrapper.get('input[name="street-pen"][value="none"]').setValue()
+    await wrapper.get('input[name="street-pen"][value="none"]').setValue(true)
     await flushPromises()
     expect(await validateBeforeLeave(wrapper)).toBe(true)
     expect(saveWicketData).toHaveBeenLastCalledWith(expect.objectContaining({ additionalPenStreetMaterialItemId: null, isTherePen: 0 }))
@@ -145,8 +160,8 @@ describe('independent additional pens', () => {
     expect(saveWicketData).not.toHaveBeenCalled()
     expect(await validateBeforeLeave(wrapper)).toBe(false)
     expect(calc.additionalPenId.value).toBe(7)
-    await wrapper.get('input[name="street-pen"][value="none"]').setValue()
-    await wrapper.get('input[name="yard-pen"][value="none"]').setValue()
+    await wrapper.get('input[name="street-pen"][value="none"]').setValue(true)
+    await wrapper.get('input[name="yard-pen"][value="none"]').setValue(true)
     await flushPromises()
     expect(await validateBeforeLeave(wrapper)).toBe(true)
     expect(saveWicketData).toHaveBeenLastCalledWith(expect.objectContaining({ isTherePen: 0, additionalPenMaterialItemId: null }))
@@ -157,13 +172,13 @@ describe('independent additional pens', () => {
     const wrapper = mountPen()
     await flushPromises()
     expect(await validateBeforeLeave(wrapper)).toBe(false)
-    await wrapper.get('input[name="street-pen"][value="8"]').setValue()
+    await wrapper.get('input[name="street-pen"][value="8"]').setValue(true)
     expect(await validateBeforeLeave(wrapper)).toBe(true)
   })
   it('blocks Next on save failure and retries without losing either side', async () => {
     const wrapper = mountPen()
     await flushPromises()
-    await wrapper.get('input[name="street-pen"][value="7"]').setValue()
+    await wrapper.get('input[name="street-pen"][value="7"]').setValue(true)
     await flushPromises()
     vi.mocked(saveWicketData).mockRejectedValue(new Error('offline'))
     expect(await validateBeforeLeave(wrapper)).toBe(false)
@@ -184,12 +199,32 @@ describe('independent additional pens', () => {
     expect(saveWicketData).not.toHaveBeenCalled()
     expect(await validateBeforeLeave(wrapper)).toBe(true)
   })
-  it('requests welded pens and fixes roles without exposing participant controls', async () => {
+  it('automatically saves the only available handle color and hides the selector', async () => {
+    const threaded = {
+      materialItemId: 9, marking: 'Разъёмная', mountingType: 'threaded' as const,
+      canUseFrameColor: false, colors: [{ id: 4, name: 'Чёрный' }],
+    }
+    vi.mocked(getAdditionalPens).mockResolvedValueOnce({ items: [threaded] })
+    const wrapper = mountPen()
+    await flushPromises()
+    expect(getAdditionalPens).toHaveBeenCalledWith('1')
+    await wrapper.get('input[name="street-pen"][value="9"]').setValue(true)
+    await flushPromises()
+    expect(wrapper.find('select[name="street-pen-color"]').exists()).toBe(false)
+    expect(wrapper.text()).toContain('Чёрный')
+    expect(await validateBeforeLeave(wrapper)).toBe(true)
+    expect(saveWicketData).toHaveBeenLastCalledWith(expect.objectContaining({
+      additionalPenStreetMaterialItemId: 9, additionalPenStreetColorId: 4,
+    }))
+    wrapper.unmount()
+  })
+
+  it('requests handles for the current model and fixes roles without exposing participant controls', async () => {
     const calc = useCalculation()
     calc.loadFromApi({ additionalPenSidesConfigured: 1, additionalPenStreetMaterialItemId: 7, penProvidedCode: 'customer', penInstalledCode: 'unknown' })
     const wrapper = mountPen()
     await flushPromises()
-    expect(getAdditionalPens).toHaveBeenCalledWith('1', 'welding')
+    expect(getAdditionalPens).toHaveBeenCalledWith('1')
     expect(wrapper.find('input[name="penProvided"]').exists()).toBe(false)
     expect(wrapper.find('input[name="penInstalled"]').exists()).toBe(false)
     expect(saveWicketData).not.toHaveBeenCalled()
@@ -205,7 +240,7 @@ describe('independent additional pens', () => {
     vi.mocked(saveWicketData).mockImplementationOnce(() => new Promise(resolve => { finishLatest = resolve }))
     await getNextButton(wrapper).trigger('click')
     await flushPromises()
-    await wrapper.get('input[name="street-pen"][value="7"]').setValue()
+    await wrapper.get('input[name="street-pen"][value="7"]').setValue(true)
     finish(undefined as never)
     await flushPromises()
     expect(wrapper.emitted('next')).toBeUndefined()
@@ -225,7 +260,7 @@ describe('independent additional pens', () => {
     vi.mocked(saveWicketData).mockRejectedValue(new Error('offline'))
     const wrapper = mountPen()
     await flushPromises()
-    await wrapper.get('input[name="street-pen"][value="7"]').setValue()
+    await wrapper.get('input[name="street-pen"][value="7"]').setValue(true)
     await flushPromises()
     expect(await validateBeforeLeave(wrapper)).toBe(false)
     expect(calc.additionalPenId.value).toBe(7)
@@ -247,7 +282,7 @@ describe('independent additional pens', () => {
     vi.mocked(recalculate).mockRejectedValue(new Error('recalculation failed'))
     const wrapper = mountPen()
     await flushPromises()
-    await wrapper.get('input[name="street-pen"][value="7"]').setValue()
+    await wrapper.get('input[name="street-pen"][value="7"]').setValue(true)
     await flushPromises()
     expect(calc.additionalPenSidesConfigured.value).toBe(1)
     expect(calc.additionalPenId.value).toBe(null)
@@ -260,9 +295,9 @@ describe('independent additional pens', () => {
     await flushPromises()
     let resolve!: (value: never) => void
     vi.mocked(saveWicketData).mockImplementationOnce(() => new Promise(done => { resolve = done }))
-    await wrapper.get('input[name="street-pen"][value="7"]').setValue()
+    await wrapper.get('input[name="street-pen"][value="7"]').setValue(true)
     await flushPromises()
-    await wrapper.get('input[name="yard-pen"][value="7"]').setValue()
+    await wrapper.get('input[name="yard-pen"][value="7"]').setValue(true)
     resolve(undefined as never)
     await flushPromises()
     expect(saveWicketData).toHaveBeenLastCalledWith(expect.objectContaining({ additionalPenStreetMaterialItemId: 7, additionalPenYardMaterialItemId: 7 }))

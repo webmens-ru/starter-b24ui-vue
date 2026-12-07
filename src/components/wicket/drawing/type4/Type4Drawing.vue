@@ -44,7 +44,7 @@ function netTile(net: { area: { width: number; height: number }; image: string; 
 }
 const yardMaterial = computed(() => yard.value && calc.fillSide.value === 2)
 const hasFill = computed(() => showFill.value && calc.fillSide.value !== 0 && Boolean(yardMaterial.value ? calc.idYard.value : calc.idFacade.value))
-const lamellaWidth = computed(() => yardMaterial.value ? calc.thicknessYard.value : calc.thicknessFacade.value)
+const lamellaWidth = computed(() => yardMaterial.value ? calc.lamelWorkingWidthYard.value : calc.lamelWorkingWidthFacade.value)
 const fillingError = computed(() => {
   if (error.value || !hasFill.value) return ''
   try {
@@ -56,13 +56,21 @@ const fillingError = computed(() => {
 const previewError = computed(() => error.value || fillingError.value)
 const frameColor = computed(() => schematic.value ? '#d1d5db' : calc.colorShieldHex.value || '#66686c')
 const reverse = computed(() => yard.value && calc.fillSide.value === 1)
+const profileFace = computed<'concave' | 'convex' | undefined>(() => {
+  if (yardMaterial.value || !calc.lamelConcaveSideSelectable.value) return undefined
+  return calc.lamelConcaveSide.value === (yard.value ? 'yard' : 'street') ? 'concave' : 'convex'
+})
 const fillingProps = computed(() => ({
+  profileFace: profileFace.value,
   area: g.value.fillingArea, direction: g.value.direction ?? 'vertical', lamellaWidth: lamellaWidth.value,
   color: schematic.value ? '#bfdbfe' : yardMaterial.value ? calc.colorYardHex.value : reverse.value ? calc.colorFacadeReverseHex.value : calc.colorFacadeHex.value,
   image: schematic.value ? '' : yardMaterial.value ? calc.colorYardImage.value : reverse.value ? calc.colorFacadeReverseImage.value : calc.colorFacadeImage.value,
   coatingColor: schematic.value || reverse.value ? '' : yardMaterial.value ? calc.coatingYardHex.value : calc.coatingFacadeHex.value,
   coatingImage: schematic.value || reverse.value ? '' : yardMaterial.value ? calc.coatingYardImage.value : calc.coatingFacadeImage.value,
-  reliefImage: '', appearanceMode: schematic.value ? 'solid' as const : 'coating' as const,
+  reliefImage: schematic.value || reverse.value ? '' : yardMaterial.value ? calc.reliefYardImage.value : calc.reliefFacadeImage.value,
+  reliefAlongMode: yardMaterial.value ? calc.reliefYardAlongMode.value : calc.reliefFacadeAlongMode.value,
+  reliefAcrossMode: yardMaterial.value ? calc.reliefYardAcrossMode.value : calc.reliefFacadeAcrossMode.value,
+  appearanceMode: schematic.value ? 'solid' as const : 'coating' as const,
   idPrefix: `type4-fill-${id}-${yard.value ? 'yard' : 'street'}`,
 }))
 const frontFrame = computed(() => yard.value ? g.value.innerFrames.yard : g.value.innerFrames.street)
@@ -91,13 +99,13 @@ const viewBox = computed(() => {
               </template>
             </g>
             <g data-testid="type4-back-inner-frame" :data-face="backFrame.face" :data-depth="backFrame.depth" :fill="frameColor" stroke="#000" stroke-width="1">
-              <rect v-for="(part, index) in backFrame.parts" :key="index" v-bind="part" />
+              <polygon v-for="(part, index) in backFrame.parts" :key="index" :points="part.points" />
             </g>
             <LamellaFillingDrawing v-if="hasFill" v-bind="fillingProps" />
           </template>
           <template #inner>
             <g data-testid="type4-inner-frame" :data-face="frontFrame.face" :data-depth="frontFrame.depth" :fill="frameColor" stroke="#000" stroke-width="1">
-              <rect v-for="(part, index) in frontFrame.parts" :key="index" v-bind="part" />
+              <polygon v-for="(part, index) in frontFrame.parts" :key="index" :points="part.points" />
               <rect v-for="(part, index) in g.rails" :key="`rail-${index}`" data-testid="type4-subtype-rail" v-bind="part" />
             </g>
           </template>
@@ -105,6 +113,9 @@ const viewBox = computed(() => {
         <rect v-if="g.extraRail.visible && jumperPresentation.layer === 'foreground'" data-testid="type4-jumper-foreground" :x="g.extraRail.x" :y="g.extraRail.y" :width="g.extraRail.width" :height="g.extraRail.height" :fill="frameColor" stroke="#000" />
       </g>
     </svg>
+    <p v-if="!previewError && hasFill && profileFace" class="text-sm text-gray-700">
+      Вогнутая сторона ламелей обращена {{ calc.lamelConcaveSide.value === 'yard' ? 'во двор' : 'на улицу' }}.
+    </p>
     <div class="flex flex-wrap gap-3 text-sm">
       <label><input v-model="showFill" data-testid="type4-show-fill" type="checkbox"> Показывать заполнение</label>
       <fieldset class="flex gap-3"><legend class="sr-only">Вид</legend><span>Вид:</span><label><input v-model="yard" type="radio" :value="false"> С улицы</label><label><input v-model="yard" data-testid="type4-view-yard" type="radio" :value="true"> Со двора</label></fieldset>

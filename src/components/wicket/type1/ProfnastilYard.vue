@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { loadMaterialTable } from '../shared/materialTableSort'
 import { ref, reactive, watch, onMounted, onBeforeUnmount, computed } from 'vue'
 import { useCalculation } from '../../../composables/useCalculation'
 import { parseFillingDrawingDescriptor } from '../../../app/api/fillingDrawingProfiles'
@@ -35,6 +36,7 @@ function openModal(msg: string, title = 'Внимание') {
 }
 
 const filters = reactive({
+  profnastilForm: [] as string[],
   materials: [] as string[],
   typeOfCoating: [] as string[],
 })
@@ -50,26 +52,26 @@ watch(catalogContext, () => {
   tableRevision++
   rows.value = []
   selectedRow.value = null
-  void loadTable(1)
+  void loadTable()
 })
-const currentPage  = ref(1)
 const pagination   = ref<SidingPagination>({ page: 1, pageSize: 100, totalCount: 0, pageCount: 1 })
 const appearanceSave = createFillingAppearanceSaveCoordinator(calc, 'yard')
 const appearanceFields = ref<{ validate: () => boolean } | null>(null)
 const appearanceSaving = appearanceSave.saving
 const appearanceSaveFailed = appearanceSave.failed
 
-async function loadTable(page = currentPage.value) {
+async function loadTable() {
   const revision = ++tableRevision
   const context = catalogContext.value
   const current = () => !disposed && revision === tableRevision && context === catalogContext.value
   tableLoading.value = true
   try {
-    const result = await getProfnastilTable(calc.modelId.value, filters, page)
+    const modelId = calc.modelId.value
+    const requestFilters = { ...filters }
+    const result = await loadMaterialTable(page => getProfnastilTable(modelId, requestFilters, page), current)
     if (!current()) return
     rows.value        = result.table
     pagination.value  = result.pagination
-    currentPage.value = result.pagination.page
   } catch (e) {
     if (!current()) return
     console.warn('getProfnastilTable недоступен:', e)
@@ -81,12 +83,11 @@ async function loadTable(page = currentPage.value) {
 
 function goToPage(page: number) {
   if (page < 1 || page > pagination.value.pageCount) return
-  loadTable(page)
+  pagination.value.page = page
 }
 
 watch(filters, () => {
-  currentPage.value = 1
-  loadTable(1)
+  loadTable()
 }, { deep: true })
 
 function buildSummaryParams() {
@@ -108,10 +109,10 @@ async function save(row: ProfnastilRow): Promise<boolean> {
   calc.fillingProfileYardProblem.value = descriptor.problem
   calc.profileTypeYardId.value = row.profileTypeId ?? null
   calc.typeOfCoatingYardId.value = row.typeOfCoatingId ?? null
-  calc.sidingFormYardId.value = null
+  calc.sidingTypeYardId.value = null
   calc.idYard.value                = row.id
   calc.materialYard.value          = row.material
-  calc.formYard.value              = ''
+  calc.formYard.value              = row.profnastilFormTitle ?? ''
   calc.thicknessYard.value         = String(row.thickness)
   calc.typeOfCoatingYard.value   = row.typeOfCoating
   calc.coatingYardHex.value        = row.coatingHex ?? ''
@@ -191,6 +192,8 @@ async function selectRow(row: ProfnastilRow) {
   if (!selectedRow.value || String(selectedRow.value.id) !== String(row.id)) {
     calc.resetYardFilling()
   }
+  calc.manufacturerYardId.value = row.manufacturerId ?? null
+  calc.materialSupplierYard.value = row.manufacturerName ?? ''
   const attempt = appearanceSave.beginRevision()
   selectedRow.value = row
   if (await save(row)) {
@@ -229,6 +232,8 @@ function restoreFromCalc(): ProfnastilRow | null {
   if (!calc.idYard.value) return null
   return {
     id:            calc.idYard.value,
+    manufacturerId: calc.manufacturerYardId.value === null ? null : Number(calc.manufacturerYardId.value),
+    manufacturerName: calc.materialSupplierYard.value,
     drawingProfile: calc.fillingProfileYard.value,
     drawingProfileProblem: calc.fillingProfileYardProblem.value,
     name:          calc.materialYard.value,
@@ -247,13 +252,8 @@ watch(() => calc.idYard.value, async (val) => {
   if (!val) return
   const saved = restoreFromCalc()
   if (saved && !selectedRow.value) {
-    const attempt = appearanceSave.beginRevision()
     selectedRow.value = saved
-    try {
-      if (await save(saved)) appearanceSave.recordSuccess(attempt)
-    } catch (e) {
-      console.warn('saveWicketData при восстановлении:', e)
-    }
+    appearanceSave.resetToCurrent()
   }
 }, { immediate: true })
 
@@ -299,7 +299,7 @@ onMounted(async () => {
       <template #appearance>
         <FillingAppearanceFields
           v-if="selectedRow" ref="appearanceFields" :model-id="calc.modelId.value"
-          material-group="profnastil" side="yard" @change="saveAppearance"
+          :profnastil-id="selectedRow.id" :show-manufacturer="false" material-group="profnastil" side="yard" @change="saveAppearance"
         />
       </template>
     </ProfnastilMaterialTable>

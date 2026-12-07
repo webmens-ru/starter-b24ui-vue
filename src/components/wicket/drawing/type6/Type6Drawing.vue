@@ -8,6 +8,9 @@ import WicketBaseDrawing from '../WicketBaseDrawing.vue'
 import { useDrawingGeometry } from '../useDrawingGeometry'
 import { resolveJumperPresentation } from '../jumperGeometry'
 import { buildRetainedFrameGeometry } from '../retainedFrameGeometry'
+import { buildHouse } from './houseGeometry'
+import { buildClassic } from './classicGeometry'
+import { buildPlanken } from './plankenGeometry'
 import MaterialFillingDrawing from '../fillings/MaterialFillingDrawing.vue'
 
 const id = instanceSeed++
@@ -48,7 +51,27 @@ function netTile(net: { area: { width: number; height: number }; image: string; 
 }
 const yardMaterial = computed(() => yard.value && calc.fillSide.value === 2)
 const hasFill = computed(() => showFill.value && calc.fillSide.value !== 0 && Boolean(yardMaterial.value ? calc.idYard.value : calc.idFacade.value))
-const previewError = error
+const isHouse = computed(() => calc.louverLayoutCode.value === 'house')
+const isClassic = computed(() => calc.louverLayoutCode.value === 'classic')
+const isPlanken = computed(() => calc.louverLayoutCode.value === 'planken')
+const planken = computed(() => {
+ if (!isPlanken.value || !hasFill.value || error.value) return { parts: [], error: '' }
+ try {
+  return { parts: buildPlanken(g.value.central, Number(calc.louverLamellaWidth.value), Number(calc.louverLamellaCount.value), Number(calc.louverBottomGap.value ?? 2), Number(calc.louverTopGap.value ?? 0)), error: '' }
+ } catch (e) { return { parts: [], error: e instanceof Error ? e.message : 'Не удалось построить планкен.' } }
+})
+const classic = computed(() => {
+ if (!isClassic.value || !hasFill.value || error.value) return { parts: [], error: '' }
+ try { return { parts: buildClassic(g.value.central, Number(calc.louverLamellaWidth.value), Number(calc.louverInstallationStep.value), Number(calc.louverTopProfileHeight.value ?? 0)), error: '' } }
+ catch (e) { return { parts: [], error: e instanceof Error ? e.message : 'Не удалось построить классику.' } }
+})
+const house = computed(() => {
+ if (!isHouse.value || !hasFill.value || error.value) return { parts: [], error: '' }
+ const p = calc.louverDrawingPreview.value
+ try { return { parts: buildHouse(g.value.central, Number(calc.louverLamellaWidth.value), Number(calc.louverInstallationStep.value), Number(p?.count ?? calc.louverLamellaCount.value), Number(p?.bottom ?? calc.louverBottomGap.value ?? 2), Number(p?.top ?? calc.louverTopGap.value ?? 0), p?.code ?? calc.louverHouseOptionCode.value ?? ''), error: '' } }
+ catch (e) { return { parts: [], error: e instanceof Error ? e.message : 'Не удалось построить домик.' } }
+})
+const previewError = computed(() => error.value || planken.value.error || classic.value.error || house.value.error)
 const frameColor = computed(() => schematic.value ? '#d1d5db' : calc.colorShieldHex.value || '#66686c')
 const reverse = computed(() => yard.value && calc.fillSide.value === 1)
 const fillingProps = computed(() => ({
@@ -60,6 +83,13 @@ const fillingProps = computed(() => ({
   reliefImage: '', appearanceMode: schematic.value ? 'solid' as const : 'coating' as const,
   idPrefix: `type6-fill-${id}-${yard.value ? 'yard' : 'street'}`,
 }))
+const strips = computed(() => {
+ if (!isPlanken.value && !isClassic.value && !isHouse.value) return []
+ const a = g.value.central
+ const width = Number(yard.value && isPlanken.value ? calc.louverAdditionalStripWidth.value : calc.louverMainStripWidth.value)
+ if (!Number.isFinite(width) || width <= 0 || width * 2 >= a.width) return []
+ return [a.x, a.x + a.width - width].map(x => ({ x, y: a.y + 0.5, width, height: a.height - 1 }))
+})
 const jumperPresentation = computed(() => resolveJumperPresentation(g.value.extraRail.placement, yard.value ? 'yard' : 'street'))
 const viewBox = computed(() => {
   const padding = Math.max(0, ...g.value.base.hinges.map(r => Math.max(-r.x, r.x + r.width - g.value.width)))
@@ -83,7 +113,19 @@ const viewBox = computed(() => {
                 <rect v-bind="net.area" :fill="frameColor" /><rect v-bind="net.area" :fill="`url(#type6-net-${id}-${index})`" />
               </template>
             </g>
-            <MaterialFillingDrawing v-if="hasFill" v-bind="fillingProps" />
+            <g v-if="isPlanken && hasFill" data-testid="planken-filling">
+              <MaterialFillingDrawing v-for="(part, index) in planken.parts" :key="index" v-bind="fillingProps" :area="part" :id-prefix="`${fillingProps.idPrefix}-${index}`" />
+            <rect v-for="(strip, index) in strips" :key="`strip-${index}`" data-testid="planken-strip" :data-role="yard ? 'additional' : 'main'" v-bind="strip" :fill="fillingProps.color || '#d1d5db'" stroke="#30343a" stroke-width="0.7" />
+            </g>
+            <g v-else-if="(isClassic || isHouse) && hasFill" :data-testid="isHouse ? 'house-filling' : 'classic-filling'">
+              <g v-for="(part, index) in (isHouse ? house.parts : classic.parts)" :key="index">
+                <MaterialFillingDrawing v-bind="fillingProps" :area="part" :id-prefix="`${fillingProps.idPrefix}-classic-${index}`" />
+                <rect :data-testid="isHouse ? 'house-seam' : 'classic-seam'" v-bind="part" fill="none" stroke="#30343a" stroke-width="0.7" />
+              </g>
+              <rect v-for="(strip, index) in strips" :key="`strip-${index}`" :data-testid="isHouse ? 'house-strip' : 'classic-strip'" v-bind="strip" :fill="fillingProps.color || '#d1d5db'" stroke="#30343a" stroke-width="0.7" />
+              <rect v-if="calc.louverTopProfileHeight.value" :data-testid="isHouse ? 'house-top-strip' : 'classic-top-strip'" :x="g.central.x + 0.5" :y="g.central.y" :width="g.central.width - 1" :height="Number(calc.louverTopProfileHeight.value)" :fill="fillingProps.color || '#d1d5db'" stroke="#30343a" stroke-width="0.7" />
+            </g>
+            <MaterialFillingDrawing v-else-if="hasFill" v-bind="fillingProps" />
           </template>
           <template #inner>
             <g :fill="frameColor" stroke="#000" stroke-width="1">

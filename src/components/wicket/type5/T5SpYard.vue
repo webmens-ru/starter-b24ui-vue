@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import MaterialSortHeader from '../shared/MaterialSortHeader.vue'
+import { loadMaterialTable, numericMaterialValue, useMaterialTableSort } from '../shared/materialTableSort'
 import { ref, reactive, watch, onMounted, computed } from 'vue'
 import { useCalculation } from '../../../composables/useCalculation'
 import { getSpTable, saveWicketData, recalculate, type SpRow, type SidingPagination } from '../../../app/api/wicket'
@@ -36,32 +38,36 @@ const filters = reactive({
 const rows         = ref<SpRow[]>([])
 const selectedRow  = ref<SpRow | null>(null)
 const tableLoading = ref(false)
-const currentPage  = ref(1)
 const pagination   = ref<SidingPagination>({ page: 1, pageSize: 100, totalCount: 0, pageCount: 1 })
 
-async function loadTable(page = currentPage.value) {
+let tableRevision = 0
+async function loadTable() {
+  const revision = ++tableRevision
+  const current = () => revision === tableRevision
   tableLoading.value = true
   try {
-    const result = await getSpTable(calc.modelId.value, filters, page)
+    const modelId = calc.modelId.value
+    const requestFilters = { ...filters }
+    const result = await loadMaterialTable(page => getSpTable(modelId, requestFilters, page), current)
+    if (!current()) return
     rows.value        = result.table
     pagination.value  = result.pagination
-    currentPage.value = result.pagination.page
   } catch (e) {
+    if (!current()) return
     console.warn('getSpTable недоступен:', e)
     rows.value = []
   } finally {
-    tableLoading.value = false
+    if (current()) tableLoading.value = false
   }
 }
 
 function goToPage(page: number) {
   if (page < 1 || page > pagination.value.pageCount) return
-  loadTable(page)
+  pagination.value.page = page
 }
 
 watch(filters, () => {
-  currentPage.value = 1
-  loadTable(1)
+  loadTable()
 }, { deep: true })
 
 // Восстановление при загрузке данных (редактирование): id_yard может появиться после монтирования
@@ -168,6 +174,18 @@ onMounted(async () => {
   calc.setActivePage('page2_yard_sp')
   await loadTable()
 })
+
+const columns = [
+  { code: 'selected', label: 'Выбрать', value: isSelected },
+  { code: 'company', label: 'Производитель материала', value: (row: SpRow) => row.company },
+  { code: 'material', label: 'Материал', value: (row: SpRow) => row.material },
+  { code: 'thickness', label: 'Толщина листа', value: (row: SpRow) => numericMaterialValue(row.thickness) },
+  { code: 'width', label: 'Ширина', value: (row: SpRow) => numericMaterialValue(row.width) },
+  { code: 'typeOfCoating', label: 'Тип покрытия', value: (row: SpRow) => row.typeOfCoating },
+  { code: 'color', label: 'Цвет', value: (row: SpRow) => row.color },
+  { code: 'price', label: 'Цена за м²', value: (row: SpRow) => numericMaterialValue(row.priceM2) },
+]
+const { sortColumn, sortDirection, sortedRows, sortBy } = useMaterialTableSort(() => rows.value, columns, () => pagination.value, () => goToPage(1))
 </script>
 
 <template>
@@ -232,14 +250,10 @@ onMounted(async () => {
       <table class="w-full border-collapse text-sm">
         <thead class="sticky top-0 z-[9] bg-gray-100">
           <tr>
-            <th class="border border-gray-300 px-2 py-1 text-left">Выбрать</th>
-            <th class="border border-gray-300 px-2 py-1 text-left">Производитель материала</th>
-            <th class="border border-gray-300 px-2 py-1 text-left">Материал</th>
-            <th class="border border-gray-300 px-2 py-1 text-left">Толщина листа</th>
-            <th class="border border-gray-300 px-2 py-1 text-left">Ширина</th>
-            <th class="border border-gray-300 px-2 py-1 text-left">Тип покрытия</th>
-            <th class="border border-gray-300 px-2 py-1 text-left">Цвет</th>
-            <th class="border border-gray-300 px-2 py-1 text-left">Цена за м²</th>
+            <MaterialSortHeader v-for="column in columns" :key="column.code"
+              :class="'border border-gray-300 px-2 py-1 ' + (column.code === 'price' ? 'text-right whitespace-nowrap' : column.code === 'selected' ? 'text-center' : 'text-left')"
+              :code="column.code" :label="column.label" :disabled="tableLoading"
+              :direction="sortColumn === column.code ? sortDirection : undefined" @sort="sortBy" />
           </tr>
         </thead>
         <tbody>
@@ -264,7 +278,7 @@ onMounted(async () => {
           </tr>
 
           <tr
-            v-for="row in rows"
+            v-for="row in sortedRows"
             :key="row.id"
             :class="isSelected(row) ? 'bg-blue-100' : 'hover:bg-gray-50'"
           >

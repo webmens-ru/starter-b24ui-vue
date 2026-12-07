@@ -60,7 +60,7 @@ function openModal(msg: string, title = 'Внимание') {
 const shieldType = ref<FrameSubtypeSelection>('')
 
 const providerOptions = [
-  { value: 'executor', label: 'Предоставляет исполнитель' },
+  { value: 'executor', label: 'Предоставляет изготовитель' },
   { value: 'customer', label: 'Предоставляет заказчик' },
   { value: '', label: 'Оставляем не заполненным' },
 ]
@@ -83,6 +83,12 @@ const isExecutorSide  = computed(() => providerSide.value === 'executor')
 const showInputTop    = computed(() => !isExecutorTop.value)
 const showInputLower  = computed(() => !isExecutorLower.value)
 const showInputSide   = computed(() => !isExecutorSide.value)
+const showCustomerNetNote = computed(() =>
+  (showHeightTop.value && providerTop.value === 'customer')
+  || (showHeightLower.value && providerLower.value === 'customer')
+  || (showSidePart.value && providerSide.value === 'customer'),
+)
+const customerNetNote = ref('')
 
 // ─── Размеры ─────────────────────────────────────────────────────────────────
 const heightTopPart   = ref<string>('')
@@ -234,14 +240,17 @@ function onProviderSideChange() {
 // ─── Обработчики ─────────────────────────────────────────────────────────────
 async function onShieldTypeChange() {
   if (!showHeightTop.value) {
+    providerTop.value = 'executor'
     heightTopPart.value = ''
     assortmentHeightUpperNetId.value = null
   }
   if (!showHeightLower.value) {
+    providerLower.value = 'executor'
     heightLowerPart.value = ''
     assortmentHeightLowerNetId.value = null
   }
   if (!showSidePart.value) {
+    providerSide.value = 'executor'
     widthSidePart.value  = ''
 
     assortmentSideGrilleNetId.value = null
@@ -336,6 +345,7 @@ async function save(): Promise<boolean> {
   syncCalcFields()
   buildBlock()
 
+  const note = showCustomerNetNote.value ? customerNetNote.value.trim() || null : null
   const requestGeometry = geometrySnapshot()
   if (requestGeometry !== savedGeometry) calc.markFillingForRecalculation()
   const clearLaying = String(calc.modelId.value) === '3' && requestGeometry !== savedGeometry
@@ -355,6 +365,7 @@ async function save(): Promise<boolean> {
       ...calc.getBaseSavePayload(),
       ...(clearLaying ? clearedLaying : {}),
       shieldType:        calc.shieldType.value,
+      customerNetNote:   note,
       heightTopPart:    topVal,
       heightLowerPart:  lowerVal,
       widthSidePart:    sideVal,
@@ -379,6 +390,8 @@ async function save(): Promise<boolean> {
     saving.value = false
   }
   if (!isCurrent()) return false
+  calc.customerNetNote.value = note ?? ''
+  if (!showCustomerNetNote.value) customerNetNote.value = ''
   savedGeometry = requestGeometry
   if (clearLaying) {
     calc.gapId.value = null
@@ -505,6 +518,7 @@ defineExpose({ validateBeforeLeave })
 onMounted(async () => {
   calc.setActivePage('page3')
 
+  customerNetNote.value = calc.customerNetNote.value
   // Восстанавливаем сохранённые значения
   shieldType.value = calc.shieldType.value
   const unresolvedSubtype = !isFrameSubtypeCode(shieldType.value)
@@ -512,9 +526,9 @@ onMounted(async () => {
   const savedProvTop = calc.netWidthProviderTop.value
   const savedProvLower = calc.netWidthProviderLower.value
   const savedProvSide = calc.netWidthProviderSide.value
-  providerTop.value = restoreShieldNetProvider(savedProvTop)
-  providerLower.value = restoreShieldNetProvider(savedProvLower)
-  providerSide.value = restoreShieldNetProvider(savedProvSide)
+  providerTop.value = showHeightTop.value ? restoreShieldNetProvider(savedProvTop) : 'executor'
+  providerLower.value = showHeightLower.value ? restoreShieldNetProvider(savedProvLower) : 'executor'
+  providerSide.value = showSidePart.value ? restoreShieldNetProvider(savedProvSide) : 'executor'
   const savedTop = calc.heightTopPart.value
   if ((unresolvedSubtype || showHeightTop.value) && savedTop && savedTop !== '0' && Number(savedTop) > 0) {
     heightTopPart.value = String(savedTop)
@@ -836,6 +850,16 @@ onMounted(async () => {
         </div>
       </div>
 
+      <div v-if="showCustomerNetNote" class="space-y-2">
+        <label for="customerNetNote" class="block text-sm font-semibold">Примечание</label>
+        <textarea
+          id="customerNetNote"
+          v-model="customerNetNote"
+          rows="5"
+          maxlength="1000"
+          class="block w-full rounded border border-gray-300 bg-white px-3 py-2"
+        />
+      </div>
     </div>
   </div>
 </template>

@@ -7,6 +7,8 @@ import { useCalculation } from '../../composables/useCalculation'
 import WicketWizardPage from './WicketWizardPage.vue'
 import page from './WicketWizardPage.vue?raw'
 import type { WicketRouteDefinition } from './wicketRoute'
+import { type1Route } from './type1Route'
+import WicketMenu from '../../components/WicketMenu.vue'
 
 const mocks = vi.hoisted(() => ({
   route: { path: '/wicket/type1', query: {} as Record<string, unknown> } as {
@@ -76,12 +78,12 @@ function mountPage(stepComponents: Record<string, ReturnType<typeof defineCompon
   })
 }
 
-const guard = vi.fn<() => boolean | Promise<boolean>>()
+const guard = vi.fn<(direction?: 'back' | 'forward') => boolean | Promise<boolean>>()
 
 const GuardedStep = markRaw(defineComponent({
   emits: ['back', 'next'],
   setup(_, { emit, expose }) {
-    expose({ validateBeforeLeave: () => guard() })
+    expose({ validateBeforeLeave: (direction?: 'back' | 'forward') => guard(direction) })
     return () => h('div', [
       h('button', { 'data-testid': 'back', onClick: () => emit('back') }, 'Назад'),
       h('button', { 'data-testid': 'next', onClick: () => emit('next') }, 'Далее'),
@@ -271,6 +273,17 @@ describe('WicketWizardPage guarded navigation', () => {
     stop()
   })
 
+  it('passes backward direction to the step when returning to an earlier page', async () => {
+    guard.mockResolvedValue(true)
+    const wrapper = mountNavigationPage(); await flushPromises()
+    await wrapper.get('[data-testid="menu-page2"]').trigger('click'); await flushPromises()
+    guard.mockClear()
+    await wrapper.get('[data-testid="back"]').trigger('click'); await flushPromises()
+    expect(guard).toHaveBeenCalledWith('back')
+    expect(useCalculation().activePage.value).toBe('page7')
+    wrapper.unmount()
+  })
+
   it('discards a pending guard from a replaced product row and allows navigation in the new row', async () => {
     let resolveOld!: (allowed: boolean) => void
     guard.mockReturnValueOnce(new Promise(resolve => { resolveOld = resolve }))
@@ -425,6 +438,19 @@ describe('WicketWizardPage mobile summary', () => {
     Reflect.deleteProperty(window, '_PARAMS_')
   })
 
+  it('keeps the painting menu section active while showing primer', async () => {
+    const wrapper = mountPage({ page7: EmptyStep, page_priming: EmptyStep })
+    await flushPromises()
+    await wrapper.setProps({ route: type1Route })
+    const calc = useCalculation()
+    calc.setActivePage('page_priming')
+    await flushPromises()
+
+    expect(wrapper.findComponent(WicketMenu).props('activePage')).toBe('page_painting')
+    expect(calc.activePage.value).toBe('page_priming')
+    wrapper.unmount()
+  })
+
   it('starts below the application header', () => {
     expect(page).toContain(
       "['fixed top-[50px] bottom-0 right-0 z-50 w-80 shadow-xl transition-transform duration-200'",
@@ -575,6 +601,55 @@ describe('WicketWizardPage mobile summary', () => {
     expect(mocks.recalculate).not.toHaveBeenCalled()
   })
 
+
+  it('preserves a migrated universal handle and its color during lock-set wizard hydration', async () => {
+    mocks.route.query = { orderId: '42', productRowId: '7' }
+    mocks.loadWicketData.mockResolvedValue({
+      orderId: 42,
+      productRowId: 7,
+      modelId: '1',
+      lockSetId: 9,
+      lockPenId: 81,
+      lockPenMaterialItemId: 100081,
+      lockPenColorId: 82,
+      lockPenColor: 'Старый цвет',
+      priceRetail: '19978.49',
+      activePage: 'page12',
+      reachedStep: 'page12',
+      visitedPages: ['page7', 'page_lock_type', 'page12'],
+    })
+    mocks.getLocks.mockResolvedValue({
+      items: [{
+        id: 9,
+        marking: 'Комплект из каталога',
+        imageUrls: [],
+        components: [{ id: 91, name: 'Корпус замка', imageUrls: [] }],
+      }],
+    })
+
+    mountPage({ page7: EmptyStep, page12: defineComponent({ template: '<div>Итого</div>' }) })
+    await flushPromises()
+
+    const calc = useCalculation()
+    expect(calc.activePage.value).toBe('page12')
+    expect(calc.typeLock.value).toBe('Комплект из каталога')
+    expect(calc.lockPenMaterialItemId.value).toBe(100081)
+    expect(calc.lockPenId.value).toBe(81)
+    expect(calc.lockPenColorId.value).toBe(82)
+    expect(calc.lockPenColor.value).toBe('Старый цвет')
+    expect(calc.data.value.find(block => block.blockName === 'Замок')?.params).toContainEqual({
+      paramCode: 'lockType', name: 'Тип замка',
+      value: 'Комплект из каталога',
+    })
+    expect(calc.data.value.flatMap(block => block.params)).not.toContainEqual({
+      paramCode: 'penColor', name: 'Цвет ручки',
+      value: 'Старый цвет',
+    })
+    expect(mocks.getLocks).toHaveBeenCalledTimes(1)
+    expect(mocks.saveWicketData).not.toHaveBeenCalled()
+    expect(mocks.recalculate).not.toHaveBeenCalled()
+  })
+
   it('keeps the wicket load usable when the lock-set catalog is temporarily unavailable', async () => {
     mocks.route.query = { orderId: '42', productRowId: '7' }
     mocks.loadWicketData.mockResolvedValue({
@@ -610,6 +685,31 @@ describe('WicketWizardPage mobile summary', () => {
 
     expect(wrapper.html()).toContain('Требуется перезагрузка')
     expect(wrapper.html()).toContain('Данные товарной позиции изменились')
+  })
+
+  it('reloads the browser when the conflict recovery button is clicked', async () => {
+    const reload = vi.spyOn(window.location, 'reload').mockImplementation(() => {})
+    const wrapper = shallowMount(WicketWizardPage, {
+      props: { stepComponents: { page7: EmptyStep }, route: wicketRoute },
+      global: {
+        stubs: {
+          App: { template: '<div><slot /></div>' },
+          B24App: { template: '<div><slot /></div>' },
+          Modal: { template: '<div><slot name="footer" /></div>' },
+          Button: { template: '<button><slot /></button>' },
+          WicketMenu: true,
+          DrawingPanel: true,
+          CalculateTable: true,
+        },
+      },
+    })
+    await flushPromises()
+    const button = wrapper.findAll('button').find(button => button.text() === 'Перезагрузить')
+    expect(button).toBeDefined()
+    await button!.trigger('click')
+    expect(reload).toHaveBeenCalledOnce()
+    wrapper.unmount()
+    reload.mockRestore()
   })
 
   it('reloads canonical children once and shows an explicit notice after a composition conflict', async () => {
@@ -914,4 +1014,26 @@ describe('WicketWizardPage mobile summary', () => {
     expect(calc.productRowId.value).toBe(15)
     expect(calc.widthProyema.value).toBe('999')
   })
+  it('guards house recovery and rejects arbitrary recovery targets', async () => {
+    mocks.route.path = '/wicket/type6'
+    mocks.route.query = { orderId: '42', productRowId: '7' }
+    mocks.loadWicketData.mockResolvedValue({ orderId: 42, productRowId: 7, modelId: '6', materialFacadeGlob: 'louver', activePage: 'page2_facade_zhalyuzi_layout', reachedStep: 'page2_facade_zhalyuzi_layout', visitedPages: ['page7', 'page2_facade_zhalyuzi', 'page2_facade_zhalyuzi_layout'] })
+    const Recovery = defineComponent({
+      emits: ['recover'],
+      setup(_, { expose }) { expose({ validateBeforeLeave: guard, canRecoverLouverLayout: () => true }); return () => h('div', 'House') },
+    })
+    guard.mockResolvedValue(true as never)
+    const wrapper = mount(WicketWizardPage, { props: { stepComponents: { page7: EmptyStep, page2_facade_zhalyuzi: EmptyStep, page2_facade_zhalyuzi_layout: Recovery }, route: wicketRoute }, global: { stubs: { B24App: { template: '<div><slot /></div>' }, B24Modal: true, WicketMenu: true, DrawingPanel: true, CalculateTable: true, PricePanel: true } } })
+    await flushPromises()
+    useCalculation().modelId.value = '6'
+    useCalculation().materialFacadeGlob.value = 'louver'
+    const source = wrapper.findComponent(Recovery)
+    source.vm.$emit('recover', 'page12'); await flushPromises()
+    expect(useCalculation().activePage.value).toBe('page2_facade_zhalyuzi_layout')
+    source.vm.$emit('recover', 'size'); await flushPromises()
+    expect(guard).toHaveBeenCalledTimes(1)
+    expect(useCalculation().activePage.value).toBe('page7')
+    wrapper.unmount()
+  })
+
 })

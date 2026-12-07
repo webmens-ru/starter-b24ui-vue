@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import MaterialSortHeader from '../shared/MaterialSortHeader.vue'
+import { loadMaterialTable, numericMaterialValue, useMaterialTableSort } from '../shared/materialTableSort'
 import '../shared/catalogTable.css'
 import { formatMaterialPrice } from '../shared/materialPrice'
 import { ref, reactive, watch, onMounted, onBeforeUnmount, computed } from 'vue'
@@ -38,6 +40,7 @@ const sidingFilterDataUrl = computed(() => wicketSidingFilterDataUrl(calc.modelI
 const filters = reactive({
   materials:      [] as string[],
   form:           [] as string[],
+  sidingForm:     [] as string[],
   typeOfCoating:  [] as string[],
 })
 
@@ -53,26 +56,26 @@ watch(catalogContext, () => {
   tableRevision++
   rows.value = []
   selectedRow.value = null
-  void loadTable(1)
+  void loadTable()
 })
-const currentPage  = ref(1)
 const pagination   = ref<SidingPagination>({ page: 1, pageSize: 100, totalCount: 0, pageCount: 1 })
 const appearanceSave = createFillingAppearanceSaveCoordinator(calc, 'yard')
 const appearanceFields = ref<{ validate: () => boolean } | null>(null)
 const appearanceSaving = appearanceSave.saving
 const appearanceSaveFailed = appearanceSave.failed
 
-async function loadTable(page = currentPage.value) {
+async function loadTable() {
   const revision = ++tableRevision
   const context = catalogContext.value
   const current = () => !disposed && revision === tableRevision && context === catalogContext.value
   tableLoading.value = true
   try {
-    const result = await getSidingTable(calc.modelId.value, filters, page)
+    const modelId = calc.modelId.value
+    const requestFilters = { ...filters }
+    const result = await loadMaterialTable(page => getSidingTable(modelId, requestFilters, page), current)
     if (!current()) return
     rows.value       = result.table
     pagination.value = result.pagination
-    currentPage.value = result.pagination.page
   } catch (e) {
     if (!current()) return
     console.warn('getSidingTable недоступен:', e)
@@ -84,12 +87,11 @@ async function loadTable(page = currentPage.value) {
 
 function goToPage(page: number) {
   if (page < 1 || page > pagination.value.pageCount) return
-  loadTable(page)
+  pagination.value.page = page
 }
 
 watch(filters, () => {
-  currentPage.value = 1
-  loadTable(1)
+  loadTable()
 }, { deep: true })
 
 // Восстановление при загрузке данных (редактирование): id_yard может появиться после монтирования
@@ -132,7 +134,7 @@ async function save(row: SidingRow): Promise<boolean> {
   const descriptor = parseFillingDrawingDescriptor(row.drawingProfile, row.drawingProfileProblem)
   calc.fillingProfileYard.value = descriptor.profile
   calc.fillingProfileYardProblem.value = descriptor.problem
-  calc.sidingFormYardId.value = row.sidingFormId ?? null
+  calc.sidingTypeYardId.value = row.sidingTypeId ?? null
   calc.typeOfCoatingYardId.value = row.typeOfCoatingId ?? null
   calc.profileTypeYardId.value = null
   calc.idYard.value                = row.id
@@ -171,7 +173,7 @@ function updateSummary(row: SidingRow): void {
   calc.updateOrCreateBlock('fillingYard', [
     { paramCode: 'materialManufacturer', name: 'Производитель материала', value: calc.materialSupplierYard.value },
     { paramCode: 'material', name: 'Материал',                value: row.material },
-    { paramCode: 'form', name: 'Форма',                   value: row.form },
+    { paramCode: 'form', name: 'Тип сайдинга',                   value: row.form },
     { paramCode: 'coating', name: 'Тип покрытия',            value: row.typeOfCoating },
     { paramCode: 'color', name: 'Цвет',                    value: calc.colorYard.value },
   ], 'Заполнение (двор)')
@@ -273,6 +275,16 @@ onMounted(async () => {
   // Восстановление из calc — через watch(id_yard) с immediate: true
   await loadTable()
 })
+
+const columns = [
+  { code: 'selected', label: 'Выбрать', value: isSelected },
+  { code: 'material', label: 'Материал', value: (row: SidingRow) => row.material },
+  { code: 'sidingFormTitle', label: 'Форма сайдинга', value: (row: SidingRow) => row.sidingFormTitle ?? '—' },
+  { code: 'form', label: 'Тип сайдинга', value: (row: SidingRow) => row.form },
+  { code: 'typeOfCoating', label: 'Тип покрытия', value: (row: SidingRow) => row.typeOfCoating },
+  { code: 'price', label: 'Цена за м²', value: (row: SidingRow) => numericMaterialValue(row.priceM2) },
+]
+const { sortColumn, sortDirection, sortedRows, sortBy } = useMaterialTableSort(() => rows.value, columns, () => pagination.value, () => goToPage(1))
 </script>
 
 <template>
@@ -309,7 +321,13 @@ onMounted(async () => {
         v-model="filters.materials"
       />
       <FilterDropdown
-        label="Форма"
+        label="Форма сайдинга"
+        :url="sidingFilterDataUrl"
+        data-key="sidingForm"
+        v-model="filters.sidingForm"
+      />
+      <FilterDropdown
+        label="Тип сайдинга"
         :url="sidingFilterDataUrl"
         data-key="form"
         v-model="filters.form"
@@ -328,6 +346,7 @@ onMounted(async () => {
       :model-id="calc.modelId.value"
       material-group="siding"
       :show-manufacturer="false"
+      :siding-id="selectedRow.id"
       side="yard"
       @change="saveAppearance"
     />
@@ -337,16 +356,15 @@ onMounted(async () => {
       <table class="catalog-table">
         <thead class="sticky top-0 z-[9]">
           <tr>
-            <th scope="col" class="catalog-table-choice">Выбрать</th>
-            <th scope="col" class="text-left">Материал</th>
-            <th scope="col" class="text-left">Форма</th>
-            <th scope="col" class="text-left">Тип покрытия</th>
-            <th scope="col" class="text-right whitespace-nowrap">Цена за пог. м</th>
+            <MaterialSortHeader v-for="column in columns" :key="column.code"
+              :class="column.code === 'price' ? 'text-right whitespace-nowrap' : column.code === 'selected' ? 'catalog-table-choice' : 'text-left'"
+              :code="column.code" :label="column.label" :disabled="tableLoading"
+              :direction="sortColumn === column.code ? sortDirection : undefined" @sort="sortBy" />
           </tr>
         </thead>
         <tbody>
           <tr v-if="tableLoading">
-            <td colspan="5" class="text-center py-4 text-gray-400">Загрузка...</td>
+            <td colspan="6" class="text-center py-4 text-gray-400">Загрузка...</td>
           </tr>
 
           <!-- Сохранённая строка (если не попала в отфильтрованный список) -->
@@ -363,13 +381,14 @@ onMounted(async () => {
               />
             </td>
             <td class="font-semibold">{{ selectedRow.material }}</td>
+            <td>{{ selectedRow.sidingFormTitle ?? '—' }}</td>
             <td>{{ selectedRow.form }}</td>
             <td>{{ selectedRow.typeOfCoating }}</td>
-            <td class="text-right whitespace-nowrap">{{ formatMaterialPrice(selectedRow.priceMp) }}</td>
+            <td class="text-right whitespace-nowrap">{{ formatMaterialPrice(selectedRow.priceM2) }}</td>
           </tr>
 
           <tr
-            v-for="row in rows"
+            v-for="row in sortedRows"
             :key="row.id"
             class="catalog-table-hoverable"
             :class="{ selected: isSelected(row) }"
@@ -383,13 +402,14 @@ onMounted(async () => {
               />
             </td>
             <td class="font-semibold">{{ row.material }}</td>
+            <td>{{ row.sidingFormTitle ?? '—' }}</td>
             <td>{{ row.form }}</td>
             <td>{{ row.typeOfCoating }}</td>
-            <td class="text-right whitespace-nowrap">{{ formatMaterialPrice(row.priceMp) }}</td>
+            <td class="text-right whitespace-nowrap">{{ formatMaterialPrice(row.priceM2) }}</td>
           </tr>
 
           <tr v-if="!tableLoading && rows.length === 0 && !selectedRow">
-            <td colspan="5" class="text-center py-4 text-gray-400">Нет данных</td>
+            <td colspan="6" class="text-center py-4 text-gray-400">Нет данных</td>
           </tr>
         </tbody>
       </table>

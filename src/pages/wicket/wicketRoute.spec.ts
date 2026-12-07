@@ -26,7 +26,7 @@ function section(page: string, pages = [page]): WicketRouteSection {
 }
 
 describe('defineWicketRoute', () => {
-  it.each(['1', '2', '4', '5', '6', '7', '8', '9', '10', '11'])('does not block model %s for a stale dirty flag', modelId => {
+  it.each(['1', '2', '4', '5', '7', '8', '9', '10', '11'])('does not block model %s for a stale dirty flag', modelId => {
     const filling = fillingSection(['page2'], () => undefined, () => undefined, () => 'page2')
     const route = defineWicketRoute([filling, section('page_painting')])
     const stale = { ...state, modelId, fillingNeedsRecalculation: true, idFacade: 91 }
@@ -34,22 +34,27 @@ describe('defineWicketRoute', () => {
     expect(route.canNavigate?.('page2', 'page_painting', stale)).toBe(true)
   })
 
-  it.each(Object.entries(routes))('%s starts at opening and contains no manufacturing section', (_, module) => {
+  it.each(Object.entries(routes))('%s starts at opening and contains no manufacturing section', (path, module) => {
     const route = Object.values(module).find(value => typeof value === 'object' && value !== null && 'sections' in value) as ReturnType<typeof defineWicketRoute>
-    expect(route.menu(state)[0]?.page).toBe('page7')
-    expect(route.menu(state).map(item => item.page).slice(0, 5)).toEqual(['page7', 'page5', 'page3', 'page6', 'page2'])
+    const isLouverRoute = path === './type6Route.ts'
+    const openingPages = isLouverRoute
+      ? ['page7', 'page5', 'page3', 'page2']
+      : ['page7', 'page5', 'page3', 'page6', 'page2']
+    expect(route.menu(state).map(item => item.page).slice(0, openingPages.length)).toEqual(openingPages)
     expect(route.next('page7', state)).toBe('page5')
     expect(route.next('page5', state)).toBe('page3')
-    expect(route.next('page3', state)).toBe('page6')
+    expect(route.next('page3', state)).toBe(isLouverRoute ? 'page2' : 'page6')
     expect(route.prev('page3', state)).toBe('page5')
     expect(route.next('page3', { ...state, fillSide: 0 })).toBe('page2')
-    expect(route.next('page6', state)).toBe('page2')
-    expect(route.next('page2', { ...state, raspolozheniyePolotna: null })).toBe('page6')
-    expect(route.prev('page6', state)).toBe('page3')
+    if (!isLouverRoute) {
+      expect(route.next('page6', state)).toBe('page2')
+      expect(route.next('page2', { ...state, raspolozheniyePolotna: null })).toBe('page6')
+      expect(route.prev('page6', state)).toBe('page3')
+    }
     expect(route.menu({ ...state, fillSide: 0 }).map(item => item.page).slice(0, 4)).toEqual(['page7', 'page5', 'page3', 'page2'])
     expect(route.next('page5', { ...state, fillSide: 0 })).toBe('page3')
     expect(route.prev('page5', state)).toBe('page7')
-    expect(route.prev('page2', state)).toBe('page6')
+    expect(route.prev('page2', state)).toBe(isLouverRoute ? 'page3' : 'page6')
     expect(route.menu(state).some(item => item.page === 'page1' || item.label === 'Вариант изготовления')).toBe(false)
     expect(route.prev('page7', state)).toBeNull()
   })
@@ -61,7 +66,7 @@ describe('defineWicketRoute', () => {
     ])
     expect(route.next('page6', state)).toBe('page_painting')
     expect(route.next('page3', state)).toBe('page6')
-    expect(route.prev('page9', state)).toBe('page_painting')
+    expect(route.prev('page9', state)).toBe('page_priming')
   })
   it('строит меню и линейные переходы из одного массива разделов', () => {
     const route = defineWicketRoute([

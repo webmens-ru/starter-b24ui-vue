@@ -1,12 +1,45 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
+import { OPENING_LABELS } from '../app/openingLabels'
 import { useCalculation } from '../composables/useCalculation'
 
-withDefaults(defineProps<{ closable?: boolean }>(), { closable: false })
+const props = withDefaults(defineProps<{ closable?: boolean; blockOrder?: readonly string[] }>(), {
+  closable: false,
+  blockOrder: () => [],
+})
 const emit = defineEmits<{ close: [] }>()
 
 const { data, number, model, priceDealer, priceRetail } = useCalculation()
 const isSummaryOpen = ref(false)
+const showFallbackPrices = computed(() =>
+  Boolean(priceDealer.value || priceRetail.value) && !data.value.some(block => block.blockCode === 'price'),
+)
+type BlockPresentation = { label: string; fields?: Record<string, string> }
+const embeddedSchema = document.getElementById('wicket-summary-presentation')?.textContent
+const presentation: Record<string, BlockPresentation> = embeddedSchema
+  ? JSON.parse(embeddedSchema)
+  : { opening: { label: 'Проём', fields: OPENING_LABELS } }
+const orderedBlocks = computed(() => {
+  const blockOrder = embeddedSchema ? Object.keys(presentation) : props.blockOrder
+  const ranks = new Map(blockOrder.map((code, index) => [code, index]))
+  const rank = (code?: string) => ranks.get(code ?? '') ?? ranks.size
+  return [...data.value]
+    .sort((a, b) => rank(a.blockCode) - rank(b.blockCode))
+    .map(block => {
+      const definition = presentation[block.blockCode ?? '']
+      if (!definition) return block
+      const labels = new Map(Object.entries(definition.fields ?? {}))
+      const ranks = new Map([...labels.keys()].map((code, index) => [code, index]))
+      const fieldRank = (code?: string) => ranks.get(code ?? '') ?? ranks.size
+      return {
+        ...block,
+        blockName: definition.label,
+        params: [...block.params]
+          .sort((a, b) => fieldRank(a.paramCode) - fieldRank(b.paramCode))
+          .map(param => ({ ...param, name: labels.get(param.paramCode ?? '') ?? param.name })),
+      }
+    })
+})
 </script>
 
 <template>
@@ -72,7 +105,7 @@ const isSummaryOpen = ref(false)
           <col class="w-1/2">
         </colgroup>
         <tbody>
-          <template v-for="(block, blockIndex) in data" :key="block.blockCode ?? blockIndex">
+          <template v-for="(block, blockIndex) in orderedBlocks" :key="block.blockCode ?? blockIndex">
             <tr>
               <td colspan="2" class="font-semibold bg-(--ui-color-base-200) px-3 py-1.5">
                 {{ block.blockName }}
@@ -84,7 +117,7 @@ const isSummaryOpen = ref(false)
             </tr>
           </template>
 
-          <template v-if="priceDealer || priceRetail">
+          <template v-if="showFallbackPrices">
             <tr>
               <td colspan="2" class="font-semibold bg-(--ui-color-base-200) px-3 py-1.5">Цена</td>
             </tr>

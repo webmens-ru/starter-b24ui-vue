@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { loadMaterialTable } from '../shared/materialTableSort'
 import { ref, reactive, watch, nextTick, onBeforeUnmount, onMounted } from 'vue'
 import { useCalculation } from '../../../composables/useCalculation'
 import { getFillingAppearanceOptions, getFenceTable, saveWicketData, recalculate, type FenceRow, type SidingPagination } from '../../../app/api/wicket'
@@ -56,19 +57,19 @@ const filters = reactive({
 const rows         = ref<FenceRow[]>([])
 const selectedRow  = ref<FenceRow | null>(null)
 const tableLoading = ref(false)
-const currentPage  = ref(1)
 let tableRevision = 0
 const pagination   = ref<SidingPagination>({ page: 1, pageSize: 100, totalCount: 0, pageCount: 1 })
-async function loadTable(page = currentPage.value) {
+async function loadTable() {
   const revision = ++tableRevision
   const current = () => isCurrent() && revision === tableRevision
   tableLoading.value = true
   try {
-    const result = await getFenceTable(calc.modelId.value, filters, page)
+    const modelId = calc.modelId.value
+    const requestFilters = { ...filters }
+    const result = await loadMaterialTable(page => getFenceTable(modelId, requestFilters, page), current)
     if (!current()) return
     rows.value        = result.table
     pagination.value  = result.pagination
-    currentPage.value = result.pagination.page
   } catch (e) {
     if (!current()) return
     console.warn('getFenceTable недоступен:', e)
@@ -80,12 +81,11 @@ async function loadTable(page = currentPage.value) {
 
 function goToPage(page: number) {
   if (page < 1 || page > pagination.value.pageCount) return
-  loadTable(page)
+  pagination.value.page = page
 }
 
 watch(filters, () => {
-  currentPage.value = 1
-  loadTable(1)
+  loadTable()
 }, { deep: true })
 
 // Восстановление при загрузке данных (редактирование): id_facade может появиться после монтирования

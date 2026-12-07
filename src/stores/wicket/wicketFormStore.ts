@@ -56,14 +56,14 @@ export const useWicketFormStore = defineStore('wicket-form', () => {
   const fillingYardReady = ref<boolean | null>(null)
   let fillingDraftGeneration = 0
   function invalidateFillingPreview(side: 'facade' | 'yard'): void {
-    if (String(useWicketWizardStore().modelId) !== '3') return
+    if (!['3', '6'].includes(String(useWicketWizardStore().modelId))) return
     fillingDraftGeneration += 1
     if (side === 'facade') fillingFacadeReady.value = false
     fillingYardReady.value = false
   }
   let fillingMetadataVersion = 0
   function markFillingForRecalculation(): void {
-    if (String(useWicketWizardStore().modelId) !== '3' || fillSide.value === 0 || (!idFacade.value && !idYard.value)) return
+    if (!['3', '6'].includes(String(useWicketWizardStore().modelId)) || fillSide.value === 0 || (!idFacade.value && !idYard.value)) return
     invalidateFillingPreview('facade')
     fillingNeedsRecalculation.value = true
   }
@@ -81,11 +81,13 @@ export const useWicketFormStore = defineStore('wicket-form', () => {
     return response => {
       if (!current()) return false
       if (!response) return true
-      if (String(context.modelId) === '3' && response.lockVersion >= fillingMetadataVersion
+      if (['3', '6'].includes(String(context.modelId)) && response.lockVersion >= fillingMetadataVersion
         && fillingGeneration === fillingDraftGeneration) {
         if (response.fillingNeedsRecalculation !== undefined) fillingNeedsRecalculation.value = response.fillingNeedsRecalculation
         if (typeof response.fillingFacadeReady === 'boolean') fillingFacadeReady.value = response.fillingFacadeReady
         if (typeof response.fillingYardReady === 'boolean') fillingYardReady.value = response.fillingYardReady
+        if (response.fenceEdgeFacadeId !== undefined) fenceEdgeFacadeId.value = response.fenceEdgeFacadeId
+        if (response.fenceEdgeYardId !== undefined) fenceEdgeYardId.value = response.fenceEdgeYardId
         fillingMetadataVersion = response.lockVersion
       }
       if (response.lockVersion < coverMetadataVersion) return false
@@ -216,6 +218,7 @@ const accessorySelections = ref<AccessorySelections>({ lockComponents: [], skud:
 const typeLock      = ref<string>('Тип_1')
 const lockSetId    = ref<number | null>(null)
 const lockPenId    = ref<number | null>(null)
+const lockPenMaterialItemId = ref<number | null>(null)
 const lockPenColor = ref<string>('')
 const lockPenColorId = ref<number | null>(null)
 const lockComponentIds = ref<number[]>([])
@@ -268,20 +271,36 @@ const assortmentHeightUpperNetId = ref<string | number | null>(null)
 const assortmentHeightLowerNetId = ref<string | number | null>(null)
 const grilleLocation         = ref<GrilleSideSelection>('hinge')
 const netWidthProviderTop  = ref<string>('executor')
+const customerNetNote = ref('')
 const netWidthProviderLower = ref<string>('executor')
 const netWidthProviderSide  = ref<string>('executor')
 
 // Поля шага "Заполнение (фасад)"
+const louverMainStripWidth = ref<number | null>(null)
+const louverAdditionalStripWidth = ref<number | null>(null)
+const louverInstallationStep = ref<number | null>(null)
+const louverTopProfileHeight = ref<number | null>(null)
+const louverDrawingPreview = ref<{ count: number; bottom: number; top: number; code: string } | null>(null)
+const louverLayoutCode = ref<string | null>(null)
+const louverLamellaWidth = ref<number | null>(null)
+const louverMaterialIsLegacy = ref(false)
+const louverBottomGap = ref<number | null>(null)
+const louverTopGap = ref<number | null>(null)
+const louverLamellaCount = ref<number | null>(null)
+const louverHouseOptionCode = ref<string | null>(null)
 const idFacade                = ref<string | number>('')
 const materialSelectionProblems = ref<Array<{ side: 'facade' | 'yard'; reason: string; message: string }>>([])
 const profileTypeFacadeId = ref<number | null>(null)
 const typeOfCoatingFacadeId = ref<number | null>(null)
-const sidingFormFacadeId = ref<number | null>(null)
+const sidingTypeFacadeId = ref<number | null>(null)
 const manufacturerFacadeId    = ref<string | number | null>(null)
 const colorFacadeId           = ref<string | number | null>(null)
 const materialSupplierFacade = ref<string>('')
 const materialFacade          = ref<string>('')
 const formFacade              = ref<string>('')
+const lamelConcaveSide = ref<'street' | 'yard'>('street')
+const lamelConcaveSideSelectable = ref(false)
+const lamelWorkingWidthFacade = ref<number | null>(null)
 const thicknessFacade         = ref<string>('')
 const typeOfCoatingFacade   = ref<string>('')
 const colorFacade             = ref<string>('')
@@ -318,12 +337,13 @@ const numberOfSticks           = ref<number | null>(null)
 const idYard                = ref<string | number>('')
 const profileTypeYardId = ref<number | null>(null)
 const typeOfCoatingYardId = ref<number | null>(null)
-const sidingFormYardId = ref<number | null>(null)
+const sidingTypeYardId = ref<number | null>(null)
 const manufacturerYardId    = ref<string | number | null>(null)
 const colorYardId           = ref<string | number | null>(null)
 const materialSupplierYard = ref<string>('')
 const materialYard          = ref<string>('')
 const formYard              = ref<string>('')
+const lamelWorkingWidthYard = ref<number | null>(null)
 const thicknessYard         = ref<string>('')
 const typeOfCoatingYard   = ref<string>('')
 const colorYard             = ref<string>('')
@@ -391,7 +411,19 @@ const fieldsFilled = ref<number>(0)
     fillingProfileFacadeProblem.value = null
     profileTypeFacadeId.value = null
     typeOfCoatingFacadeId.value = null
-    sidingFormFacadeId.value = null
+    sidingTypeFacadeId.value = null
+    louverMainStripWidth.value = null
+    louverAdditionalStripWidth.value = null
+    louverInstallationStep.value = null
+    louverTopProfileHeight.value = null
+    louverDrawingPreview.value = null
+    louverLayoutCode.value = null
+    louverLamellaWidth.value = null
+    louverMaterialIsLegacy.value = false
+    louverBottomGap.value = null
+    louverTopGap.value = null
+    louverLamellaCount.value = null
+    louverHouseOptionCode.value = null
     idFacade.value = ''
     manufacturerFacadeId.value = null
     colorFacadeId.value = null
@@ -399,6 +431,9 @@ const fieldsFilled = ref<number>(0)
     materialFacade.value = ''
     formFacade.value = ''
     thicknessFacade.value = ''
+    lamelConcaveSide.value = 'street'
+    lamelConcaveSideSelectable.value = false
+    lamelWorkingWidthFacade.value = null
     typeOfCoatingFacade.value = ''
     colorFacade.value = ''
     colorFacadeHex.value = ''
@@ -438,7 +473,7 @@ const fieldsFilled = ref<number>(0)
     fillingProfileYardProblem.value = null
     profileTypeYardId.value = null
     typeOfCoatingYardId.value = null
-    sidingFormYardId.value = null
+    sidingTypeYardId.value = null
     idYard.value = ''
     manufacturerYardId.value = null
     colorYardId.value = null
@@ -446,6 +481,7 @@ const fieldsFilled = ref<number>(0)
     materialYard.value = ''
     formYard.value = ''
     thicknessYard.value = ''
+    lamelWorkingWidthYard.value = null
     typeOfCoatingYard.value = ''
     colorYard.value = ''
     colorYardHex.value = ''
@@ -548,6 +584,7 @@ const fieldsFilled = ref<number>(0)
     typeLock.value = 'Тип_1'
     lockSetId.value = null
     lockPenId.value = null
+    lockPenMaterialItemId.value = null
     lockPenColor.value = ''
     lockPenColorId.value = null
     lockComponentIds.value = []
@@ -587,6 +624,7 @@ const fieldsFilled = ref<number>(0)
     assortmentHeightLowerNetId.value = null
     grilleLocation.value = 'hinge'
     netWidthProviderTop.value = 'executor'
+    customerNetNote.value = ''
     netWidthProviderLower.value = 'executor'
     netWidthProviderSide.value = 'executor'
     resetFacadeFilling()
@@ -765,13 +803,14 @@ const fieldsFilled = ref<number>(0)
           'page2',
           'page2_facade_profnastil',
           'page_painting',
+          'page_priming',
           'page9',
           'page_lock_type',
           'page10',
           'page_cover_strip',
           'page12',
         ]
-      : ['page7', 'page5', 'page3', 'page6', 'page2', 'page_painting', 'page9', 'page10', 'page_cover_strip', 'page12']
+      : ['page7', 'page5', 'page3', 'page6', 'page2', 'page_painting', 'page_priming', 'page9', 'page10', 'page_cover_strip', 'page12']
     const visited: string[] = []
     let active = 'page7'
 
@@ -807,6 +846,10 @@ const fieldsFilled = ref<number>(0)
           break
         case 'page7':
           completed = numGt(widthProyema.value as string | number, 0) && numGt(heightProyema.value as string | number, 0)
+          break
+        case 'page_priming':
+          // Primer is optional; it must not block restoring a completed order.
+          completed = true
           break
         case 'page9':
           completed = isThereLock.value !== null
@@ -850,9 +893,10 @@ const fieldsFilled = ref<number>(0)
   /** Заполняет состояние из ответа API get-data (редактирование расчёта). */
   function loadFromApi(apiData: Record<string, unknown>) {
     colorShieldPreviewHex.value = null
+    louverDrawingPreview.value = null
     configurationGeneration++
     coverMetadataVersion = typeof apiData.lockVersion === 'number' ? apiData.lockVersion : 0
-    fillingNeedsRecalculation.value = String(apiData.modelId ?? useWicketWizardStore().modelId) === '3' && apiData.fillingNeedsRecalculation === true
+    fillingNeedsRecalculation.value = ['3', '6'].includes(String(apiData.modelId ?? useWicketWizardStore().modelId)) && apiData.fillingNeedsRecalculation === true
     fillingFacadeReady.value = typeof apiData.fillingFacadeReady === 'boolean' ? apiData.fillingFacadeReady : null
     fillingYardReady.value = typeof apiData.fillingYardReady === 'boolean' ? apiData.fillingYardReady : null
     fillingMetadataVersion = Number(apiData.lockVersion ?? 0)
@@ -927,6 +971,7 @@ const fieldsFilled = ref<number>(0)
       typeLock,
       lockSetId,
       lockPenId,
+      lockPenMaterialItemId,
       lockPenColor,
       lockPenColorId,
     lockComponentIds,
@@ -960,19 +1005,24 @@ const fieldsFilled = ref<number>(0)
       assortmentHeightLowerNetId,
       grilleLocation,
       netWidthProviderTop,
+      customerNetNote,
       netWidthProviderLower,
       netWidthProviderSide,
+      louverMainStripWidth, louverAdditionalStripWidth, louverInstallationStep, louverTopProfileHeight, louverDrawingPreview, louverLayoutCode, louverLamellaWidth, louverMaterialIsLegacy, louverBottomGap, louverTopGap, louverLamellaCount, louverHouseOptionCode,
       idFacade,
       materialSelectionProblems,
       profileTypeFacadeId,
       typeOfCoatingFacadeId,
-      sidingFormFacadeId,
+      sidingTypeFacadeId,
       manufacturerFacadeId,
       colorFacadeId,
       materialSupplierFacade,
       materialFacade,
       formFacade,
       thicknessFacade,
+      lamelConcaveSide,
+      lamelConcaveSideSelectable,
+      lamelWorkingWidthFacade,
       typeOfCoatingFacade,
       colorFacade,
       colorFacadeHex,
@@ -993,13 +1043,14 @@ const fieldsFilled = ref<number>(0)
       idYard,
       profileTypeYardId,
       typeOfCoatingYardId,
-      sidingFormYardId,
+      sidingTypeYardId,
       manufacturerYardId,
       colorYardId,
       materialSupplierYard,
       materialYard,
       formYard,
       thicknessYard,
+      lamelWorkingWidthYard,
       typeOfCoatingYard,
       colorYard,
       colorYardHex,
@@ -1088,6 +1139,7 @@ const fieldsFilled = ref<number>(0)
 
     if (fillSide.value === 0 && active === 'page6') active = 'page2'
     if (fillSide.value === 0 && active.startsWith('page2_')) active = 'page_painting'
+    if (active === 'page2_lamel_concave_side' && !lamelConcaveSideSelectable.value) active = 'page2_facade_lamel'
     const shouldStartFromFirstPage = modelIdForLoad === '2' && !replacementPage
     w.activePage.value = shouldStartFromFirstPage ? 'page7' : active
     w.visitedPages.value =
@@ -1340,6 +1392,7 @@ const fieldsFilled = ref<number>(0)
     typeLock,
     lockSetId,
     lockPenId,
+    lockPenMaterialItemId,
     lockPenColor,
     lockPenColorId,
     lockComponentIds,
@@ -1375,19 +1428,24 @@ const fieldsFilled = ref<number>(0)
     assortmentHeightLowerNetId,
     grilleLocation,
     netWidthProviderTop,
+    customerNetNote,
     netWidthProviderLower,
     netWidthProviderSide,
+    louverMainStripWidth, louverAdditionalStripWidth, louverInstallationStep, louverTopProfileHeight, louverDrawingPreview, louverLayoutCode, louverLamellaWidth, louverMaterialIsLegacy, louverBottomGap, louverTopGap, louverLamellaCount, louverHouseOptionCode,
     idFacade,
     materialSelectionProblems,
     profileTypeFacadeId,
     typeOfCoatingFacadeId,
-    sidingFormFacadeId,
+    sidingTypeFacadeId,
     manufacturerFacadeId,
     colorFacadeId,
     materialSupplierFacade,
     materialFacade,
     formFacade,
     thicknessFacade,
+    lamelConcaveSide,
+    lamelConcaveSideSelectable,
+    lamelWorkingWidthFacade,
     typeOfCoatingFacade,
     colorFacade,
     colorFacadeHex,
@@ -1408,13 +1466,14 @@ const fieldsFilled = ref<number>(0)
     idYard,
     profileTypeYardId,
     typeOfCoatingYardId,
-    sidingFormYardId,
+    sidingTypeYardId,
     manufacturerYardId,
     colorYardId,
     materialSupplierYard,
     materialYard,
     formYard,
     thicknessYard,
+    lamelWorkingWidthYard,
     typeOfCoatingYard,
     colorYard,
     colorYardHex,

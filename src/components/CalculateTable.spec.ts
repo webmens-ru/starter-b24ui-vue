@@ -1,10 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { mount } from '@vue/test-utils'
 import { ref } from 'vue'
+import { type2Route } from '../pages/wicket/type2Route'
 
 const data = ref<Array<{
+  blockCode?: string
   blockName: string
-  params: Array<{ name: string; value: string }>
+  params: Array<{ paramCode?: string; name: string; value: string }>
 }>>([])
 const number = ref<number | null>(2577)
 const model = ref('"Стандарт" 50/50/МП8')
@@ -50,6 +52,100 @@ describe('CalculateTable summary accordion', () => {
     expect(toggle.attributes('aria-expanded')).toBe('false')
     expect(wrapper.text()).not.toContain('№ 2577')
     expect(wrapper.text()).not.toContain('Предоставляет изготовитель')
+  })
+
+  it('показывает блоки в порядке шагов по их кодам', async () => {
+    data.value = [
+      { blockCode: 'fillingYard', blockName: 'Двор', params: [] },
+      { blockCode: 'filling', blockName: 'Заполнение', params: [] },
+      { blockCode: 'extra', blockName: 'Дополнительные сведения', params: [] },
+      { blockCode: 'opening', blockName: 'Проем', params: [] },
+      { blockCode: 'postsOpeningJumper', blockName: 'Переименованные столбы', params: [] },
+      { blockCode: 'fillingFacade', blockName: 'Фасад', params: [] },
+    ]
+    const originalCodes = data.value.map(block => block.blockCode)
+    const wrapper = mountTable()
+    await wrapper.setProps({
+      blockOrder: type2Route.sections.flatMap(section => section.summaryBlockCodes ?? []),
+    })
+    await wrapper.get('[data-testid="calculation-summary-toggle"]').trigger('click')
+    expect(wrapper.findAll('td[colspan="2"]').map(cell => cell.text())).toEqual([
+      'Проём', 'Переименованные столбы', 'Заполнение', 'Фасад', 'Двор', 'Дополнительные сведения',
+    ])
+    expect(data.value.map(block => block.blockCode)).toEqual(originalCodes)
+  })
+
+  it('повторяет подписи и порядок полей формы проёма', async () => {
+    data.value = [{
+      blockCode: 'opening',
+      blockName: 'Проем',
+      params: [
+        { paramCode: 'width', name: 'Ширина', value: '800' },
+        { paramCode: 'height', name: 'Высота', value: '1900' },
+        { paramCode: 'clearance', name: 'Просвет', value: '30' },
+        { paramCode: 'openingCondition', name: 'Состояние проема', value: 'Готов' },
+      ],
+    }]
+    const wrapper = mountTable()
+    await wrapper.get('[data-testid="calculation-summary-toggle"]').trigger('click')
+    expect(wrapper.findAll('tbody tr').map(row => row.findAll('td').map(cell => cell.text()))).toEqual([
+      ['Проём'],
+      ['Готовность проёма на момент заказа', 'Готов'],
+      ['Ширина в мм', '800'],
+      ['Высота в мм', '1900'],
+      ['Просвет в мм', '30'],
+    ])
+    expect(data.value[0]?.params[0]?.name).toBe('Ширина')
+  })
+
+  it('выводит цену один раз, даже когда она есть и в блоках, и в полях расчёта', async () => {
+    priceDealer.value = '44121.62'
+    priceRetail.value = '49024.02'
+    data.value.push({
+      blockCode: 'price',
+      blockName: 'Цена',
+      params: [
+        { paramCode: 'dealerPrice', name: 'Дилерская цена', value: priceDealer.value },
+        { paramCode: 'retailPrice', name: 'Рек. розн. цена', value: priceRetail.value },
+      ],
+    })
+    const wrapper = mountTable()
+    await wrapper.get('[data-testid="calculation-summary-toggle"]').trigger('click')
+    const rows = () => wrapper.findAll('tbody td').map(cell => cell.text())
+    expect(rows().filter(text => text === 'Цена')).toHaveLength(1)
+    expect(rows().filter(text => text === '44121.62')).toHaveLength(1)
+    expect(rows().filter(text => text === '49024.02')).toHaveLength(1)
+
+    data.value = data.value.filter(block => block.blockCode !== 'price')
+    await wrapper.vm.$nextTick()
+    expect(rows().filter(text => text === 'Цена')).toHaveLength(1)
+    expect(rows()).toContain('49024.02')
+  })
+
+  it('uses the presentation schema sent by the server', async () => {
+    const schema = document.createElement('script')
+    schema.id = 'wicket-summary-presentation'
+    schema.type = 'application/json'
+    schema.textContent = JSON.stringify({
+      postsOpeningJumper: { label: 'Столбы и открывание', fields: { openingOption: 'Открывание' } },
+      opening: { label: 'Проём' },
+    })
+    document.head.append(schema)
+    try {
+      data.value = [
+        { blockCode: 'opening', blockName: 'Проем', params: [] },
+        { blockCode: 'postsOpeningJumper', blockName: 'Столбы', params: [
+          { paramCode: 'openingOption', name: 'Вариант открытия', value: 'Наружу' },
+        ] },
+      ]
+      const wrapper = mountTable()
+      await wrapper.get('[data-testid="calculation-summary-toggle"]').trigger('click')
+      expect(wrapper.findAll('tbody td').map(cell => cell.text())).toEqual([
+        'Столбы и открывание', 'Открывание', 'Наружу', 'Проём',
+      ])
+    } finally {
+      schema.remove()
+    }
   })
 
   it('раскрывает и повторно сворачивает всю сводку по клику на шапку', async () => {

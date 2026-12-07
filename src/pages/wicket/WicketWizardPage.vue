@@ -55,6 +55,9 @@ const windowWidth = ref(window.innerWidth)
 const loadError = ref<string | null>(null)
 const showLoadErrorModal = ref(false)
 const showLockConflictModal = ref(false)
+function reloadCalculation(): void {
+  window.location.reload()
+}
 const loadPending = ref(true)
 const isMobile = computed(() => windowWidth.value < 1024)
 const currentComponent = shallowRef<Component | null>(null)
@@ -146,9 +149,9 @@ async function initCalculation(): Promise<void> {
       ? {
           ...coherentState.wicketData,
           typeLock: selectedLock.marking,
-          lockPenId: null,
-          lockPenColorId: null,
-          lockPenColor: '',
+          ...(coherentState.wicketData.lockPenMaterialItemId == null
+            ? { lockPenId: null, lockPenColorId: null, lockPenColor: '' }
+            : {}),
         }
       : coherentState.wicketData)
     calc.orderId.value = context.orderId
@@ -156,7 +159,7 @@ async function initCalculation(): Promise<void> {
     calc.modelId.value = context.modelId
     const restoredPage = calc.activePage.value === 'page12' && coverStripError(calc.coverStripDrafts.value)
       ? 'page_cover_strip' : calc.activePage.value
-    switchTo(String(calc.modelId.value) === '3' && calc.fillingNeedsRecalculation.value
+    switchTo(['3', '6'].includes(String(calc.modelId.value)) && calc.fillingNeedsRecalculation.value
       && props.route.canNavigate?.('page2', restoredPage, getNavState()) === false ? 'page2' : restoredPage)
   } catch (e: unknown) {
     if (!isCurrentInitialization(generation)) return
@@ -219,8 +222,9 @@ watch(isMobile, (mobile) => {
 })
 
 const sectionState = computed(() => ({
+  lamelConcaveSideSelectable: calc.lamelConcaveSideSelectable.value,
   hasFenceEdges: String(calc.modelId.value) === '3' && calc.fenceEdgeOptions.value.some(edge => Number(calc.raspolozheniyePolotna.value === 'horizontal' ? edge.isHorizontal : edge.isVertical) === 1),
-  fillingNeedsRecalculation: String(calc.modelId.value) === '3' && calc.fillingNeedsRecalculation.value,
+  fillingNeedsRecalculation: ['3', '6'].includes(String(calc.modelId.value)) && calc.fillingNeedsRecalculation.value,
   coverStripDrafts: calc.coverStripDrafts.value,
   modelId: String(calc.modelId.value ?? ''),
   materialFacadeGlob: calc.materialFacadeGlob.value,
@@ -256,8 +260,14 @@ const sectionValidations = computed(() =>
   props.route.validations(sectionState.value),
 )
 
+const activeMenuPage = computed(() => props.route.sections.find(section => section.pages.includes(activePage.value))?.menu.page ?? activePage.value)
+
 const menuItems = computed(() =>
   props.route.menu(sectionState.value),
+)
+
+const summaryBlockOrder = computed(() =>
+  props.route.sections.flatMap(section => section.summaryBlockCodes ?? []),
 )
 
 const incompletePages = computed(() =>
@@ -268,8 +278,9 @@ const incompletePages = computed(() =>
 
 function getNavState(): WicketSharedNavState {
   return {
+    lamelConcaveSideSelectable: calc.lamelConcaveSideSelectable.value,
     hasFenceEdges: String(calc.modelId.value) === '3' && calc.fenceEdgeOptions.value.some(edge => Number(calc.raspolozheniyePolotna.value === 'horizontal' ? edge.isHorizontal : edge.isVertical) === 1),
-    fillingNeedsRecalculation: String(calc.modelId.value) === '3' && calc.fillingNeedsRecalculation.value,
+    fillingNeedsRecalculation: ['3', '6'].includes(String(calc.modelId.value)) && calc.fillingNeedsRecalculation.value,
     coverStripDrafts: calc.coverStripDrafts.value,
     modelId: String(calc.modelId.value ?? ''),
     materialFacadeGlob: calc.materialFacadeGlob.value,
@@ -322,7 +333,7 @@ function switchTo(page: string) {
   }
 }
 
-async function runGuardedNavigation(navigate: () => void): Promise<boolean> {
+async function runGuardedNavigation(navigate: () => void, direction?: 'back' | 'forward'): Promise<boolean> {
   if (!mounted || (pendingNavigation && isCurrentNavigationAttempt(pendingNavigation))) return false
   const attempt: NavigationAttempt = {
     generation: initGeneration,
@@ -332,7 +343,7 @@ async function runGuardedNavigation(navigate: () => void): Promise<boolean> {
   }
   pendingNavigation = attempt
   try {
-    const allowed = await attempt.sourceStep?.validateBeforeLeave?.()
+    const allowed = await attempt.sourceStep?.validateBeforeLeave?.(direction)
     if (allowed === false || !isCurrentNavigationAttempt(attempt)) return false
     navigate()
     return true
@@ -341,12 +352,19 @@ async function runGuardedNavigation(navigate: () => void): Promise<boolean> {
   }
 }
 
+async function recoverLouverLayout(target: unknown): Promise<void> {
+  if (String(calc.modelId.value) !== '6' || activePage.value !== 'page2_facade_zhalyuzi_layout' || calc.materialFacadeGlob.value !== 'louver') return
+  if (activeStepRef.value?.canRecoverLouverLayout?.() !== true) return
+  if (target !== 'material' && target !== 'size') return
+  await runGuardedNavigation(() => switchTo(target === 'material' ? 'page2_facade_zhalyuzi' : 'page7'))
+}
+
 async function onMenuSelect(item: WicketMenuItem): Promise<void> {
   if (!isPageAccessible(item.page) || props.route.canNavigate?.(activePage.value, item.page, sectionState.value) === false) {
     showWarningModal.value = true
     return
   }
-  await runGuardedNavigation(() => switchTo(item.page))
+  await runGuardedNavigation(() => switchTo(item.page), props.route.sections.findIndex(section => section.pages.includes(item.page)) < props.route.sections.findIndex(section => section.pages.includes(activePage.value)) ? 'back' : 'forward')
   if (mounted) menuOpen.value = false
 }
 
@@ -414,7 +432,7 @@ async function goBack(): Promise<void> {
   const prev = getPrevPage(activePage.value)
   if (prev) {
     const previousPage = activePage.value
-    const navigated = await runGuardedNavigation(() => switchTo(prev))
+    const navigated = await runGuardedNavigation(() => switchTo(prev), 'back')
     if (navigated && activePage.value !== previousPage) void refreshNavigationPrice()
   }
 }
@@ -448,7 +466,7 @@ async function goBack(): Promise<void> {
       description="Данные товарной позиции изменились в другой сессии. Перезагрузите расчёт, чтобы продолжить работу."
     >
       <template #footer>
-        <B24Button color="air-primary" @click="window.location.reload()">Перезагрузить</B24Button>
+        <B24Button color="air-primary" @click="reloadCalculation">Перезагрузить</B24Button>
       </template>
     </B24Modal>
 
@@ -526,11 +544,11 @@ async function goBack(): Promise<void> {
         <div class="flex-1 py-2">
           <WicketMenu
             :menu-items="menuItems"
-            :active-page="activePage"
+            :active-page="activeMenuPage"
             :visited-pages="visitedPages"
             :is-page-accessible="isPageAccessible"
             :incomplete-pages="incompletePages"
-            :filling-needs-recalculation="String(calc.modelId.value) === '3' && calc.fillingNeedsRecalculation.value"
+            :filling-needs-recalculation="['3', '6'].includes(String(calc.modelId.value)) && calc.fillingNeedsRecalculation.value"
             :collapsed="isMobile || menuCollapsed"
             @select="onMenuSelect"
           />
@@ -558,11 +576,11 @@ async function goBack(): Promise<void> {
           <div class="flex-1 py-2">
             <WicketMenu
               :menu-items="menuItems"
-              :active-page="activePage"
+              :active-page="activeMenuPage"
               :visited-pages="visitedPages"
               :is-page-accessible="isPageAccessible"
               :incomplete-pages="incompletePages"
-              :filling-needs-recalculation="String(calc.modelId.value) === '3' && calc.fillingNeedsRecalculation.value"
+              :filling-needs-recalculation="['3', '6'].includes(String(calc.modelId.value)) && calc.fillingNeedsRecalculation.value"
               :collapsed="false"
               @select="onMenuSelect"
             />
@@ -579,6 +597,7 @@ async function goBack(): Promise<void> {
           ref="activeStepRef"
           @next="goNext"
           @back="goBack"
+          @recover="recoverLouverLayout"
         />
       </main>
 
@@ -611,6 +630,7 @@ async function goBack(): Promise<void> {
           <PricePanel />
           <DrawingPanel />
           <CalculateTable
+            :block-order="summaryBlockOrder"
             :closable="isMobile"
             @close="showSummary = false"
           />

@@ -23,6 +23,15 @@ describe('useCalculation', () => {
     apiMocks.saveWicketAccessoryComposition.mockReset()
   })
 
+  it('loads and saves canonical primary-handle IDs without reinterpreting the legacy ID namespace', () => {
+    calc.loadFromApi({ lockPenId: 7, lockPenMaterialItemId: '100007', lockPenColorId: 91 })
+    expect(calc.lockPenMaterialItemId.value).toBe(100007)
+    expect(calc.getFullSavePayload()).toMatchObject({ lockPenMaterialItemId: 100007, lockPenColorId: 91 })
+    expect(calc.getFullSavePayload()).not.toHaveProperty('lockPenId')
+    calc.reset()
+    expect(calc.lockPenMaterialItemId.value).toBeNull()
+  })
+
   it('keeps preview separate from saved color and clears it when resetting or loading another selection', () => {
     calc.colorShieldHex.value = '#315c2b'
     calc.colorShieldPreviewHex.value = ''
@@ -461,7 +470,7 @@ describe('useCalculation', () => {
       expect(savedPayload).toMatchObject({ penProvidedCode: 'manufacturer', penInstalledCode: 'customer' })
       expect(savedPayload).not.toHaveProperty('penProvided')
       expect(savedPayload).not.toHaveProperty('penInstalled')
-      expect(savedPayload).toMatchObject({ lockPenId: null, lockPenColorId: null })
+      expect(savedPayload).toMatchObject({ lockPenMaterialItemId: null, lockPenColorId: null })
       expect(savedPayload).toMatchObject({
         lockSetId: 101,
         providesLockCode: 'customer',
@@ -671,6 +680,17 @@ describe('useCalculation', () => {
   })
 
   describe('getBaseSavePayload', () => {
+    it('saves the primer substep under the existing painting server stage', () => {
+      calc.number.value = 42
+      calc.productRowId.value = 7
+      calc.modelId.value = '1'
+      calc.setActivePage('page_priming')
+
+      expect(calc.getBaseSavePayload().reachedStep).toBe('page_painting')
+      expect(calc.activePage.value).toBe('page_priming')
+      expect(JSON.parse(calc.getBaseSavePayload().visitedPages)).toContain('page_priming')
+    })
+
     it('возвращает orderId, productRowId, modelId, reachedStep, visitedPages', () => {
       calc.number.value = 42
       calc.productRowId.value = 7
@@ -732,7 +752,7 @@ describe('useCalculation', () => {
         orderId: 42,
         modelId: '2',
         reachedStep: 'page12',
-        lockPenId: null,
+        lockPenMaterialItemId: null,
         lockPenColorId: null,
         lockSetId: 7,
         providesLockCode: 'customer',
@@ -887,4 +907,22 @@ describe('useCalculation', () => {
       expect(calc.visitedPages.value).toHaveLength(0)
     })
   })
+})
+
+it('hydrates nullable legacy louver parameters without changing a full save snapshot', () => {
+ setActivePinia(createPinia())
+ const calc = useCalculation(); calc.orderId.value = 42; calc.productRowId.value = 7; calc.modelId.value = '6'
+ calc.loadFromApi({ modelId: '6', idFacade: 99, louverMaterialIsLegacy: true, louverBottomGap: null, louverTopGap: null, louverLamellaCount: null })
+ expect(calc.louverMaterialIsLegacy.value).toBe(true)
+ expect(calc.getFullSavePayload()).toMatchObject({ louverBottomGap: null, louverTopGap: null, louverLamellaCount: null })
+})
+it('hydrates database decimal louver offsets and counts as numbers', () => {
+ setActivePinia(createPinia())
+ const calc = useCalculation(); calc.orderId.value = 42; calc.productRowId.value = 7; calc.modelId.value = '6'
+ calc.loadFromApi({ modelId: '6', idFacade: 71, louverMaterialIsLegacy: 0, louverBottomGap: '2.00', louverTopGap: '0.00', louverLamellaCount: '12' })
+ expect(calc.louverMaterialIsLegacy.value).toBe(false)
+ expect(calc.louverBottomGap.value).toBe(2)
+ expect(calc.louverTopGap.value).toBe(0)
+ expect(calc.louverLamellaCount.value).toBe(12)
+ expect(calc.getFullSavePayload()).toMatchObject({ louverBottomGap: 2, louverTopGap: 0, louverLamellaCount: 12 })
 })

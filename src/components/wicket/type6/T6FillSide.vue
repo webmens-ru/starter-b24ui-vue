@@ -54,6 +54,7 @@ async function save() {
     return
   }
   calc.fillSide.value = 1
+  if (!calc.idFacade.value) calc.raspolozheniyePolotna.value = 'horizontal'
   calc.materialFacadeGlob.value = 'louver'
   calc.materialYardGlob.value = null
   clearYardSelection()
@@ -100,6 +101,8 @@ async function save() {
 
 onMounted(async () => {
   calc.setActivePage('page2')
+  // Opening a historical selection must not rewrite its orientation or snapshot.
+  if (calc.idFacade.value) return
   if (calc.fillSide.value === 0) { calc.clearFilling(); await save(); return }
   if (hasInvalidFillingGroupSelection(calc.materialFacadeGlob.value, calc.materialYardGlob.value)
     || hasInvalidFillingSideCountSelection(calc.fillSide.value)) return

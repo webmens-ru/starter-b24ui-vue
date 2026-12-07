@@ -48,7 +48,7 @@ describe('mock wicket filling API', () => {
   })
 
   it('возвращает справочники внешнего вида отдельно от строк сайдинга', async () => {
-    await expect(mockGetFillingAppearanceOptions('siding')).resolves.toEqual({
+    await expect(mockGetFillingAppearanceOptions('siding', 1)).resolves.toEqual({
       manufacturers: expect.arrayContaining([
         expect.objectContaining({ id: expect.any(Number), name: expect.any(String) }),
       ]),
@@ -87,4 +87,24 @@ it('mock preserves per-piece review across painting, reload and independent ackn
   expect((await mockLoadWicketData(78, 803)).coverStrips).toEqual(result.coverStrips)
   const same = await mockSaveWicketData({ ...base, paintId: 1, paintColorId: 92 })
   expect(same.coverStripFrameColor?.token).toBe(changed.coverStripFrameColor?.token)
+})
+
+it('returns no mock siding colors without an assigned material', async () => {
+  expect((await mockGetFillingAppearanceOptions('siding')).colors).toEqual([])
+  expect((await mockGetFillingAppearanceOptions('siding', 999)).colors).toEqual([])
+})
+
+it('uses numeric profnastil form strings independently of drawing profile kinds', async () => {
+  const { mockGetProfnastilFilterOptions, mockGetProfnastilTable } = await import('./mockWicket')
+  expect((await mockGetProfnastilFilterOptions()).profnastilForm).toEqual([
+    { id: '8', name: '8' }, { id: '20', name: '20' },
+  ])
+  for (const [code, kind] of [['8', 'c8'], ['20', 'c20']] as const) {
+    const result = await mockGetProfnastilTable({ profnastilForm: [code], materials: [], typeOfCoating: [] })
+    expect(result.table.length).toBeGreaterThan(0)
+    for (const row of result.table) {
+      expect(row).toMatchObject({ profnastilFormCode: code, profnastilFormTitle: code, drawingProfile: { kind } })
+    }
+  }
+  expect((await mockGetProfnastilTable({ profnastilForm: ['c8'], materials: [], typeOfCoating: [] })).table).toEqual([])
 })

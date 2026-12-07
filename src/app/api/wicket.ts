@@ -300,22 +300,25 @@ export async function getSidingTable(
   const result: SidingTableResponse = isMock ? await mockGetSidingTable(filters, page)
     : (await api.post(`/api/wicket/type${modelId}/get-filling-siding`, {
     materials: filters.materials,
-    sidingFormIds: directoryFilterIds(filters.form),
+    sidingTypeIds: directoryFilterIds(filters.form),
+    sidingFormCodes: filters.sidingForm ?? [],
     typeOfCoatingIds: directoryFilterIds(filters.typeOfCoating),
     page,
   })).data.data
-  return { ...result, table: result.table.map(parseFillingDrawingRow) }
+  // Preserve priceM2 (RUB/m²), type-derived thickness and kg/m with material metadata.
+  return { ...result, table: result.table.map(row => parseFillingDrawingRow<SidingRow>(row)) }
 }
 
 export async function getFillingAppearanceOptions(
   modelId: string | number,
   materialGroup: string,
+  materialId?: string | number | null,
 ): Promise<FillingAppearanceOptions> {
   if (materialGroup !== 'siding' && materialGroup !== 'profnastil' && materialGroup !== 'fence') throw new TypeError('Некорректная группа заполнения')
-  if (isMock) return mockGetFillingAppearanceOptions(materialGroup)
+  if (isMock) return mockGetFillingAppearanceOptions(materialGroup, materialId)
   const { data } = await api.post(
     `/api/wicket/type${modelId}/get-filling-appearance-options`,
-    { materialGroupCode: materialGroup },
+    { materialGroupCode: materialGroup, ...(materialId == null ? {} : materialGroup === 'siding' ? { sidingId: materialId } : materialGroup === 'profnastil' ? { profnastilId: materialId } : { fenceId: materialId }) },
   )
   return data.data
 }
@@ -328,6 +331,7 @@ export async function getProfnastilTable(
   const result: ProfnastilTableResponse = isMock ? await mockGetProfnastilTable(filters, page)
     : await api.post(`/api/wicket/type${modelId}/get-filling-profnastil`, {
     profileTypeIds: directoryFilterIds(filters.materials),
+    profnastilFormCodes: filters.profnastilForm ?? [],
     typeOfCoatingIds: directoryFilterIds(filters.typeOfCoating),
     page,
   }).then(({ data }) => data.data ?? data)
@@ -343,9 +347,10 @@ export async function getProfnastilTable(
 
 export async function getProfnastilColors(
   modelId: string | number,
+  profnastilId?: string | number | null,
 ): Promise<{ colors: ProfnastilColorOption[] }> {
-  if (isMock) return mockGetProfnastilColors()
-  const { data } = await api.post(`/api/wicket/type${modelId}/get-profnastil-colors`)
+  if (isMock) return mockGetProfnastilColors(profnastilId)
+  const { data } = await api.post(`/api/wicket/type${modelId}/get-profnastil-colors`, { profnastilId: profnastilId ?? null })
   return data.data
 }
 
@@ -451,7 +456,7 @@ export async function getFenceTable(
 ): Promise<Required<import('./wicket.types').FenceTableResponse>> {
   const { typeOfCoating, companies, materials, widthFence } = filters
   const { data } = await api.post(`/api/wicket/type${modelId}/get-filling-fence`, {
-    companies, materials, widthFence, typeOfCoatingIds: directoryFilterIds(typeOfCoating), page,
+    companies, materials, widthFence, profileIds: directoryFilterIds(filters.profileIds ?? []), fenceFormCodes: filters.fenceForm ?? [], manufacturerIds: directoryFilterIds(filters.manufacturers ?? []), typeOfCoatingIds: directoryFilterIds(typeOfCoating), page,
   })
   const result: import('./wicket.types').FenceTableResponse = data.data ?? data
   const table = result.table ?? []
@@ -496,6 +501,8 @@ export async function fetchWicketPage(modelId: number | string, url: string): Pr
 }
 
 /** Customer-provided lock sets persist a null lockSetId together with the participant role codes. */
+/** Mutation responses include fillingNeedsRecalculation for fence and louver models. */
+/** get-data also supplies louverLayoutCode, widths, nominal pitch and top profile height for SVG. */
 export async function saveWicketData(payload: WicketSavePayload): Promise<WicketRootMutationResponse> {
   const canonicalPayload = canonicalizeWicketRootSavePayload(payload)
   assertProductRowContext(canonicalPayload)
@@ -520,6 +527,8 @@ export async function saveWicketData(payload: WicketSavePayload): Promise<Wicket
     notifyWicketProductRowLockVersionAdvanced(context, lockVersion, data.data.lockVersion)
     const response: WicketRootMutationResponse = {
       lockVersion: data.data.lockVersion,
+      ...(data.data.fenceEdgeFacadeId === undefined ? {} : { fenceEdgeFacadeId: data.data.fenceEdgeFacadeId == null ? null : Number(data.data.fenceEdgeFacadeId) }),
+      ...(data.data.fenceEdgeYardId === undefined ? {} : { fenceEdgeYardId: data.data.fenceEdgeYardId == null ? null : Number(data.data.fenceEdgeYardId) }),
       ...(typeof data.data.fillingFacadeReady === 'boolean' ? { fillingFacadeReady: data.data.fillingFacadeReady } : {}),
       ...(typeof data.data.fillingYardReady === 'boolean' ? { fillingYardReady: data.data.fillingYardReady } : {}),
       ...(data.data.fillingNeedsRecalculation === undefined ? {} : { fillingNeedsRecalculation: data.data.fillingNeedsRecalculation }),
@@ -658,18 +667,18 @@ export async function getLocks(modelId: number): Promise<{
   return data.data
 }
 
-/** Ручки, совместимые с выбранным комплектом замка (dir_pen_lock). */
-export async function getPensByLock(lockSetId: number): Promise<{
-  items: Array<{ id: number; marking: string; colors: { id: number; name: string }[]; imageUrls?: string[] }>
+/** @deprecated Отдельный выбор ручек отключён; API возвращает пустой список. Старые ссылки сохраняются в заказах. */
+export async function getPensByLock(lockSetId: number, modelId?: number): Promise<{
+  items: Array<{ id: number; materialItemId?: number; marking: string; name?: string; colors: { id: number; name: string; label?: string; hex?: string | null; image?: string | null }[]; imageUrls?: string[] }>
 }> {
   if (isMock) return mockGetPensByLock(lockSetId)
-  const { data } = await api.get('/api/dict/pen/get-by-lock', { params: { lockSetId } })
+  const { data } = await api.get('/api/dict/pen/get-by-lock', { params: { lockSetId, ...(modelId == null ? {} : { modelId }) } })
   return data.data
 }
 
 /** Список дополнительных ручек (скоб) из dir_additional_pen. */
 export async function getAdditionalPens(modelId?: number | string, mountingType?: 'welding' | 'threaded'): Promise<{
-  items: Array<{ materialItemId: number; marking: string; canUseFrameColor: boolean; price?: number | null; priceManufacture?: number; squarePaint?: number; heightMode?: 'fixed' | 'wicket'; height?: number | null; colors: { id: number; name: string }[]; imageUrls?: string[] }>
+  items: Array<{ materialItemId: number; marking: string; mountingType?: 'welding' | 'threaded'; canUseFrameColor: boolean; price?: number | null; priceManufacture?: number; squarePaint?: number; heightMode?: 'fixed' | 'wicket'; height?: number | null; colors: { id: number; name: string; label?: string }[]; imageUrls?: string[] }>
 }> {
   if (isMock) return mockGetAdditionalPens()
   const params = { ...(modelId == null || modelId === '' ? {} : { modelId }), ...(mountingType == null ? {} : { mountingType }) }
@@ -906,4 +915,61 @@ export async function getCoverStrips(): Promise<{ items: CoverStripCatalogItem[]
 export async function getWicketModelNames(): Promise<Array<{ modelId: string, name: string }>> {
   const { data } = await api.get('/api/dict/wicket-model/get-list')
   return data.data.items
+}
+
+export interface LouverMaterial {
+  id: number
+  louverTypeId: number
+  material: string
+  marking: string
+  manufacturerId: number
+  manufacturerName: string
+  louverFormId: number
+  formName: string
+  layoutCode: 'classic' | 'planken' | 'house'
+  installationStep: number
+  width?: number
+  minInstallationStep?: number
+  mainStripWidth?: number
+  additionalStripWidth?: number
+  topProfileHeight?: number
+  price: number
+  typeOfCoatingId: number
+  typeOfCoating: string
+  colors: Array<{ id: number; name: string; hex?: string | null }>
+  deliveryTime?: string | number | null
+  inStock?: boolean | number | null
+}
+export interface LouverLayoutOption {
+  houseOptionCode?: string
+  edgeStep?: number | null
+  edgeStepSide?: 'top' | 'bottom' | null
+  lamellaLength: number
+  lamellaCount: number
+  bottomGap: number
+  topGap: number
+  gap: number
+  extraTopLamella: boolean
+  note: string
+  notRecommended: boolean
+}
+export interface LouverLayoutRequest {
+  orderId: number
+  productRowId: number
+  modelId: string
+  materialId: number
+  louverBottomGap: number
+  louverTopGap: number
+  louverHouseEdgeStep?: number
+  louverHouseEdgeStepSide?: 'top' | 'bottom'
+}
+export async function getLouverCatalog(): Promise<{ materials: LouverMaterial[] }> {
+  const { data } = await api.post('/api/wicket/type6/get-louver-catalog')
+  if (data.success === false) throw new Error(data.message || 'Не удалось загрузить материалы жалюзи')
+  return data.data
+}
+export async function getLouverLayout(payload: LouverLayoutRequest): Promise<{ options: LouverLayoutOption[]; selectedCount: number | null; selectedOption?: LouverLayoutOption | null }> {
+  const { data } = await api.post('/api/wicket/type6/get-louver-layout', payload)
+  if (data.success === false) throw new Error(data.message || 'Нет допустимой раскладки жалюзи')
+  return data.data
 }

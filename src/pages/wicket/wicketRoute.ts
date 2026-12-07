@@ -20,6 +20,7 @@ type InternalTransition = (
 export interface WicketRouteSection {
   menu: WicketMenuItem
   pages: string[]
+  summaryBlockCodes?: readonly string[]
   visible: (state: WicketSharedNavState) => boolean
   validate: (state: WicketSharedNavState) => SectionValidation
   next?: InternalTransition

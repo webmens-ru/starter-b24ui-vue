@@ -21,16 +21,22 @@ import { optionPresenceLabel } from '../../app/optionPresence'
 
 /** Поля, которые должны быть строго числами (сравнение с value radio). */
 export const WICKET_API_NUMERIC_KEYS = new Set([
+  'louverBottomGap',
+  'louverTopGap',
+  'louverLamellaCount',
+  'lamelWorkingWidthFacade',
+  'lamelWorkingWidthYard',
   'profileTypeFacadeId',
   'profileTypeYardId',
   'typeOfCoatingFacadeId',
   'typeOfCoatingYardId',
-  'sidingFormFacadeId',
-  'sidingFormYardId',
+  'sidingTypeFacadeId',
+  'sidingTypeYardId',
   'productRowId',
   'openingOptionId',
   'isThereLock',
   'lockPenId',
+  'lockPenMaterialItemId',
   'lockSetId',
   'additionalPenMaterialItemId',
   'additionalPenStreetMaterialItemId',
@@ -102,6 +108,8 @@ const WICKET_NET_PROVIDER_KEYS = new Set([
 ])
 
 export const WICKET_API_FIELD_DEFAULTS: Record<string, string | number | null> = {
+  lamelWorkingWidthFacade: null,
+  lamelWorkingWidthYard: null,
   reliefFacadeAlongMode: 'stretch',
   reliefFacadeAcrossMode: 'repeat',
   reliefYardAlongMode: 'stretch',
@@ -136,6 +144,7 @@ export const WICKET_API_FIELD_DEFAULTS: Record<string, string | number | null> =
   fenceEdgeYardId: null,
   yardTrimCode: null,
   lockSetId: null,
+  lockPenMaterialItemId: null,
   lockPenColor: '',
   lockPenColorId: null,
   penProvided: 'manufacturer',
@@ -170,6 +179,12 @@ export function applyWicketApiFieldMappings(
   apiData: Record<string, unknown>,
   refMap: Record<string, RefLike>,
 ): void {
+  if (refMap.lamelConcaveSide) refMap.lamelConcaveSide.value = apiData.lamelConcaveSide === 'yard' ? 'yard' : 'street'
+  if (refMap.lamelConcaveSideSelectable) refMap.lamelConcaveSideSelectable.value = apiData.lamelConcaveSideSelectable === true
+  for (const key of ['lamelWorkingWidthFacade', 'lamelWorkingWidthYard']) {
+    const width = Number(apiData[key])
+    if (refMap[key]) refMap[key].value = apiData[key] != null && Number.isFinite(width) && width > 0 ? width : null
+  }
   if (refMap.fenceEdgeOptions) {
     refMap.fenceEdgeOptions.value = Array.isArray(apiData.fenceEdgeOptions) ? apiData.fenceEdgeOptions : []
   }
@@ -190,6 +205,8 @@ export function applyWicketApiFieldMappings(
   function set(key: string, val: unknown) {
     if (val === undefined) return
     let v: unknown
+    if (key === 'lamelConcaveSide' || key === 'lamelConcaveSideSelectable') return
+    if (key === 'lamelWorkingWidthFacade' || key === 'lamelWorkingWidthYard') return
     if (key === 'paintId' || key === 'paintColorId') {
       const id = Number(val)
       v = Number.isSafeInteger(id) && id > 0 ? id : null
@@ -213,6 +230,8 @@ export function applyWicketApiFieldMappings(
       } else {
         v = []
       }
+    } else if (key === 'louverMaterialIsLegacy') {
+      v = val === true || val === 1 || val === '1'
     } else if (WICKET_API_NUMERIC_KEYS.has(key)) {
       if (val === null || val === '') {
         v = key in WICKET_API_FIELD_DEFAULTS ? WICKET_API_FIELD_DEFAULTS[key] : null

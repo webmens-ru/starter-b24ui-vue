@@ -7,7 +7,13 @@ export const type4Route = defineWicketRoute([
   postsSection(),
   shieldSection(),
   canvasSection(),
-  fixedFillingSection('page2_facade_lamel', 'page2_yard_lamel'),
+  fixedFillingSection('page2_facade_lamel'),
+  {
+    menu: { page: 'page2_lamel_concave_side', label: 'Установка ламелей', url: 'lamel-concave-side' },
+    pages: ['page2_lamel_concave_side'],
+    visible: state => state.fillSide !== 0 && state.lamelConcaveSideSelectable === true,
+    validate: () => ({ valid: true, errors: [] }),
+  },
   ...standardTailSections(),
 ])
 export type Type4NavState = WicketSharedNavState

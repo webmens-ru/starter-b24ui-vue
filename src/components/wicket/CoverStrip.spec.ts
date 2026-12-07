@@ -17,8 +17,16 @@ const setup = async () => { const wrapper = mountCoverStrip(); await flushPromis
 const click = async (wrapper: ReturnType<typeof mount>, text: string) => { await wrapper.findAll('button').find(b => b.text() === text)!.trigger('click'); await flushPromises() }
 beforeEach(() => { setActivePinia(createPinia()); vi.clearAllMocks(); vi.mocked(getCoverStrips).mockResolvedValue({ items: [item(10), item(11, [4])] }); vi.mocked(saveWicketData).mockResolvedValue({ lockVersion: 1 }); const calc = useCalculation(); calc.orderId.value = 1; calc.productRowId.value = 2; calc.modelId.value = '1' })
 it('starts with none and retains at most four incomplete cards in shared validation', async () => {
-  const wrapper = await setup(); expect(wrapper.text()).toContain('Не требуется'); expect(saveWicketData).not.toHaveBeenCalled()
+  const wrapper = await setup()
+  const options = wrapper.get('[role="group"][aria-labelledby="cover-strip-choice"]')
+  const [none, add] = options.findAll('button')
+  expect(none!.text()).toBe('Не требуется')
+  expect(none!.attributes('aria-pressed')).toBe('true')
+  expect(add!.text()).toBe('Добавить нащельник')
+  expect(saveWicketData).not.toHaveBeenCalled()
   for (let i = 0; i < 5; i++) await click(wrapper, 'Добавить нащельник')
+  expect(none!.attributes('aria-pressed')).toBe('false')
+  expect(add!.attributes('disabled')).toBeDefined()
   expect(useCalculation().coverStripDrafts.value).toHaveLength(4)
   expect(await (wrapper.vm as unknown as { validateBeforeLeave(): Promise<boolean> }).validateBeforeLeave()).toBe(false)
   expect(saveWicketData).not.toHaveBeenCalled()
@@ -85,7 +93,7 @@ it('keeps saved choices when recalculation fails', async () => {
   const wrapper = await setup(); useCalculation().priceRetail.value = '100'
   await click(wrapper, 'Добавить нащельник'); await wrapper.find('[data-material]').setValue('11'); await flushPromises()
   expect(useCalculation().coverStrips.value[0]?.materialItemId).toBe(11)
-  expect(wrapper.text()).toContain('сохранены, но не удалось обновить стоимость')
+  expect(wrapper.text()).toContain('сохранены, но не удалось обновить цену')
 })
 it('retains draft on remount and uses stable IDs after catalog captions change', async () => {
   const wrapper = await setup(); await click(wrapper, 'Добавить нащельник'); await wrapper.find('[data-material]').setValue('10'); await flushPromises(); wrapper.unmount()

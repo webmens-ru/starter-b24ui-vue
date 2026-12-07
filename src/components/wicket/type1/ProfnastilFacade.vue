@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { loadMaterialTable } from '../shared/materialTableSort'
+import ColorSelectMenu from '../shared/ColorSelectMenu.vue'
 import { ref, reactive, watch, onMounted, onBeforeUnmount, computed } from 'vue'
 import { useCalculation } from '../../../composables/useCalculation'
 import { parseFillingDrawingDescriptor } from '../../../app/api/fillingDrawingProfiles'
@@ -37,6 +39,7 @@ function openModal(msg: string, title = 'Внимание') {
 }
 
 const filters = reactive({
+  profnastilForm: [] as string[],
   materials: [] as string[],
   typeOfCoating: [] as string[],
 })
@@ -52,9 +55,8 @@ watch(catalogContext, () => {
   tableRevision++
   rows.value = []
   selectedRow.value = null
-  void loadTable(1)
+  void loadTable()
 })
-const currentPage  = ref(1)
 const pagination   = ref<SidingPagination>({ page: 1, pageSize: 100, totalCount: 0, pageCount: 1 })
 
 const colors       = ref<ProfnastilColorOption[]>([])
@@ -69,20 +71,21 @@ const selectedColor = computed<ProfnastilColorOption | undefined>(() =>
 )
 
 const colorSelectItems = computed(() =>
-  colors.value.map((c) => ({ id: c.id, label: c.name })),
+  colors.value.map((c) => ({ id: c.id, label: c.label ?? c.name, hex: c.hex })),
 )
 
-async function loadTable(page = currentPage.value) {
+async function loadTable() {
   const revision = ++tableRevision
   const context = catalogContext.value
   const current = () => !disposed && revision === tableRevision && context === catalogContext.value
   tableLoading.value = true
   try {
-    const result = await getProfnastilTable(calc.modelId.value, filters, page)
+    const modelId = calc.modelId.value
+    const requestFilters = { ...filters }
+    const result = await loadMaterialTable(page => getProfnastilTable(modelId, requestFilters, page), current)
     if (!current()) return
     rows.value        = result.table
     pagination.value  = result.pagination
-    currentPage.value = result.pagination.page
   } catch (e) {
     if (!current()) return
     console.warn('getProfnastilTable недоступен:', e)
@@ -92,27 +95,34 @@ async function loadTable(page = currentPage.value) {
   }
 }
 
+let colorRevision = 0
 async function loadColors() {
+  const revision = ++colorRevision
+  const context = catalogContext.value
+  const materialId = selectedRow.value?.id
+  const current = () => !disposed && revision === colorRevision && context === catalogContext.value && materialId === selectedRow.value?.id
+  colors.value = []
   colorLoading.value = true
   try {
-    const result = await getProfnastilColors(calc.modelId.value)
+    const result = await getProfnastilColors(calc.modelId.value, materialId)
+    if (!current()) return
     colors.value = result.colors
   } catch (e) {
+    if (!current()) return
     console.warn('getProfnastilColors недоступен:', e)
     colors.value = []
   } finally {
-    colorLoading.value = false
+    if (current()) colorLoading.value = false
   }
 }
 
 function goToPage(page: number) {
   if (page < 1 || page > pagination.value.pageCount) return
-  loadTable(page)
+  pagination.value.page = page
 }
 
 watch(filters, () => {
-  currentPage.value = 1
-  loadTable(1)
+  loadTable()
 }, { deep: true })
 
 function clearColor() {
@@ -140,6 +150,7 @@ function applySelectedColor() {
 
 function buildSummaryParams() {
   const params: { paramCode?: string; name: string; value: string }[] = [
+    { paramCode: 'materialManufacturer', name: 'Производитель материала', value: calc.materialSupplierFacade.value },
     { paramCode: 'material', name: 'Материал',      value: selectedRow.value?.material ?? '' },
     { paramCode: 'sheetThickness', name: 'Толщина листа', value: String(selectedRow.value?.thickness ?? '') },
     { paramCode: 'coating', name: 'Тип покрытия',  value: selectedRow.value?.typeOfCoating ?? '' },
@@ -156,10 +167,10 @@ async function save(row: ProfnastilRow): Promise<boolean> {
   calc.fillingProfileFacadeProblem.value = descriptor.problem
   calc.profileTypeFacadeId.value = row.profileTypeId ?? null
   calc.typeOfCoatingFacadeId.value = row.typeOfCoatingId ?? null
-  calc.sidingFormFacadeId.value = null
+  calc.sidingTypeFacadeId.value = null
   calc.idFacade.value                = row.id
   calc.materialFacade.value          = row.material
-  calc.formFacade.value              = ''
+  calc.formFacade.value              = row.profnastilFormTitle ?? ''
   calc.thicknessFacade.value         = String(row.thickness)
   calc.typeOfCoatingFacade.value   = row.typeOfCoating
   calc.coatingFacadeHex.value        = row.coatingHex ?? ''
@@ -175,6 +186,8 @@ async function save(row: ProfnastilRow): Promise<boolean> {
       ...calc.getBaseSavePayload(),
       idFacade:                row.id,
       materialFacadeGlob:     calc.materialFacadeGlob.value,
+      manufacturerFacadeId:   calc.manufacturerFacadeId.value,
+      materialSupplierFacade: calc.materialSupplierFacade.value,
       materialFacade:          row.material,
       thicknessFacade:         String(row.thickness),
       typeOfCoatingFacade:   row.typeOfCoating,
@@ -190,8 +203,14 @@ async function save(row: ProfnastilRow): Promise<boolean> {
   }
 }
 
+function chooseColor(id: number | null | undefined): void {
+  if (colorLoading.value || !colors.value.some(color => color.id === id)) return
+  selectedColorId.value = id ?? null
+  void saveColor()
+}
+
 async function saveColor() {
-  if (!selectedRow.value) return
+  if (!selectedRow.value || colorLoading.value || !selectedColor.value) return
   applySelectedColor()
   const attempt = appearanceSave.beginSave()
   calc.updateOrCreateBlock('fillingFacade', buildSummaryParams(), 'Заполнение (фасад)')
@@ -201,6 +220,8 @@ async function saveColor() {
       ...calc.getBaseSavePayload(),
       idFacade:                calc.idFacade.value || null,
       materialFacadeGlob:     calc.materialFacadeGlob.value,
+      manufacturerFacadeId:   calc.manufacturerFacadeId.value,
+      materialSupplierFacade: calc.materialSupplierFacade.value,
       materialFacade:          calc.materialFacade.value,
       thicknessFacade:         calc.thicknessFacade.value,
       typeOfCoatingFacade:   calc.typeOfCoatingFacade.value,
@@ -250,6 +271,8 @@ async function doRecalculate() {
 }
 
 async function selectRow(row: ProfnastilRow) {
+  calc.manufacturerFacadeId.value = row.manufacturerId ?? null
+  calc.materialSupplierFacade.value = row.manufacturerName ?? ''
   selectedRow.value = row
   clearColor()
   if (await save(row)) {
@@ -259,6 +282,8 @@ async function selectRow(row: ProfnastilRow) {
 }
 
 function deselectRow() {
+  calc.manufacturerFacadeId.value = null
+  calc.materialSupplierFacade.value = ''
   calc.fillingProfileFacade.value = null
   calc.fillingProfileFacadeProblem.value = null
   selectedRow.value = null
@@ -284,7 +309,8 @@ async function validateStep(): Promise<boolean> {
     openModal('Вы не заполнили этот блок!')
     return false
   }
-  if (!hasRequiredFillingColor(selectedColorId.value, calc.colorFacade.value)) {
+  if (!hasRequiredFillingColor(selectedColorId.value, calc.colorFacade.value)
+    || colorLoading.value || !colors.value.some(color => color.id === selectedColorId.value)) {
     openModal('Вы не выбрали цвет!')
     return false
   }
@@ -305,6 +331,8 @@ function restoreFromCalc(): ProfnastilRow | null {
   }
   return {
     id:            calc.idFacade.value,
+    manufacturerId: calc.manufacturerFacadeId.value === null ? null : Number(calc.manufacturerFacadeId.value),
+    manufacturerName: calc.materialSupplierFacade.value,
     drawingProfile: calc.fillingProfileFacade.value,
     drawingProfileProblem: calc.fillingProfileFacadeProblem.value,
     name:          calc.materialFacade.value,
@@ -319,18 +347,16 @@ function restoreFromCalc(): ProfnastilRow | null {
   }
 }
 
-watch(() => calc.idFacade.value, async (val) => {
+watch(() => calc.idFacade.value, (val) => {
   if (!val) return
   const saved = restoreFromCalc()
   if (saved && !selectedRow.value) {
     selectedRow.value = saved
-    try {
-      if (await save(saved)) appearanceSave.resetToCurrent()
-    } catch (e) {
-      console.warn('saveWicketData при восстановлении:', e)
-    }
+    appearanceSave.resetToCurrent()
   }
 }, { immediate: true })
+
+watch([catalogContext, () => selectedRow.value?.id], () => { void loadColors() })
 
 onMounted(async () => {
   calc.setActivePage('page2_facade_profnastil')
@@ -372,15 +398,14 @@ onMounted(async () => {
 
     <div class="flex flex-col gap-2">
       <label class="font-semibold">Цвет</label>
-      <B24SelectMenu
+      <ColorSelectMenu
         :model-value="selectedColorId ?? undefined"
         value-key="id"
         :items="colorSelectItems"
         placeholder="Выберите цвет"
-        :b24ui="{ content: 'z-50' }"
         :disabled="!selectedRow || colorLoading"
         class="w-full"
-        @update:model-value="(id) => { selectedColorId = id ?? null; saveColor() }"
+        @update:model-value="chooseColor($event === undefined ? undefined : Number($event))"
       />
       <span v-if="colorLoading" class="text-xs text-gray-400">Загрузка цветов...</span>
     </div>

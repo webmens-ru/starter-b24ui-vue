@@ -34,7 +34,7 @@ const lockSet8 = {
 
 function mountLockType() {
   return mount(LockType, {
-    global: { stubs: { B24Button: true, B24SelectMenu: true, ImageViewer: true, teleport: true } },
+    global: { stubs: { B24Button: true, B24SelectMenu: true, teleport: true } },
   })
 }
 
@@ -56,12 +56,33 @@ describe('LockType', () => {
     apiMocks.recalculate.mockResolvedValue({ priceDealer: 0, priceRetail: 0 })
   })
 
+  it('preserves a migrated primary handle on mount and clears it only for a changed lock set', async () => {
+    calc.lockSetId.value = 7
+    calc.lockPenMaterialItemId.value = 100007
+    calc.lockPenId.value = 7
+    calc.lockPenColorId.value = 91
+    const wrapper = mountLockType()
+    await flushPromises()
+    expect(calc.lockPenMaterialItemId.value).toBe(100007)
+    expect(calc.lockPenColorId.value).toBe(91)
+    expect(apiMocks.getPensByLock).not.toHaveBeenCalled()
+    await wrapper.findAll('input[type="checkbox"]')[1]!.setValue(true)
+    await flushPromises()
+    expect(calc.lockPenMaterialItemId.value).toBeNull()
+    expect(calc.lockPenColorId.value).toBeNull()
+    expect(apiMocks.saveWicketData).toHaveBeenCalledWith(expect.objectContaining({ lockPenMaterialItemId: null }))
+    wrapper.unmount()
+  })
+
   it('shows kit cost separately from installation and hides unavailable financial fields', async () => {
     apiMocks.getLocks.mockResolvedValue({ items: [{ ...lockSet7, price: 1250.5 }, { ...lockSet8, price: 0 }] })
     const wrapper = mountLockType()
     await flushPromises()
-    expect(wrapper.get('[data-lock-price="7"]').text().replace(/\s/g, ' ')).toBe('Стоимость комплекта: 1 250,50 ₽')
-    expect(wrapper.get('[data-lock-price="8"]').text().replace(/\s/g, ' ')).toBe('Стоимость комплекта: 0,00 ₽')
+    expect(wrapper.get('[data-lock-price="7"]').text().replace(/\s/g, ' ')).toBe('1 250,50 ₽')
+    expect(wrapper.get('[data-lock-price="8"]').text().replace(/\s/g, ' ')).toBe('0,00 ₽')
+    expect(wrapper.findAll('tbody tr[data-lock-id]').map(row => row.attributes('data-lock-id'))).toEqual(['7', '8'])
+    await wrapper.get('th[aria-sort="descending"] button').trigger('click')
+    expect(wrapper.findAll('tbody tr[data-lock-id]').map(row => row.attributes('data-lock-id'))).toEqual(['8', '7'])
     wrapper.unmount()
     setActivePinia(createPinia())
     useCalculation().modelId.value = '2'
@@ -72,19 +93,75 @@ describe('LockType', () => {
     hidden.unmount()
   })
 
-  it('renders the selected set composition and saves cleared legacy handle fields', async () => {
+  it('shows checkboxes and only checks the active lock set', async () => {
+    calc.lockSetId.value = 7
+    const wrapper = mountLockType()
+    await flushPromises()
+    const first = wrapper.get<HTMLInputElement>('input[type="checkbox"][value="7"]')
+    const second = wrapper.get<HTMLInputElement>('input[type="checkbox"][value="8"]')
+    expect(first.element.checked).toBe(true)
+
+    await second.setValue(true)
+    await flushPromises()
+    expect(first.element.checked).toBe(false)
+    expect(second.element.checked).toBe(true)
+    expect(calc.lockSetId.value).toBe(8)
+
+    await second.setValue(false)
+    expect(second.element.checked).toBe(true)
+    expect(calc.lockSetId.value).toBe(8)
+  })
+
+  it('filters by kit name without changing the saved selection', async () => {
+    calc.lockSetId.value = 7
+    const wrapper = mountLockType()
+    await flushPromises()
+    const search = wrapper.get('input[type="search"]')
+
+    await search.setValue('  БЕЛЫЙ ')
+    expect(wrapper.findAll('tbody tr[data-lock-id]').map(row => row.attributes('data-lock-id'))).toEqual(['8'])
+    expect(calc.lockSetId.value).toBe(7)
+    expect(wrapper.text()).not.toContain('Корпус чёрный')
+    expect(apiMocks.saveWicketData).not.toHaveBeenCalled()
+
+    await search.setValue('Ответная планка')
+    expect(wrapper.text()).toContain('Комплекты не найдены')
+    await search.setValue('')
+    expect(wrapper.findAll('tbody tr[data-lock-id]')).toHaveLength(2)
+    expect(wrapper.get<HTMLInputElement>('input[value="7"]').element.checked).toBe(true)
+  })
+
+  it('opens the composition directly below a kit without selecting it', async () => {
+    const wrapper = mountLockType()
+    await flushPromises()
+    expect(wrapper.get('thead').text()).toContain('Комплектация')
+    const row = wrapper.get('tr[data-lock-id="7"]')
+    const toggle = row.get('button[aria-expanded]')
+    expect(toggle.text()).toBe('2')
+
+    await toggle.trigger('click')
+    expect(toggle.attributes('aria-expanded')).toBe('true')
+    expect(row.element.nextElementSibling?.textContent).toContain('Ответная планка')
+    expect(row.element.nextElementSibling?.textContent).not.toContain('Корпус белый')
+    expect(calc.lockSetId.value).toBeNull()
+    expect(apiMocks.saveWicketData).not.toHaveBeenCalled()
+
+    await toggle.trigger('click')
+    expect(toggle.attributes('aria-expanded')).toBe('false')
+    expect(row.element.nextElementSibling?.getAttribute('data-lock-id')).toBe('8')
+  })
+
+  it('selects a set and saves cleared legacy handle fields', async () => {
     const wrapper = mountLockType()
     await flushPromises()
 
-    await wrapper.find('input[type="radio"][value="7"]').setValue()
+    await wrapper.find('input[type="checkbox"][value="7"]').setValue(true)
     await flushPromises()
 
-    await wrapper.get('[data-description-id="7"]').trigger('click')
-    expect(wrapper.text()).toContain('Состав комплекта')
-    expect(wrapper.text()).toContain('Корпус чёрный')
-    expect(wrapper.text()).toContain('Ответная планка')
+    expect(wrapper.text()).not.toContain('Корпус чёрный')
+    expect(wrapper.text()).not.toContain('Ответная планка')
     expect(wrapper.text()).not.toContain('Цвет ручки')
-    expect(wrapper.findAll('input[type="radio"]')).toHaveLength(2)
+    expect(wrapper.findAll('input[type="checkbox"]')).toHaveLength(2)
     expect(apiMocks.getPensByLock).not.toHaveBeenCalled()
     expect(apiMocks.saveWicketData).toHaveBeenCalledWith(expect.objectContaining({
       lockSetId: 7,
@@ -93,14 +170,12 @@ describe('LockType', () => {
     }))
   })
 
-  it('renders only the selected set components and explains an empty composition', async () => {
+  it('renders only the expanded set components and explains an empty composition', async () => {
     const wrapper = mountLockType()
     await flushPromises()
 
-    await wrapper.find('input[type="radio"][value="8"]').setValue()
-    await flushPromises()
+    await wrapper.get('tr[data-lock-id="8"] button[aria-expanded]').trigger('click')
 
-    await wrapper.get('[data-description-id="8"]').trigger('click')
     expect(wrapper.text()).toContain('Корпус белый')
     expect(wrapper.text()).not.toContain('Корпус чёрный')
     expect(wrapper.text()).not.toContain('Ответная планка')
@@ -116,25 +191,33 @@ describe('LockType', () => {
     calc.productRowId.value = 7
     const emptyWrapper = mountLockType()
     await flushPromises()
-    await emptyWrapper.find('input[type="radio"][value="7"]').setValue()
-    await flushPromises()
+    const emptyToggle = emptyWrapper.get('tr[data-lock-id="7"] button[aria-expanded]')
+    expect(emptyToggle.text()).toBe('0')
+    await emptyToggle.trigger('click')
 
-    await emptyWrapper.get('[data-description-id="7"]').trigger('click')
     expect(emptyWrapper.text()).toContain('Состав комплекта не указан')
   })
 
-  it('combines component photos and opens descriptions without selecting or saving', async () => {
+  it('opens the compact gallery with all component photos without selecting a set', async () => {
+    const photos = ['/lock/one.jpg', '/lock/two.jpg', '/lock/three.jpg']
+    apiMocks.getLocks.mockResolvedValueOnce({ items: [lockSet7, {
+      ...lockSet8, imageUrls: [photos[0]!],
+      components: [{ ...lockSet8.components[0]!, imageUrls: photos }],
+    }] })
     const wrapper = mountLockType()
     await flushPromises()
-    expect(wrapper.text()).not.toContain('Корпус чёрный')
-    const viewers = wrapper.findAllComponents({ name: 'ImageViewer' })
-    expect(viewers[0]!.props('images')).toEqual(lockSet7.components[0]!.imageUrls)
-    expect(viewers[1]!.props('images')).toEqual(lockSet8.components[0]!.imageUrls)
-    await wrapper.get('[data-description-id="8"]').trigger('click')
-    expect(wrapper.text()).toContain('Корпус белый')
+    const row = wrapper.get('tr[data-lock-id="8"]')
+    const button = row.get('button[aria-label^="Открыть галерею"]')
+    expect(button.text()).toContain('3 фото')
+    await button.trigger('click')
+    expect(row.get('dialog[open] img').attributes('src')).toBe(photos[0])
+    await row.get('dialog[open]').findAll('button').find(button => button.text() === 'Следующее')!.trigger('click')
+    expect(row.get('dialog img').attributes('src')).toBe(photos[1])
     expect(wrapper.find('input:checked').exists()).toBe(false)
     expect(apiMocks.saveWicketData).not.toHaveBeenCalled()
-    await wrapper.get('[aria-label="Закрыть описание"]').trigger('click')
+    await row.get('[aria-label="Закрыть просмотр"]').trigger('click')
+    await row.trigger('click')
+    expect(row.get<HTMLInputElement>('input').element.checked).toBe(true)
     expect(wrapper.text()).not.toContain('Корпус белый')
     wrapper.unmount()
   })
@@ -165,10 +248,8 @@ describe('LockType', () => {
 
     await flushPromises()
 
-    await wrapper.get('[data-description-id="7"]').trigger('click')
-    expect(wrapper.find('input[type="radio"][value="7"]:checked').exists()).toBe(true)
-    expect(wrapper.text()).toContain('Корпус чёрный')
-    expect(wrapper.text()).toContain('Ответная планка')
+    expect(wrapper.find('input[type="checkbox"][value="7"]:checked').exists()).toBe(true)
+    expect(wrapper.text()).not.toContain('Корпус чёрный')
     expect(calc.typeLock.value).toBe(lockSet7.marking)
     expect(calc.lockPenId.value).toBeNull()
     expect(calc.lockPenColorId.value).toBeNull()
@@ -185,7 +266,7 @@ describe('LockType', () => {
     expect(apiMocks.recalculate).not.toHaveBeenCalled()
   })
 
-  it('restores the previous set and its composition without recalculation when save is rejected', async () => {
+  it('restores the previous set without recalculation when save is rejected', async () => {
     calc.lockSetId.value = 7
     calc.typeLock.value = lockSet7.marking
     calc.priceRetail.value = 100
@@ -195,7 +276,7 @@ describe('LockType', () => {
     apiMocks.saveWicketData.mockRejectedValueOnce(new Error('rejected'))
     apiMocks.recalculate.mockClear()
 
-    await wrapper.find('input[type="radio"][value="8"]').setValue()
+    await wrapper.find('input[type="checkbox"][value="8"]').setValue(true)
     await flushPromises()
 
     expect(calc.lockSetId.value).toBe(7)
@@ -203,11 +284,7 @@ describe('LockType', () => {
     expect(calc.lockPenId.value).toBeNull()
     expect(calc.lockPenColorId.value).toBeNull()
     expect(calc.lockPenColor.value).toBe('')
-    await wrapper.get('[data-description-id="7"]').trigger('click')
-    expect(wrapper.find('input[type="radio"][value="7"]:checked').exists()).toBe(true)
-    expect(wrapper.text()).toContain('Корпус чёрный')
-    expect(wrapper.text()).toContain('Ответная планка')
-    expect(wrapper.text()).not.toContain('Корпус белый')
+    expect(wrapper.find('input[type="checkbox"][value="7"]:checked').exists()).toBe(true)
     expect(apiMocks.getPensByLock).not.toHaveBeenCalled()
     expect(apiMocks.saveWicketData).toHaveBeenCalledTimes(1)
     expect(apiMocks.recalculate).not.toHaveBeenCalled()

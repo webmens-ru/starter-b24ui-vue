@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import MaterialSortHeader from './MaterialSortHeader.vue'
+import { numericMaterialValue, useMaterialTableSort } from './materialTableSort'
 import './catalogTable.css'
 import { formatMaterialPrice } from './materialPrice'
 import { computed } from 'vue'
@@ -6,7 +8,7 @@ import type { ProfnastilRow, SidingPagination } from '../../../app/api/wicket'
 import FilterDropdown from '../type1/FilterDropdown.vue'
 import { wicketProfnastilFilterDataUrl } from './wicketMaterialApiPaths'
 
-type Filters = { materials: string[]; typeOfCoating: string[] }
+type Filters = { profnastilForm?: string[]; materials: string[]; typeOfCoating: string[] }
 const props = defineProps<{
   modelId: string | number
   rows: ProfnastilRow[]
@@ -31,13 +33,27 @@ function isSelected(row: ProfnastilRow): boolean {
 function selectRow(row: ProfnastilRow): void { emit('select', row) }
 function deselectRow(): void { emit('deselect') }
 function goToPage(page: number): void { emit('page', page) }
+
+function typeLabel(row: ProfnastilRow): string {
+  return row.profileTypeName || row.material || row.name || '—'
+}
+
+const columns = [
+  { code: 'selected', label: 'Выбрать', value: isSelected },
+  { code: 'profileTypeName', label: 'Тип профнастила', value: typeLabel },
+  { code: 'typeOfCoating', label: 'Тип покрытия', value: (row: ProfnastilRow) => row.typeOfCoating },
+  { code: 'price', label: 'Цена за м²', value: (row: ProfnastilRow) => numericMaterialValue(row.priceM2) },
+]
+const { sortColumn, sortDirection, sortedRows, sortBy } = useMaterialTableSort(() => props.rows, columns, () => props.pagination, () => goToPage(1))
 </script>
 
 <template>
   <div class="flex flex-col gap-3">
     <div class="flex gap-2 flex-wrap bg-gray-50 py-2 px-1 rounded border border-gray-200">
+      <FilterDropdown label="Форма" :url="profnastilFilterDataUrl" data-key="profnastilForm"
+        :model-value="filters.profnastilForm ?? []" @update:model-value="updateFilter('profnastilForm', $event)" />
       <FilterDropdown
-        label="Материал"
+        label="Тип"
         :url="profnastilFilterDataUrl"
         data-key="material"
         :model-value="filters.materials" @update:model-value="updateFilter('materials', $event)"
@@ -56,15 +72,15 @@ function goToPage(page: number): void { emit('page', page) }
       <table class="catalog-table">
         <thead class="sticky top-0 z-[9]">
           <tr>
-            <th scope="col" class="catalog-table-choice">Выбрать</th>
-            <th scope="col" class="text-left">Материал</th>
-            <th scope="col" class="text-left">Тип покрытия</th>
-            <th scope="col" class="text-right whitespace-nowrap">Цена за м²</th>
+            <MaterialSortHeader v-for="column in columns" :key="column.code"
+              :class="column.code === 'price' ? 'text-right whitespace-nowrap' : column.code === 'selected' ? 'catalog-table-choice' : 'text-left'"
+              :code="column.code" :label="column.label" :disabled="loading"
+              :direction="sortColumn === column.code ? sortDirection : undefined" @sort="sortBy" />
           </tr>
         </thead>
         <tbody>
           <tr v-if="loading">
-            <td colspan="4" class="text-center py-4 text-gray-400">Загрузка...</td>
+            <td :colspan="columns.length" class="text-center py-4 text-gray-400">Загрузка...</td>
           </tr>
 
           <tr
@@ -74,13 +90,13 @@ function goToPage(page: number): void { emit('page', page) }
             <td class="text-center">
               <input type="checkbox" checked class="accent-blue-600" @change="deselectRow" />
             </td>
-            <td class="font-semibold">{{ selectedRow.material }}</td>
+            <td class="font-semibold">{{ typeLabel(selectedRow) }}</td>
             <td>{{ selectedRow.typeOfCoating }}</td>
             <td class="text-right whitespace-nowrap">{{ formatMaterialPrice(selectedRow.priceM2) }}</td>
           </tr>
 
           <tr
-            v-for="row in rows"
+            v-for="row in sortedRows"
             :key="row.id"
             class="catalog-table-hoverable"
             :class="{ selected: isSelected(row) }"
@@ -93,13 +109,13 @@ function goToPage(page: number): void { emit('page', page) }
                 @change="isSelected(row) ? deselectRow() : selectRow(row)"
               />
             </td>
-            <td class="font-semibold">{{ row.material }}</td>
+            <td class="font-semibold">{{ typeLabel(row) }}</td>
             <td>{{ row.typeOfCoating }}</td>
             <td class="text-right whitespace-nowrap">{{ formatMaterialPrice(row.priceM2) }}</td>
           </tr>
 
           <tr v-if="!loading && rows.length === 0 && !selectedRow">
-            <td colspan="4" class="text-center py-4 text-gray-400">Нет данных</td>
+            <td :colspan="columns.length" class="text-center py-4 text-gray-400">Нет данных</td>
           </tr>
         </tbody>
       </table>

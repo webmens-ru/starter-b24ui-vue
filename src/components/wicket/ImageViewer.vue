@@ -5,10 +5,12 @@ const props = withDefaults(defineProps<{
   images: string[]
   title?: string
   enlarge?: boolean
+  compact?: boolean
   imageHeight?: string
 }>(), {
   title: '',
   enlarge: false,
+  compact: false,
   imageHeight: '100px',
 })
 
@@ -16,6 +18,7 @@ const currentIndex = ref(0)
 const expanded = ref(false)
 const dialog = ref<HTMLDialogElement | null>(null)
 function openExpanded() {
+  if (props.compact) currentIndex.value = 0
   dialog.value?.showModal()
   expanded.value = true
 }
@@ -48,7 +51,12 @@ watch(() => props.images, () => {
 
 <template>
   <div class="image-viewer">
-    <div v-if="currentImage" class="viewer-main" :style="{ minHeight: imageHeight }">
+    <button v-if="compact && currentImage" type="button" class="viewer-thumbnail"
+      :aria-label="`Открыть галерею: ${title}, ${images.length} фото`" @click.stop.prevent="openExpanded">
+      <img :src="images[0]" alt="" loading="lazy" />
+      <span>{{ images.length }} фото</span>
+    </button>
+    <div v-else-if="currentImage" class="viewer-main" :style="{ minHeight: imageHeight }">
       <img
         :src="currentImage"
         :alt="title"
@@ -89,7 +97,7 @@ watch(() => props.images, () => {
         </div>
       </template>
     </div>
-    <Teleport to="body" v-if="enlarge">
+    <Teleport to="body" v-if="enlarge || compact">
       <dialog ref="dialog" class="image-dialog" aria-label="Просмотр изображения" @close="expanded = false" @click.stop="($event.target === dialog) && closeExpanded()">
         <header class="image-dialog-header"><h2>{{ title || 'Просмотр изображения' }}</h2><button type="button" aria-label="Закрыть просмотр" @click.stop.prevent="closeExpanded">×</button></header>
         <div class="expanded-viewer" @click.stop @change.stop>
@@ -106,6 +114,10 @@ watch(() => props.images, () => {
 </template>
 
 <style scoped>
+.viewer-thumbnail { display: grid; width: 76px; gap: 2px; padding: 3px; border-radius: 6px; cursor: pointer; color: #1d4ed8; font-size: 12px; }
+.viewer-thumbnail img { width: 70px; height: 48px; object-fit: contain; background: #f3f4f6; border-radius: 4px; }
+.viewer-thumbnail:focus-visible { outline: 2px solid #3b82f6; outline-offset: 2px; }
+
 .image-dialog { position:fixed; inset:0; margin:auto; width:min(1024px,calc(100vw - 32px)); max-width:none; max-height:calc(100dvh - 32px); padding:20px; border:0; border-radius:12px; background:white; color:#1f2937; overflow:auto; }
 .image-dialog::backdrop { background:rgba(0,30,60,.4); backdrop-filter:blur(2px); }
 .image-dialog-header { display:flex; justify-content:space-between; align-items:center; gap:16px; margin-bottom:16px; }

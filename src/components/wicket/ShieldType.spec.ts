@@ -67,6 +67,53 @@ describe('ShieldType top-only subtype', () => {
     vi.mocked(recalculate).mockClear()
   })
 
+  it('shows and saves a multiline note only for customer mesh', async () => {
+    const calc = useCalculation()
+    calc.shieldType.value = 'lowerNet'
+    const wrapper = mountShieldType()
+    await flushPromises()
+    expect(wrapper.find('#customerNetNote').exists()).toBe(false)
+
+    await wrapper.get('input[name="provider-lower"][value="customer"]').setValue(true)
+    await flushPromises()
+    await wrapper.get('#heightLowerPartCustom').setValue('275')
+    await wrapper.get('textarea#customerNetNote').setValue('Сетка заказчика\nПередать в цех')
+    expect(await validateBeforeLeave(wrapper)).toBe(true)
+    expect(saveWicketData).toHaveBeenLastCalledWith(expect.objectContaining({
+      netWidthProviderLower: 'customer',
+      customerNetNote: 'Сетка заказчика\nПередать в цех',
+    }))
+    await wrapper.get('input[name="provider-lower"][value="executor"]').setValue(true)
+    await flushPromises()
+    expect(wrapper.find('#customerNetNote').exists()).toBe(false)
+    await vi.waitFor(() => {
+      expect(saveWicketData).toHaveBeenLastCalledWith(expect.objectContaining({ customerNetNote: null }))
+    })
+    wrapper.unmount()
+  })
+
+  it.each([
+    ['upperNet', ['top']],
+    ['lowerNet', ['lower']],
+    ['upperAndLowerNet', ['top', 'lower']],
+    ['sideNet', ['side']],
+  ] as const)('selects the manufacturer by default when switching from no mesh to %s', async (subtype, sections) => {
+    const calc = useCalculation()
+    calc.shieldType.value = 'noNet'
+    calc.netWidthProviderTop.value = ''
+    calc.netWidthProviderLower.value = ''
+    calc.netWidthProviderSide.value = ''
+    const wrapper = mountShieldType()
+    await flushPromises()
+    await wrapper.get(`input[value="${subtype}"]`).setValue(true)
+    for (const section of sections) {
+      const option = wrapper.get<HTMLInputElement>(`input[name="provider-${section}"][value="executor"]`)
+      expect(option.element.checked).toBe(true)
+      expect(option.element.closest('label')?.textContent).toContain('Предоставляет изготовитель')
+    }
+    wrapper.unmount()
+  })
+
   it.each([
     ['upperNet', 'heightTopPart', 'assortmentHeightUpperNetId'],
     ['lowerNet', 'heightLowerPart', 'assortmentHeightLowerNetId'],

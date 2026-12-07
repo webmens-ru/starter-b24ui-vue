@@ -1,3 +1,4 @@
 export interface WicketStepNavigationGuard {
-  validateBeforeLeave?: () => boolean | Promise<boolean>
+  canRecoverLouverLayout?: () => boolean
+  validateBeforeLeave?: (direction?: 'back' | 'forward') => boolean | Promise<boolean>
 }

@@ -14,18 +14,20 @@ function section(
   page: string,
   label: string,
   url: string,
+  summaryBlockCodes: readonly string[],
   pages = [page],
 ): WicketRouteSection {
   return {
     menu: { page, label, url },
     pages,
+    summaryBlockCodes,
     visible: always,
     validate: ok,
   }
 }
 
 export function openingSection(): WicketRouteSection {
-  const result = section('page7', 'Проем', 'razmery-proyema')
+  const result = section('page7', 'Проем', 'razmery-proyema', ['opening'])
   result.validate = state => {
     if (!String(state.widthProyema ?? '').trim()) {
       return { valid: false, errors: ['Не указана ширина проёма'] }
@@ -44,7 +46,9 @@ export function fillingSection(
   prev: NonNullable<WicketRouteSection['prev']>,
   last: NonNullable<WicketRouteSection['last']>,
 ): WicketRouteSection {
-  const result = section('page2', 'Заполнение', 'fill-side', pages)
+  const result = section('page2', 'Заполнение', 'fill-side', [
+    'filling', 'fillingFacade', 'fenceLayingFacade', 'fillingYard', 'fenceLayingYard', 'yardFenceTrim', 'fenceLaying',
+  ], pages)
   result.next = (from, state) => {
     if (state.fillSide === 0) return undefined
     if (!isFillingSideCount(state.fillSide)) return 'page2'
@@ -54,7 +58,7 @@ export function fillingSection(
   result.prev = prev
   result.last = state => state.fillSide === 0 ? 'page2' : isFillingSideCount(state.fillSide) ? last(state) : 'page2'
   result.validate = state => {
-    if (state.modelId === '3' && state.fillingNeedsRecalculation) return { valid: false, errors: ['Требуется пересчёт'] }
+    if (['3', '6'].includes(state.modelId) && state.fillingNeedsRecalculation) return { valid: false, errors: ['Требуется пересчёт'] }
     if (!isFillingSideCount(state.fillSide)) return { valid: false, errors: ['Не выбрано количество сторон заполнения'] }
     if (state.fillSide === 0) return ok()
     const hasFacade = state.idFacade != null && String(state.idFacade).trim() !== ''
@@ -93,11 +97,12 @@ export function postsSection(): WicketRouteSection {
     'page5',
     'Столбы / Вариант открытия / Перемычка',
     'stolb-variant-otkritiya-peremichka-2',
+    ['postsOpeningJumper'],
   )
 }
 
 export function shieldSection(): WicketRouteSection {
-  const result = section('page3', 'Тип щита', 'shield-type')
+  const result = section('page3', 'Тип щита', 'shield-type', ['frameSubtype'])
   const valid = (state: WicketSharedNavState) => (state.shieldType === undefined || isFrameSubtypeCode(state.shieldType))
     && (state.shieldType !== 'sideNet' || state.grilleLocation === undefined || isGrilleSide(state.grilleLocation))
   result.validate = state => valid(state) ? ok() : { valid: false,
@@ -107,7 +112,7 @@ export function shieldSection(): WicketRouteSection {
 }
 
 export function canvasSection(): WicketRouteSection {
-  const result = section('page6', 'Расположение полотна', 'raspolozheniye-polotna')
+  const result = section('page6', 'Расположение полотна', 'raspolozheniye-polotna', ['fillingOrientation'])
   result.visible = state => state.fillSide !== 0
   const valid = (state: WicketSharedNavState) => state.fillSide === 0 || state.raspolozheniyePolotna === undefined
     || isFillingOrientation(state.raspolozheniyePolotna)
@@ -117,11 +122,15 @@ export function canvasSection(): WicketRouteSection {
 }
 
 export function paintingSection(): WicketRouteSection {
-  return section('page_painting', 'Окраска', 'painting')
+  const result = section('page_painting', 'Окраска', 'painting', ['painting', 'priming'], ['page_painting', 'page_priming'])
+  result.next = from => from === 'page_painting' ? 'page_priming' : undefined
+  result.prev = from => from === 'page_priming' ? 'page_painting' : undefined
+  result.last = () => 'page_priming'
+  return result
 }
 
 export function lockSection(): WicketRouteSection {
-  const result = section('page9', 'Комплект замка', 'is-there-lock', ['page9', 'page_lock_type'])
+  const result = section('page9', 'Комплект замка', 'is-there-lock', ['lock'], ['page9', 'page_lock_type'])
   result.next = (from, state) => {
     if (!isOptionPresence(state.isThereLock)) return 'page9'
     if (from === 'page9' && state.isThereLock === 1 && state.providesLock !== 'customer') {
@@ -142,17 +151,17 @@ export function lockSection(): WicketRouteSection {
 }
 
 export function penSection(): WicketRouteSection {
-  return section('page10', 'Дополнительная ручка', 'pen')
+  return section('page10', 'Дополнительная ручка', 'pen', ['additionalPen'])
 }
 
 export function coverStripSection(): WicketRouteSection {
-  const result = section('page_cover_strip', 'Нащельник', 'cover-strip')
+  const result = section('page_cover_strip', 'Нащельник', 'cover-strip', ['coverStrips'])
   result.validate = state => { const error = coverStripError(state.coverStripDrafts ?? []); return error ? { valid: false, errors: [error] } : ok() }
   return result
 }
 
 export function calculateSection(): WicketRouteSection {
-  return section('page12', 'Рассчитать', 'end')
+  return section('page12', 'Рассчитать', 'end', ['price'])
 }
 
 export function standardTailSections(): WicketRouteSection[] {

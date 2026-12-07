@@ -3,10 +3,12 @@ import { type Component } from 'vue'
 import WicketWizardPage from './WicketWizardPage.vue'
 /** Шаги page2–page2_facade_zhalyuzi: только калитка типа 6 (`components/wicket/type6/`). */
 import FillSide from '../../components/wicket/type6/T6FillSide.vue'
+import ZhalyuziLayout from '../../components/wicket/type6/T6ZhalyuziLayout.vue'
 import ZhalyuziFacade from '../../components/wicket/type6/T6ZhalyuziFacade.vue'
 import StolbVariantOtkritiya from '../../components/wicket/StolbVariantOtkritiya.vue'
 import ShieldType from '../../components/wicket/ShieldType.vue'
 import Painting from '../../components/wicket/Painting.vue'
+import Priming from '../../components/wicket/Priming.vue'
 import RaspolozheniyePolotna from '../../components/wicket/RaspolozheniyePolotna.vue'
 import RazmeryProyema from '../../components/wicket/RazmeryProyema.vue'
 import IsTherelock from '../../components/wicket/IsTherelock.vue'
@@ -19,9 +21,11 @@ import { type6Route } from './type6Route'
 const stepComponents: Record<string, Component> = {
   page2: FillSide,
   page2_facade_zhalyuzi: ZhalyuziFacade,
+  page2_facade_zhalyuzi_layout: ZhalyuziLayout,
   page5: StolbVariantOtkritiya,
   page3: ShieldType,
   page_painting: Painting,
+  page_priming: Priming,
   page6: RaspolozheniyePolotna,
   page7: RazmeryProyema,
   page9: IsTherelock,

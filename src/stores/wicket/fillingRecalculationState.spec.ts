@@ -64,7 +64,7 @@ describe('persisted filling recalculation requirement', () => {
     expect(calc.fillingFacadeReady.value).toBeNull()
   })
 
-  it.each(['1', '2', '4', '5', '6', '7', '8', '9', '10', '11'])('ignores dirty state for model %s', modelId => {
+  it.each(['1', '2', '4', '5', '7', '8', '9', '10', '11'])('ignores dirty state for model %s', modelId => {
     const calc = setup()
     calc.modelId.value = modelId
     calc.markFillingForRecalculation()
@@ -75,4 +75,22 @@ describe('persisted filling recalculation requirement', () => {
     expect(calc.fillingNeedsRecalculation.value).toBe(false)
   })
 
+})
+
+it('loads and acknowledges louver geometry correction without changing the selection', () => {
+ setActivePinia(createPinia()); const calc = useCalculation()
+ calc.orderId.value = 42; calc.productRowId.value = 7; calc.modelId.value = '6'
+ calc.loadFromApi({ modelId: '6', fillingNeedsRecalculation: true, idFacade: 71, lockVersion: 3 })
+ expect(calc.fillingNeedsRecalculation.value).toBe(true)
+ calc.beginCoverStripMutation()({ lockVersion: 4, fillingNeedsRecalculation: false })
+ expect(calc.fillingNeedsRecalculation.value).toBe(false)
+})
+
+it('keeps a louver draft red when an older mutation acknowledges saved geometry', () => {
+ setActivePinia(createPinia()); const calc = useCalculation()
+ calc.orderId.value = 42; calc.productRowId.value = 7; calc.modelId.value = '6'
+ const apply = calc.beginCoverStripMutation()
+ calc.invalidateFillingPreview('facade'); calc.fillingNeedsRecalculation.value = true
+ apply({ lockVersion: 5, fillingNeedsRecalculation: false })
+ expect(calc.fillingNeedsRecalculation.value).toBe(true)
 })

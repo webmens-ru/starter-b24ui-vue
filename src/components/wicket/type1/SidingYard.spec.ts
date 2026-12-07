@@ -214,12 +214,12 @@ describe('SidingYard', () => {
       'Тип покрытия',
     ])
     expect(wrapper.findAll('thead th').map(item => item.text())).toEqual([
-      'Выбрать',
-      'Материал',
-      'Форма сайдинга',
-      'Тип сайдинга',
-      'Тип покрытия',
-      'Цена за м²',
+      'Выбрать ↕',
+      'Материал ↕',
+      'Форма сайдинга ↕',
+      'Тип сайдинга ↕',
+      'Тип покрытия ↕',
+      'Цена за м² ↓',
     ])
 
     await wrapper.get('tbody input[type="checkbox"]').setValue(true)

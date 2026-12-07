@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ref, watch, onMounted, onBeforeUnmount } from 'vue'
+import { OPENING_LABELS } from '../../app/openingLabels'
 import { useCalculation } from '../../composables/useCalculation'
 import { saveWicketData, recalculate } from '../../app/api/wicket'
 import * as yup from 'yup'
@@ -206,7 +207,7 @@ onMounted(async () => {
 
       <!-- Готовность проема -->
       <div class="flex flex-col gap-3 items-start w-full">
-        <span class="text-lg font-semibold">Готовность проема на момент заказа</span>
+        <span class="text-lg font-semibold">{{ OPENING_LABELS.openingCondition }}</span>
         <div class="option-grid">
           <label class="lock-card">
             <input
@@ -239,7 +240,7 @@ onMounted(async () => {
       <div class="flex flex-col gap-4">
         <!-- Ширина -->
         <div class="flex flex-col gap-1">
-          <label class="font-semibold text-sm" for="width">Ширина в мм</label>
+          <label class="font-semibold text-sm" for="width">{{ OPENING_LABELS.width }}</label>
           <input
             id="width"
             v-model="width"
@@ -255,7 +256,7 @@ onMounted(async () => {
 
         <!-- Высота -->
         <div class="flex flex-col gap-1">
-          <label class="font-semibold text-sm" for="height">Высота в мм</label>
+          <label class="font-semibold text-sm" for="height">{{ OPENING_LABELS.height }}</label>
           <input
             id="height"
             v-model="height"
@@ -271,7 +272,7 @@ onMounted(async () => {
 
         <!-- Просвет -->
         <div class="flex flex-col gap-1">
-          <label class="font-semibold text-sm" for="clearance">Просвет в мм</label>
+          <label class="font-semibold text-sm" for="clearance">{{ OPENING_LABELS.clearance }}</label>
           <input
             id="clearance"
             v-model="clearance"

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import './shared/catalogTable.css'
 import { formatMaterialPrice } from './shared/materialPrice'
 import { computed, onMounted, reactive, ref } from 'vue'
 import { participantRoleLabel } from '../../app/participantRoles'
@@ -10,23 +11,27 @@ import { createStepLeaveAttempt } from './stepLeaveAttempt'
 interface PenItem {
   materialItemId: number
   marking: string
+  mountingType?: 'welding' | 'threaded'
   price?: number | null
   canUseFrameColor: boolean
-  colors: { id: number; name: string }[]
+  colors: { id: number; name: string; label?: string }[]
   imageUrls?: string[]
 }
 const emit = defineEmits<{ (e: 'next'): void; (e: 'back'): void }>()
 const calc = useCalculation()
 const penItems = ref<PenItem[]>([])
+const showPrices = computed(() => penItems.value.some(pen => pen.price !== undefined))
 const loading = ref(true)
 const loadFailed = ref(false)
 const error = ref('')
 const configured = calc.additionalPenSidesConfigured.value === 1
 const legacyPending = !configured && (calc.additionalPenId.value != null || calc.additionalPenMaterialItemId.value != null || calc.isTherePen.value === 1 || calc.isTherePen.value === null)
 const sides = reactive([
-  { code: 'street', label: 'Ручка с улицы', id: configured ? calc.additionalPenStreetMaterialItemId.value : null, touched: false, needsMapping: configured && calc.additionalPenStreetId.value != null && calc.additionalPenStreetMaterialItemId.value == null },
-  { code: 'yard', label: 'Ручка со двора', id: configured ? calc.additionalPenYardMaterialItemId.value : null, touched: false, needsMapping: configured && calc.additionalPenYardId.value != null && calc.additionalPenYardMaterialItemId.value == null },
+  { code: 'street', label: 'Ручка с улицы', id: configured ? calc.additionalPenStreetMaterialItemId.value : null, colorId: configured ? calc.additionalPenStreetColorId.value : null, touched: false, needsMapping: configured && calc.additionalPenStreetId.value != null && calc.additionalPenStreetMaterialItemId.value == null },
+  { code: 'yard', label: 'Ручка со двора', id: configured ? calc.additionalPenYardMaterialItemId.value : null, colorId: configured ? calc.additionalPenYardColorId.value : null, touched: false, needsMapping: configured && calc.additionalPenYardId.value != null && calc.additionalPenYardMaterialItemId.value == null },
 ])
+const sidePens = computed(() => sides.map(side => penItems.value.find(pen => pen.materialItemId === side.id)))
+const fixedColors = computed(() => sidePens.value.map(soleCatalogColor))
 const hasPens = computed(() => sides.some(side => side.id != null))
 const legacyDescription = computed(() => {
   const pen = penItems.value.find(item => item.materialItemId === calc.additionalPenMaterialItemId.value)
@@ -44,6 +49,9 @@ function validationError(): string {
     if (side.id == null) continue
     const pen = penItems.value.find(item => item.materialItemId === side.id)
     if (!pen) return 'Выберите доступную модель ручки'
+    if (pen.mountingType !== 'threaded') continue
+    if (side.colorId == null && !pen.canUseFrameColor) return `Выберите цвет: ${side.label.toLowerCase()}`
+    if (side.colorId != null && !pen.colors.some(color => color.id === side.colorId)) return 'Цвет недоступен для выбранной ручки'
   }
   return ''
 }
@@ -64,8 +72,9 @@ function syncFields() {
   const params = []
   for (const side of sides) {
     const pen = penItems.value.find(item => item.materialItemId === side.id)
-    const colorId = null
-    const colorName = side.id == null ? '' : 'Цвет каркаса'
+    const colorId = pen?.mountingType === 'threaded' ? side.colorId : null
+    const color = pen?.colors.find(item => item.id === colorId)
+    const colorName = !pen ? '' : (color?.name ?? 'Цвет каркаса')
     if (side.code === 'street') {
       calc.additionalPenStreetMaterialItemId.value = side.id
       calc.additionalPenStreetColorId.value = colorId
@@ -155,7 +164,7 @@ function save(): Promise<boolean> {
     } catch {
       if (!persisted) restorePersistedSelection()
       error.value = persisted
-        ? 'Ручки сохранены, но не удалось обновить стоимость. Повторите попытку.'
+        ? 'Ручки сохранены, но не удалось обновить цену. Повторите попытку.'
         : 'Не удалось сохранить ручки. Повторите попытку.'
       return false
     }
@@ -168,12 +177,32 @@ function changed() {
   error.value = ''
   if (!validationError()) void save()
 }
+function soleCatalogColor(pen?: PenItem) {
+  return pen?.mountingType === 'threaded' && !pen.canUseFrameColor && pen.colors.length === 1
+    ? pen.colors[0]
+    : undefined
+}
+
 function selectPen(index: number, id: number | null) {
   const side = sides[index]!
   side.touched = true
   if (side.id !== id) {
     side.id = id
+    side.colorId = soleCatalogColor(sidePens.value[index])?.id ?? null
   }
+  changed()
+}
+function selectPenFromCheckbox(index: number, id: number | null, event: Event): void {
+  const checkbox = event.currentTarget as HTMLInputElement
+  if (checkbox.checked) {
+    selectPen(index, id)
+  } else {
+    checkbox.checked = true
+  }
+}
+function selectColor(index: number, event: Event) {
+  const value = (event.target as HTMLSelectElement).value
+  sides[index]!.colorId = value === '' ? null : Number(value)
   changed()
 }
 async function validateAndSave(): Promise<boolean> {
@@ -192,8 +221,13 @@ defineExpose({ validateBeforeLeave })
 onMounted(async () => {
   calc.setActivePage('page10')
   try {
-    penItems.value = (await getAdditionalPens(calc.modelId.value, 'welding')).items
-
+    penItems.value = (await getAdditionalPens(calc.modelId.value)).items
+    sides.forEach((side, index) => {
+      const pen = sidePens.value[index]
+      const color = fixedColors.value[index]
+      if (color) side.colorId = color.id
+      else if (pen?.mountingType === 'threaded' && pen.canUseFrameColor && !pen.colors.length) side.colorId = null
+    })
   } catch { loadFailed.value = true } finally { loading.value = false }
 })
 </script>
@@ -212,24 +246,81 @@ onMounted(async () => {
     <template v-else>
       <section v-for="(side, index) in sides" :key="side.code" class="flex flex-col gap-3">
         <h2 class="text-lg font-semibold">{{ side.label }}</h2>
-        <div class="pen-cards-row">
-          <label class="pen-card"><input :name="`${side.code}-pen`" type="radio" class="sr-only" value="none" :checked="side.id == null && (!legacyPending || side.touched) && (!side.needsMapping || side.touched)" @change="selectPen(index, null)" /><span>Не требуется</span></label>
-          <label v-for="pen in penItems" :key="pen.materialItemId" class="pen-card">
-            <input :name="`${side.code}-pen`" type="radio" class="sr-only" :value="pen.materialItemId" :checked="side.id === pen.materialItemId" @change="selectPen(index, pen.materialItemId)" />
-            <ImageViewer v-if="pen.imageUrls?.length" :title="pen.marking" :images="pen.imageUrls" enlarge image-height="100px" />
-            <span>{{ pen.marking }}</span>
-            <span v-if="pen.price !== undefined" class="text-sm font-semibold" :data-pen-price="`${side.code}-${pen.materialItemId}`">Цена: {{ formatMaterialPrice(pen.price) }}</span>
-          </label>
+        <p v-if="fixedColors[index]" class="text-sm text-gray-600">
+          Цвет ручки: {{ fixedColors[index]?.label ?? fixedColors[index]?.name }}
+        </p>
+        <label v-else-if="sidePens[index]?.mountingType === 'threaded'
+          && (sidePens[index]?.colors.length ?? 0) > (sidePens[index]?.canUseFrameColor ? 0 : 1)" class="flex flex-col gap-2">
+          <span class="font-semibold">Цвет ручки</span>
+          <select :name="`${side.code}-pen-color`" :value="side.colorId ?? ''"
+            :required="!sidePens[index]?.canUseFrameColor" class="rounded border border-gray-300 bg-white p-2"
+            @change="selectColor(index, $event)">
+            <option value="" :disabled="!sidePens[index]?.canUseFrameColor">
+              {{ sidePens[index]?.canUseFrameColor ? 'Цвет каркаса' : 'Выберите цвет' }}
+            </option>
+            <option v-for="color in sidePens[index]?.colors" :key="color.id" :value="color.id">
+              {{ color.label ?? color.name }}
+            </option>
+          </select>
+        </label>
+        <p v-else-if="sidePens[index]?.mountingType === 'threaded' && !sidePens[index]?.canUseFrameColor"
+          class="text-sm text-gray-600">Для ручки нет доступных цветов</p>
+        <p v-else-if="side.id != null" class="text-sm text-gray-600">Окрашивается в цвет каркаса</p>
+        <div class="catalog-table-container pen-table-scroll" tabindex="0" role="region" :aria-label="side.label">
+          <table class="catalog-table pen-table">
+            <thead>
+              <tr>
+                <th scope="col" class="catalog-table-choice">Выбрать</th>
+                <th scope="col" class="pen-photo">Фото</th>
+                <th scope="col">Ручка</th>
+                <th v-if="showPrices" scope="col" class="pen-price text-right">Цена</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr :class="{ selected: side.id == null && (!legacyPending || side.touched) && (!side.needsMapping || side.touched) }">
+                <td class="catalog-table-choice">
+                  <input :name="`${side.code}-pen`" type="checkbox" value="none" aria-label="Не требуется"
+                    :checked="side.id == null && (!legacyPending || side.touched) && (!side.needsMapping || side.touched)"
+                    @change="selectPenFromCheckbox(index, null, $event)" />
+                </td>
+                <td>—</td>
+                <td>Не требуется</td>
+                <td v-if="showPrices" class="text-right">—</td>
+              </tr>
+              <tr v-for="pen in penItems" :key="pen.materialItemId" class="catalog-table-hoverable"
+                :class="{ selected: side.id === pen.materialItemId }">
+                <td class="catalog-table-choice">
+                  <input :name="`${side.code}-pen`" type="checkbox" :value="pen.materialItemId" :aria-label="pen.marking"
+                    :checked="side.id === pen.materialItemId" @change="selectPenFromCheckbox(index, pen.materialItemId, $event)" />
+                </td>
+                <td>
+                  <ImageViewer v-if="pen.imageUrls?.length" :title="pen.marking" :images="pen.imageUrls" enlarge compact />
+                  <span v-else aria-label="Фото нет">—</span>
+                </td>
+                <td><span class="line-clamp-2 font-semibold" :title="pen.marking">{{ pen.marking }}</span></td>
+                <td v-if="showPrices" class="text-right whitespace-nowrap" :data-pen-price="`${side.code}-${pen.materialItemId}`">
+                  {{ formatMaterialPrice(pen.price) }}
+                </td>
+              </tr>
+            </tbody>
+          </table>
         </div>
-        <p v-if="side.id != null" class="text-sm text-gray-600">Окрашивается в цвет каркаса</p>
       </section>
     </template>
   </div>
 </template>
 
 <style scoped>
-.pen-cards-row,.option-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:12px; }
-.pen-card { display:flex; flex-direction:column; align-items:center; gap:12px; padding:16px; cursor:pointer; border:2px solid #e5e7eb; border-radius:12px; background:white; }
-.pen-card:has(input:focus-visible) { outline:2px solid #3b82f6; outline-offset:2px; }
-.pen-card:has(input:checked) { border-color:#3b82f6; background:#eff6ff; }
+.pen-table-scroll {
+  --pen-row-height: 88px;
+  --pen-header-height: 44px;
+  max-height: calc(var(--pen-header-height) + 5 * var(--pen-row-height) + 2px);
+  overflow: auto;
+}
+.pen-table { min-width: 360px; table-layout: fixed; }
+.pen-table thead { position: sticky; top: 0; z-index: 1; }
+.pen-table th { height: var(--pen-header-height); padding: 6px 12px; }
+.pen-table td { height: var(--pen-row-height); padding: 6px 12px; }
+.pen-photo { width: 100px; }
+.pen-price { width: 120px; }
 </style>

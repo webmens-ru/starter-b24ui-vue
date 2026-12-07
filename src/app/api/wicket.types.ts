@@ -53,6 +53,12 @@ export interface OpeningOptionsResponse {
 }
 
 export interface WicketSavePayload extends ProductRowContext, ParticipantRoleProperties, FillingGroupProperties, FillingSideCountProperties, Omit<FillingOrientationProperties, 'fillingOrientationCode'>, FrameSubtypeProperties, GrilleSideProperties {
+  customerNetNote?: string | null
+  lamelConcaveSide?: 'street' | 'yard'
+  louverBottomGap?: number | null
+  louverTopGap?: number | null
+  louverHouseOptionCode?: string | null
+  louverLamellaCount?: number | null
   confirmFillingRecalculation?: boolean
   applySharedFenceLaying?: boolean
   /** The form's invalid-selection sentinel is rejected by canonicalizeWicketRootSavePayload before sending. */
@@ -78,6 +84,7 @@ export interface WicketSavePayload extends ProductRowContext, ParticipantRolePro
   colorShieldId?: number | null
   providesPrimer?: string | null
   /** Null for a customer-provided set; providesLockCode preserves its presence. */
+  lockPenMaterialItemId?: number | null
   additionalPenMaterialItemId?: number | null
   additionalPenStreetMaterialItemId?: number | null
   additionalPenYardMaterialItemId?: number | null
@@ -106,6 +113,9 @@ export interface WicketSavePayload extends ProductRowContext, ParticipantRolePro
 }
 
 export interface WicketRootMutationResponse {
+  fenceEdgeFacadeId?: number | null
+  fenceEdgeYardId?: number | null
+  /** Models 3 and 6: the saved filling requires review for the current geometry. */
   fillingNeedsRecalculation?: boolean
   fillingFacadeReady?: boolean
   fillingYardReady?: boolean
@@ -258,10 +268,11 @@ export interface FilterOptions {
 
 export interface FillingAppearanceOptions {
   manufacturers: Array<{ id: number; name: string }>
-  colors: Array<{ id: number; name: string; hex: string | null; image: string | null }>
+  colors: Array<{ id: number; name: string; label?: string; hex: string | null; image: string | null }>
 }
 
 export interface SidingFilters {
+  sidingForm?: string[]
   materials: string[]
   form: string[]
   typeOfCoating: string[]
@@ -271,8 +282,13 @@ export interface SidingRow extends FillingDrawingMetadata {
   /** Read-only manufacturer inherited from the selected siding type. */
   manufacturerId?: string | number | null
   manufacturerName?: string | null
+  /** Физические параметры выбранного типа; масса в кг/пог. м. */
+  thickness?: string | number
+  weightMp?: string | number
   id: string | number
-  sidingFormId?: number
+  sidingTypeId?: number
+  sidingFormCode?: string | null
+  sidingFormTitle?: string | null
   typeOfCoatingId?: number
   material: string
   form: string
@@ -280,8 +296,7 @@ export interface SidingRow extends FillingDrawingMetadata {
   coatingHex?: string | null
   coatingImage?: string | null
   reliefImage?: string | null
-  /** Цена сайдинга за погонный метр из справочника. */
-  priceMp?: string | number
+  /** Цена сайдинга за квадратный метр из справочника. */
   priceM2?: string | number
   deliveryTime?: string
   inStock?: string
@@ -300,11 +315,19 @@ export interface SidingTableResponse {
 }
 
 export interface ProfnastilFilters {
+  profnastilForm?: string[]
   materials:  string[]
   typeOfCoating: string[]
 }
 
 export interface ProfnastilRow extends FillingDrawingMetadata {
+  profileTypeName?: string | null
+  /** Read-only producer inherited through profileTypeId. */
+  manufacturerName?: string | null
+  profnastilFormCode?: string | null
+  profnastilFormTitle?: string | null
+  manufacturerId?: number | null
+  manufacturer?: string | null
   id: string | number
   profileTypeId?: number
   typeOfCoatingId?: number
@@ -331,6 +354,9 @@ export interface ProfnastilFormOption {
 }
 
 export interface ProfnastilCoatingOption extends ProfnastilFormOption, FillingDrawingMetadata {
+  /** Read-only producer inherited from the profile type. */
+  manufacturerId?: number | null
+  manufacturerName?: string | null
   id: number
   colorInputMode: 'list' | 'combobox' | 'none'
   isDoubleSided: boolean
@@ -342,6 +368,7 @@ export interface ProfnastilCoatingOption extends ProfnastilFormOption, FillingDr
 }
 
 export interface ProfnastilColorOption extends ProfnastilFormOption {
+  label?: string
   id: number
   hex: string | null
   image: string | null
@@ -441,6 +468,9 @@ export interface SheetTableResponse {
 }
 
 export interface FenceFilters {
+  profileIds?: string[]
+  fenceForm?: string[]
+  manufacturers?: string[]
   companies:     string[]
   materials:     string[]
   widthFence:    string[]
@@ -448,6 +478,11 @@ export interface FenceFilters {
 }
 
 export interface FenceRow {
+  fenceFormCode?: string | null
+  fenceFormName?: string | null
+  thickness?: string | number | null
+  manufacturerId?: number | null
+  manufacturerName?: string | null
   id: string | number
   typeOfCoatingId?: number | null
   company: string
@@ -455,6 +490,7 @@ export interface FenceRow {
   /** Effective width, resolved by the API from the linked profile when present. */
   widthFence: string | number
   profileId?: number | null
+  profileMarking?: string | null
   profileWidth?: number | null
   profileImage?: string | null
   minTrimWidth?: number | null
@@ -489,6 +525,8 @@ export interface FenceGapOption {
 }
 
 export interface LamelFilters {
+  materialIds?: (string | number)[]
+  lamelTypeIds?: (string | number)[]
   companies:     string[]
   materials:     string[]
   width:         string[]
@@ -497,6 +535,17 @@ export interface LamelFilters {
 }
 
 export interface LamelRow {
+  concaveSideSelectable?: boolean
+  colors?: Array<{ id: string | number; name: string; label: string; notes?: string | null; hex?: string | null; image?: string | null }>
+  colorTitles?: string[]
+  lamelTypeId?: string | number | null
+  lamelTypeName?: string | null
+  lamelTypeMarking?: string | null
+  manufacturerId?: string | number | null
+  reliefImage?: string | null
+  reliefAlongMode?: 'stretch' | 'repeat'
+  reliefAcrossMode?: 'stretch' | 'repeat'
+  workingWidth?: string | number | null
   id: string | number
   company: string
   material: string
@@ -540,6 +589,10 @@ export interface WicketStructureProperties {
 
 /** Ответ get-data: данные расчёта + этапы навигации (для режима редактирования). */
 export interface WicketGetDataResponse extends WicketStructureProperties, ParticipantRoleProperties, FillingGroupProperties, FillingSideCountProperties, FillingOrientationProperties, FrameSubtypeProperties, GrilleSideProperties {
+  customerNetNote?: string | null
+  readonly lamelConcaveSideSelectable?: boolean
+  readonly lamelWorkingWidthFacade?: number | null
+  readonly lamelWorkingWidthYard?: number | null
   grilleSideProblem?: GrilleSideProblem | null
   frameSubtypeProblem?: FrameSubtypeProblem | null
   fillingOrientationProblem?: FillingOrientationProblem | null
@@ -551,6 +604,7 @@ export interface WicketGetDataResponse extends WicketStructureProperties, Partic
   visitedPages: string[]
   activePage: string
   /** Null for a customer-provided set; providesLockCode preserves its presence. */
+  lockPenMaterialItemId?: number | null
   additionalPenMaterialItemId?: number | null
   additionalPenStreetMaterialItemId?: number | null
   additionalPenYardMaterialItemId?: number | null
@@ -605,7 +659,7 @@ export interface CoverStripCatalogItem {
   article: string
   price: number
   attributes: Record<string, string | number | boolean | null>
-  orderParameters: { attributeId: number; code: string; name: string; dataType: string; required: boolean; values: { id: number; label: string }[] }[]
+  orderParameters: { attributeId: number; code: string; name: string; dataType: string; required: boolean; values: { id: number; label: string; hex?: string | null }[] }[]
 }
 
 export interface CoverStripSummary {
