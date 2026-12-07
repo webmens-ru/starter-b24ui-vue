@@ -6,7 +6,7 @@ import { isPaintingComplete } from './wicketStepProgress'
 import { defineStore, storeToRefs } from 'pinia'
 import { ref, computed, onScopeDispose, watch } from 'vue'
 import { isParticipantRole, participantRoleLabel } from '../../app/participantRoles'
-import { fillingMaterialGroupLabel, isSidingFillingGroup } from '../../app/fillingMaterialGroups'
+import { fillingMaterialGroupLabel } from '../../app/fillingMaterialGroups'
 import { fillingSideCountLabel, isFillingSideCount, type FillingSideCountSelection } from '../../app/fillingSideCounts'
 import { fillingOrientationLabel, isFillingOrientation, type FillingOrientationSelection } from '../../app/fillingOrientations'
 import type { CalcBlock } from './types'
@@ -274,13 +274,11 @@ const grilleLocation         = ref<GrilleSideSelection>('hinge')
 const netWidthProviderTop  = ref<string>('executor')
 const customerNetNote = ref('')
   const customerLockNote = ref('')
-  const customerSidingNote = ref('')
-  const showCustomerSidingNote = computed(() => providesMaterial.value === 'customer'
-    && isFillingSideCount(fillSide.value) && fillSide.value !== 0
-    && (isSidingFillingGroup(materialFacadeGlob.value)
-      || (fillSide.value === 2 && isSidingFillingGroup(materialYardGlob.value))))
-  watch(showCustomerSidingNote, visible => {
-    if (!visible) customerSidingNote.value = ''
+  const customerFillingNote = ref('')
+  const showCustomerFillingNote = computed(() => providesMaterial.value === 'customer'
+    && isFillingSideCount(fillSide.value) && fillSide.value !== 0)
+  watch(showCustomerFillingNote, visible => {
+    if (!visible) customerFillingNote.value = ''
   })
 const netWidthProviderLower = ref<string>('executor')
 const netWidthProviderSide  = ref<string>('executor')
@@ -637,7 +635,7 @@ const fieldsFilled = ref<number>(0)
     netWidthProviderTop.value = 'executor'
     customerNetNote.value = ''
     customerLockNote.value = ''
-    customerSidingNote.value = ''
+    customerFillingNote.value = ''
     netWidthProviderLower.value = 'executor'
     netWidthProviderSide.value = 'executor'
     resetFacadeFilling()
@@ -1092,7 +1090,8 @@ const fieldsFilled = ref<number>(0)
     }
     fillingSaveBlocked.value = false
     customerLockNote.value = typeof apiData.customerLockNote === 'string' ? apiData.customerLockNote : ''
-    customerSidingNote.value = typeof apiData.customerSidingNote === 'string' ? apiData.customerSidingNote : ''
+    // The existing API field also stores notes for other customer filling materials.
+    customerFillingNote.value = typeof apiData.customerSidingNote === 'string' ? apiData.customerSidingNote : ''
     applyWicketApiPayloadForModel(modelIdForLoad, apiData, refMap)
     normalizeFillingPaintingPerformer()
     if (fillSide.value === 0) clearFilling()
@@ -1446,8 +1445,8 @@ const fieldsFilled = ref<number>(0)
     netWidthProviderTop,
     customerNetNote,
     customerLockNote,
-    customerSidingNote,
-    showCustomerSidingNote,
+    customerFillingNote,
+    showCustomerFillingNote,
     netWidthProviderLower,
     netWidthProviderSide,
     louverMainStripWidth, louverAdditionalStripWidth, louverInstallationStep, louverTopProfileHeight, louverDrawingPreview, louverLayoutCode, louverLamellaWidth, louverMaterialIsLegacy, louverBottomGap, louverTopGap, louverLamellaCount, louverHouseOptionCode,

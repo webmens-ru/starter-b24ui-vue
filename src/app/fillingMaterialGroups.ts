@@ -23,7 +23,3 @@ export function fillingMaterialGroupOptions(codes: readonly FillingMaterialGroup
 export function hasInvalidFillingGroupSelection(facade: unknown, yard: unknown): boolean {
   return [facade, yard].some(value => value !== null && value !== undefined && !isFillingMaterialGroup(value))
 }
-
-export function isSidingFillingGroup(value: unknown): boolean {
-  return value === 'siding' || value === 'spSiding'
-}

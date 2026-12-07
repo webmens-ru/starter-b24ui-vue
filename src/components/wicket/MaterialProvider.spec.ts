@@ -21,7 +21,7 @@ describe('re-enabling filling', () => {
     vi.clearAllMocks()
   })
 
-  it.each(components)('%s shows a note only for customer siding', async (path, module) => {
+  it.each(components)('%s shows a note only for customer filling', async (path, module) => {
     const calc = useCalculation()
     const modelId = path.match(/type(\d+)/)![1]!
     calc.modelId.value = modelId
@@ -29,41 +29,38 @@ describe('re-enabling filling', () => {
     const wrapper = mount(module.default, { global: { stubs: ['B24Button'] } })
     try {
       await flushPromises()
-      expect(wrapper.find('textarea#customerSidingNote').exists()).toBe(false)
+      expect(wrapper.find('textarea#customerFillingNote').exists()).toBe(false)
       await wrapper.get('input[name="providesMaterial"][value="customer"]').setValue()
       await flushPromises()
 
-      const note = wrapper.find('textarea#customerSidingNote')
-      expect(note.exists()).toBe(['1', '5', '7'].includes(modelId))
-      if (note.exists()) {
-        await note.setValue('Сайдинг заказчика\nПередать в цех')
-        await flushPromises()
-        expect(saveWicketData).toHaveBeenLastCalledWith(expect.objectContaining({
-          customerSidingNote: 'Сайдинг заказчика\nПередать в цех',
-        }))
-        await wrapper.get('input[name="providesMaterial"][value="manufacturer"]').setValue()
-        await flushPromises()
-        expect(wrapper.find('textarea#customerSidingNote').exists()).toBe(false)
-      }
+      const note = wrapper.get('textarea#customerFillingNote')
+      await note.setValue('Материал заказчика\nПередать в цех')
+      await flushPromises()
+      expect(saveWicketData).toHaveBeenLastCalledWith(expect.objectContaining({
+        customerSidingNote: 'Материал заказчика\nПередать в цех',
+      }))
+      await wrapper.get('input[name="providesMaterial"][value="manufacturer"]').setValue()
+      await flushPromises()
+      expect(wrapper.find('textarea#customerFillingNote').exists()).toBe(false)
     } finally { wrapper.unmount() }
   })
 
-  it('restores a customer note for siding on the yard side when opening an order', () => {
+  it('restores a customer note for profnastil on both sides when opening an order', () => {
     const calc = useCalculation()
-    const note = 'Сайдинг заказчика\nПередать в цех'
+    const note = 'Материал заказчика\nПередать в цех'
     calc.loadFromApi({
-      modelId: '1',
+      modelId: '2',
       providesMaterialCode: 'customer',
       fillingSideCount: 2,
       materialFacadeGroupCode: 'profnastil',
-      materialYardGroupCode: 'siding',
+      materialYardGroupCode: 'profnastil',
       customerSidingNote: note,
     })
     const wrapper = mount(MaterialProvider, {
-      props: { defaultFacadeGroup: 'siding', persist: async () => {} },
+      props: { defaultFacadeGroup: 'profnastil', persist: async () => {} },
     })
     try {
-      expect(wrapper.get<HTMLTextAreaElement>('textarea#customerSidingNote').element.value).toBe(note)
+      expect(wrapper.get<HTMLTextAreaElement>('textarea#customerFillingNote').element.value).toBe(note)
     } finally { wrapper.unmount() }
   })
 

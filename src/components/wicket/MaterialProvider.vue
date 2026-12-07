@@ -20,7 +20,7 @@ async function persistNote(): Promise<void> {
   await save(async () => {
     await saveWicketData({
       ...calc.getCurrentProductRowContext(),
-      customerSidingNote: calc.customerSidingNote.value.trim() || null,
+      customerSidingNote: calc.customerFillingNote.value.trim() || null,
     })
   })
 }
@@ -66,11 +66,11 @@ const choice = computed({
         <span class="block p-3 text-sm font-semibold text-center">{{ option.label }}</span>
       </label>
     </div>
-    <div v-if="calc.showCustomerSidingNote.value" class="mt-4 space-y-2">
-      <label for="customerSidingNote" class="block text-sm font-semibold">Примечание</label>
+    <div v-if="calc.showCustomerFillingNote.value" class="mt-4 space-y-2">
+      <label for="customerFillingNote" class="block text-sm font-semibold">Примечание</label>
       <textarea
-        id="customerSidingNote"
-        v-model="calc.customerSidingNote.value"
+        id="customerFillingNote"
+        v-model="calc.customerFillingNote.value"
         rows="5"
         maxlength="1000"
         class="block w-full rounded border border-gray-300 bg-white px-3 py-2"
