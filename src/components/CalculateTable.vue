@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
+import type { CalcBlock } from '../composables/useCalculation'
 import { OPENING_LABELS } from '../app/openingLabels'
 import { useCalculation } from '../composables/useCalculation'
 
@@ -9,7 +10,9 @@ const props = withDefaults(defineProps<{ closable?: boolean; blockOrder?: readon
 })
 const emit = defineEmits<{ close: [] }>()
 
-const { data, number, model, priceDealer, priceRetail } = useCalculation()
+const {
+  data, number, model, priceDealer, priceRetail, customerLockNote, customerSidingNote, customerNetNote,
+} = useCalculation()
 const isSummaryOpen = ref(false)
 const showFallbackPrices = computed(() =>
   Boolean(priceDealer.value || priceRetail.value) && !data.value.some(block => block.blockCode === 'price'),
@@ -19,11 +22,29 @@ const embeddedSchema = document.getElementById('wicket-summary-presentation')?.t
 const presentation: Record<string, BlockPresentation> = embeddedSchema
   ? JSON.parse(embeddedSchema)
   : { opening: { label: 'Проём', fields: OPENING_LABELS } }
+const blocksWithNotes = computed(() => {
+  const blocks = [...data.value]
+  const notes: Array<{ blockCode: string; blockName: string; param: CalcBlock['params'][number] }> = [
+    { blockCode: 'lock', blockName: 'Замок', param: { paramCode: 'customerLockNote', name: 'Примечание к замку заказчика', value: customerLockNote.value.trim() } },
+    { blockCode: 'filling', blockName: 'Заполнение', param: { paramCode: 'customerSidingNote', name: 'Примечание к сайдингу заказчика', value: customerSidingNote.value.trim() } },
+    { blockCode: 'frameSubtype', blockName: 'Тип щита', param: { paramCode: 'customerNetNote', name: 'Примечание к сетке заказчика', value: (customerNetNote.value ?? '').trim() } },
+  ]
+  for (const { blockCode, blockName, param } of notes) {
+    if (!param.value) continue
+    const index = blocks.findIndex(block => block.blockCode === blockCode)
+    if (index === -1) blocks.push({ blockCode, blockName, params: [param] })
+    else {
+      const block = blocks[index]!
+      blocks[index] = { ...block, params: [...block.params, param] }
+    }
+  }
+  return blocks
+})
 const orderedBlocks = computed(() => {
   const blockOrder = embeddedSchema ? Object.keys(presentation) : props.blockOrder
   const ranks = new Map(blockOrder.map((code, index) => [code, index]))
   const rank = (code?: string) => ranks.get(code ?? '') ?? ranks.size
-  return [...data.value]
+  return [...blocksWithNotes.value]
     .sort((a, b) => rank(a.blockCode) - rank(b.blockCode))
     .map(block => {
       const definition = presentation[block.blockCode ?? '']
@@ -92,7 +113,7 @@ const orderedBlocks = computed(() => {
 
     <!-- Блоки данных + цены в одной таблице -->
     <B24TableWrapper
-      v-if="data.length > 0 || priceDealer || priceRetail"
+      v-if="orderedBlocks.length > 0 || priceDealer || priceRetail"
       bordered
       rounded
       zebra
@@ -113,7 +134,7 @@ const orderedBlocks = computed(() => {
             </tr>
             <tr v-for="(param, paramIndex) in block.params" :key="param.paramCode ?? paramIndex">
               <td class="text-(--ui-color-text-secondary) px-3 py-1.5">{{ param.name }}</td>
-              <td class="px-3 py-1.5">{{ param.value }}</td>
+              <td class="px-3 py-1.5 whitespace-pre-line [overflow-wrap:anywhere]">{{ param.value }}</td>
             </tr>
           </template>
 

@@ -12,9 +12,12 @@ const number = ref<number | null>(2577)
 const model = ref('"Стандарт" 50/50/МП8')
 const priceDealer = ref<string | null>(null)
 const priceRetail = ref<string | null>(null)
+const customerLockNote = ref('')
+const customerSidingNote = ref('')
+const customerNetNote = ref('')
 
 vi.mock('../composables/useCalculation', () => ({
-  useCalculation: () => ({ data, number, model, priceDealer, priceRetail }),
+  useCalculation: () => ({ data, number, model, priceDealer, priceRetail, customerLockNote, customerSidingNote, customerNetNote }),
 }))
 
 import CalculateTable from './CalculateTable.vue'
@@ -43,6 +46,9 @@ describe('CalculateTable summary accordion', () => {
     ]
     priceDealer.value = null
     priceRetail.value = null
+    customerLockNote.value = ''
+    customerSidingNote.value = ''
+    customerNetNote.value = ''
   })
 
   it('по умолчанию показывает свёрнутую сводку', () => {
@@ -73,6 +79,25 @@ describe('CalculateTable summary accordion', () => {
       'Проём', 'Переименованные столбы', 'Заполнение', 'Фасад', 'Двор', 'Дополнительные сведения',
     ])
     expect(data.value.map(block => block.blockCode)).toEqual(originalCodes)
+  })
+
+  it('shows multiline customer notes under their coded sections', async () => {
+    data.value = [{ blockCode: 'lock', blockName: 'Другой заголовок', params: [] }]
+    customerLockNote.value = 'Замок заказчика\nПередать комплект'
+    customerSidingNote.value = 'Сайдинг заказчика'
+    customerNetNote.value = 'Сетка заказчика'
+    const wrapper = mountTable()
+    await wrapper.get('[data-testid="calculation-summary-toggle"]').trigger('click')
+    const rows = wrapper.findAll('tbody tr').map(row => row.findAll('td').map(cell => cell.element.textContent?.trim()))
+    expect(rows).toEqual([
+      ['Другой заголовок'],
+      ['Примечание к замку заказчика', 'Замок заказчика\nПередать комплект'],
+      ['Заполнение'],
+      ['Примечание к сайдингу заказчика', 'Сайдинг заказчика'],
+      ['Тип щита'],
+      ['Примечание к сетке заказчика', 'Сетка заказчика'],
+    ])
+    expect(data.value[0]?.params).toEqual([])
   })
 
   it('повторяет подписи и порядок полей формы проёма', async () => {
