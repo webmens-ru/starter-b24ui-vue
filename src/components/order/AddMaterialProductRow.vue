@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
 
-import { getMaterialTypes, getStandaloneMaterialItems, type MaterialItemDto, type MaterialTypeDto } from '../../app/api/wicket'
+import { getMaterialTypes, getMaterialItems, getStandaloneMaterialItems, type MaterialItemDto, type MaterialTypeDto } from '../../app/api/wicket'
 import type { MaterialParameterSelection, ProductRowInstallationRole } from '../../app/api/productRows'
 
 export interface StandaloneMaterialSubmission {
@@ -12,7 +12,7 @@ export interface StandaloneMaterialSubmission {
   parameters: MaterialParameterSelection[]
 }
 
-defineProps<{ orderId: number, disabled?: boolean }>()
+const props = defineProps<{ orderId: number, disabled?: boolean, wicketModelId?: number, wicketName?: string }>()
 
 const emit = defineEmits<{
   submit: [submission: StandaloneMaterialSubmission]
@@ -88,7 +88,9 @@ async function loadItems(typeCode: string): Promise<void> {
   loadingItems.value = true
   errorMessage.value = null
   try {
-    const loadedItems = await getStandaloneMaterialItems(typeCode)
+    const loadedItems = props.wicketModelId === undefined
+      ? await getStandaloneMaterialItems(typeCode)
+      : await getMaterialItems({ typeCode, productType: 'wicket', modelId: props.wicketModelId })
     if (loadId !== latestItemsLoad || selectedTypeCode.value !== typeCode) return
     items.value = loadedItems
   } catch {
@@ -134,7 +136,8 @@ onMounted(() => { void loadTypes() })
   <section role="dialog" aria-modal="true" aria-labelledby="add-material-title" class="rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
     <div class="flex items-start justify-between gap-4">
       <div>
-        <h2 id="add-material-title" class="text-lg font-semibold text-gray-800">Добавить материал</h2>
+        <h2 id="add-material-title" tabindex="-1" class="text-lg font-semibold text-gray-800">{{ wicketModelId === undefined ? 'Добавить материал' : 'Добавить материал к калитке' }}</h2>
+        <p v-if="wicketName" class="mt-1 text-sm text-gray-600">{{ wicketName }}</p>
         <p class="mt-1 text-sm text-gray-500">Цены определяются сервером после добавления.</p>
       </div>
       <button type="button" aria-label="Закрыть добавление материала" :disabled="disabled" @click="emit('close')">×</button>
@@ -169,17 +172,17 @@ onMounted(() => { void loadTypes() })
       <label class="text-sm text-gray-700">Количество
         <input v-model.number="quantity" type="number" min="1" step="1" aria-label="Количество материала" :disabled="disabled" class="mt-1 block w-28 rounded border border-gray-300 px-3 py-2">
       </label>
-      <label class="flex items-center gap-2 text-sm text-gray-700">
+      <label v-if="wicketModelId === undefined" class="flex items-center gap-2 text-sm text-gray-700">
         <input v-model="customerOwned" type="checkbox" aria-label="Материал заказчика" :disabled="disabled">
         Материал заказчика
       </label>
-      <label v-if="installationRole" class="flex items-center gap-2 text-sm text-gray-700">
+      <label v-if="wicketModelId === undefined && installationRole" class="flex items-center gap-2 text-sm text-gray-700">
         <input v-model="withInstallation" type="checkbox" aria-label="Добавить установку" :disabled="disabled">
         Добавить установку
       </label>
       <div class="flex justify-end gap-2">
         <button type="button" class="rounded border border-gray-300 px-4 py-2" :disabled="disabled" @click="emit('close')">Отмена</button>
-        <button type="button" class="rounded bg-blue-600 px-4 py-2 font-medium text-white disabled:opacity-40" aria-label="Добавить материал в заказ" :disabled="disabled || !canSubmit" @click="submit">Добавить</button>
+        <button type="button" class="rounded bg-blue-600 px-4 py-2 font-medium text-white disabled:opacity-40" :aria-label="wicketModelId === undefined ? 'Добавить материал в заказ' : 'Добавить материал к калитке'" :disabled="disabled || !canSubmit" @click="submit">Добавить</button>
       </div>
     </div>
   </section>

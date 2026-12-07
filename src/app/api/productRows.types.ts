@@ -127,6 +127,16 @@ export interface CreateStandaloneProductRowsPayload {
   idempotencyKey: string
 }
 
+export interface CreateWicketMaterialPayload {
+  orderId: number
+  productRowId: number
+  lockVersion: number
+  materialItemId: number
+  quantity: number
+  parameters?: MaterialParameterSelection[]
+  idempotencyKey: string
+}
+
 export type ProductRowInstallationRole =
   | 'lock_component_installation'
   | 'skud_installation'

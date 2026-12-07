@@ -7,6 +7,7 @@ const props = withDefaults(defineProps<{
   productRow: ProductRowSummary
   disabled?: boolean
   reorderDisabled?: boolean
+  canAddMaterial?: boolean
   costDetailsUrl?: string
   technicalSpecificationUrl?: string
   pdfUrl?: string
@@ -20,6 +21,7 @@ const props = withDefaults(defineProps<{
 
 const emit = defineEmits<{
   edit: []
+  addMaterial: []
   recalculate: []
   copy: []
   delete: []
@@ -136,12 +138,16 @@ function handleMenuKeydown(event: KeyboardEvent): void {
   focusMenuItem(items[nextIndex])
 }
 
-function select(event: 'edit' | 'recalculate' | 'copy'): void {
+function select(event: 'edit' | 'addMaterial' | 'recalculate' | 'copy'): void {
   if (props.disabled) return
   switch (event) {
     case 'edit':
       emit('edit')
       break
+    case 'addMaterial':
+      closeWithoutRestoringFocus()
+      emit('addMaterial')
+      return
     case 'recalculate':
       emit('recalculate')
       break
@@ -266,6 +272,18 @@ onBeforeUnmount(() => {
           @click="select('edit')"
         >
           Редактировать
+        </button>
+        <button
+          v-if="canAddMaterial"
+          type="button"
+          role="menuitem"
+          tabindex="-1"
+          class="block w-full rounded px-3 py-2 text-left text-sm hover:bg-gray-50 disabled:opacity-40"
+          :aria-label="`Добавить материал к калитке ${productRow.id}`"
+          :disabled="disabled"
+          @click="select('addMaterial')"
+        >
+          Добавить материал
         </button>
         <button
           v-if="isAllowed('product_row.calculate')"

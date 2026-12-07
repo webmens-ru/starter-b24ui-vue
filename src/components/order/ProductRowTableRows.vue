@@ -9,6 +9,8 @@ const props = withDefaults(defineProps<{
   productRow: ProductRowSummary
   disabled?: boolean
   reorderDisabled?: boolean
+  canAddMaterial?: boolean
+  compositionTotals?: { dealer: number | null, retail: number | null }
   costDetailsUrl?: string
   technicalSpecificationUrl?: string
   pdfUrl?: string
@@ -22,6 +24,7 @@ const props = withDefaults(defineProps<{
 
 const emit = defineEmits<{
   (event: 'edit', productRow: ProductRowSummary): void
+  (event: 'addMaterial', productRow: ProductRowSummary): void
   (event: 'copy', productRow: ProductRowSummary): void
   (event: 'openCostDetails', productRow: ProductRowSummary): void
   (event: 'updateQuantity', productRow: ProductRowSummary, quantity: number): void
@@ -197,6 +200,15 @@ function emitDeadline(): void {
               Розница: {{ formatOrderPrice(productRow.retailTotalPrice) }}
             </div>
           </template>
+          <div
+            v-if="compositionTotals && (compositionTotals.dealer !== null || compositionTotals.retail !== null)"
+            data-composition-totals
+            class="mt-2 text-xs text-gray-700"
+          >
+            <div class="font-medium">С комплектующими</div>
+            <div v-if="compositionTotals.dealer !== null">{{ formatOrderPrice(compositionTotals.dealer) }}</div>
+            <div v-if="compositionTotals.retail !== null">Розница: {{ formatOrderPrice(compositionTotals.retail) }}</div>
+          </div>
         </div>
       </div>
       <div role="cell" data-label="Статус" class="min-w-0 text-sm text-gray-700">
@@ -220,6 +232,7 @@ function emitDeadline(): void {
             :product-row="productRow"
             :disabled="disabled"
             :reorder-disabled="reorderDisabled"
+            :can-add-material="canAddMaterial"
             :cost-details-url="costDetailsUrl"
             :pdf-url="pdfUrl"
             :technical-specification-url="technicalSpecificationUrl"
@@ -227,6 +240,7 @@ function emitDeadline(): void {
             :can-move-up="canMoveUp"
             :can-move-down="canMoveDown"
             @edit="emit('edit', productRow)"
+            @add-material="emit('addMaterial', productRow)"
             @recalculate="emit('recalculate', productRow)"
             @copy="emit('copy', productRow)"
             @open-cost-details="emit('openCostDetails', productRow)"

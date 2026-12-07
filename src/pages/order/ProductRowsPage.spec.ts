@@ -23,6 +23,7 @@ const mocks = vi.hoisted(() => ({
   transitionOrder: vi.fn(),
   reorderProductRows: vi.fn(),
   createStandaloneProductRows: vi.fn(),
+  createWicketMaterial: vi.fn(),
   materialSubmission: {
     materialItemId: 101,
     quantity: 2,
@@ -47,12 +48,13 @@ vi.mock('../../app/api/productRows', () => ({
   transitionOrder: mocks.transitionOrder,
   reorderProductRows: mocks.reorderProductRows,
   createStandaloneProductRows: mocks.createStandaloneProductRows,
+  createWicketMaterial: mocks.createWicketMaterial,
 }))
 
 vi.mock('../../components/order/AddMaterialProductRow.vue', () => ({
   default: {
     name: 'AddMaterialProductRow',
-    props: ['orderId', 'disabled'],
+    props: ['orderId', 'disabled', 'wicketModelId', 'wicketName'],
     emits: ['close', 'submit'],
     setup: () => ({ materialSubmission: mocks.materialSubmission }),
     template: '<button type="button" aria-label="Подтвердить добавление материала" @click="$emit(\'submit\', materialSubmission)">Подтвердить</button><button type="button" aria-label="Отменить добавление материала" @click="$emit(\'close\')">Отмена</button>',
@@ -374,6 +376,36 @@ describe('ProductRowsPage', () => {
         { productRowId: 7, lockVersion: 4 },
       ],
     })
+  })
+
+  it('adds selected catalog material under the targeted wicket only', async () => {
+    const first = makeProductRow(7)
+    const second = makeProductRow(8, { isActual: true, dealerTotalPrice: 800, retailTotalPrice: 1000 })
+    const material = makeProductRow(9, {
+      productType: 'material', modelId: null, rowKind: 'material', parentProductRowId: 8,
+      materialItemId: 101, relationRole: 'wicket_material', name: 'Цилиндр',
+      isActual: true, dealerTotalPrice: 200, retailTotalPrice: 250,
+    })
+    mocks.listProductRows.mockResolvedValueOnce(makeOrderResponse([first, second]))
+      .mockResolvedValueOnce(makeOrderResponse([first, second, material]))
+    mocks.createWicketMaterial.mockResolvedValueOnce({})
+    const wrapper = mountPage()
+    await flushPromises()
+    await openProductRowActions(wrapper, 8)
+    await wrapper.get('[aria-label="Добавить материал к калитке 8"]').trigger('click')
+    expect(wrapper.getComponent({ name: 'AddMaterialProductRow' }).props('wicketModelId')).toBe(8)
+    await wrapper.get('[aria-label="Подтвердить добавление материала"]').trigger('click')
+    await flushPromises()
+    expect(mocks.createWicketMaterial).toHaveBeenCalledWith(expect.objectContaining({
+      orderId: 42, productRowId: 8, lockVersion: second.lockVersion,
+      materialItemId: 101, quantity: 2, idempotencyKey: expect.any(String),
+    }))
+    expect(mocks.createStandaloneProductRows).not.toHaveBeenCalled()
+    expect(wrapper.get('[data-product-row="9"]').attributes('data-product-row-depth')).toBe('1')
+    const subtotal = wrapper.get('[data-product-row="8"] [data-composition-totals]').text().replace(/\s/g, ' ')
+    expect(subtotal).toContain('1 250')
+    expect(wrapper.findAll('[data-product-row]').map(row => row.attributes('data-product-row'))).toEqual(['7', '8', '9'])
+    wrapper.unmount()
   })
 
   it('creates standalone material and installation with one atomic request and restores add-button focus', async () => {

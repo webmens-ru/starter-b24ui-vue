@@ -7,6 +7,7 @@ import {
   calculateProductRow,
   copyProductRow,
   createStandaloneProductRows,
+  createWicketMaterial,
   deleteProductRow,
   listProductRows,
   reorderProductRows,
@@ -38,6 +39,7 @@ const addProductButton = ref<HTMLButtonElement | null>(null)
 const addMaterialButton = ref<HTMLButtonElement | null>(null)
 const pageMain = ref<HTMLElement | null>(null)
 const addMaterialOpen = ref(false)
+const materialTarget = ref<ProductRowSummary | null>(null)
 const addMaterialBusy = ref(false)
 let latestLoadId = 0
 let routeGeneration = 0
@@ -58,7 +60,7 @@ const canReorder = computed(() => {
 interface GroupedProductRows {
   roots: ProductRowSummary[]
   groups: Array<{ root: ProductRowSummary, children: ProductRowSummary[] }>
-  rows: Array<{ productRow: ProductRowSummary, depth: 0 | 1 }>
+  rows: Array<{ productRow: ProductRowSummary, depth: 0 | 1, compositionTotals?: { dealer: number | null, retail: number | null } }>
 }
 
 const groupedProductRows = computed<GroupedProductRows>(() => {
@@ -81,13 +83,27 @@ const groupedProductRows = computed<GroupedProductRows>(() => {
       (left, right) => left.sortOrder - right.sortOrder || left.id - right.id,
     )
     groups.push({ root, children })
-    rows.push({ productRow: presentationProductRow(root), depth: 0 })
+    const components = children.filter(child => child.status.code !== 'cancelled')
+    const compositionRows = [root, ...components]
+    const compositionTotals = components.some(child => child.relationRole === 'wicket_material')
+      && root.status.code !== 'cancelled' && compositionRows.every(row => row.isActual)
+      ? {
+          dealer: compositionPrice(compositionRows, 'dealerTotalPrice'),
+          retail: compositionPrice(compositionRows, 'retailTotalPrice'),
+        }
+      : undefined
+    rows.push({ productRow: presentationProductRow(root), depth: 0, compositionTotals })
     for (const child of children) {
       rows.push({ productRow: presentationProductRow(child), depth: 1 })
     }
   }
   return { roots, groups, rows }
 })
+
+function compositionPrice(rows: ProductRowSummary[], field: 'dealerTotalPrice' | 'retailTotalPrice'): number | null {
+  if (rows.some(row => row[field] === null)) return null
+  return rows.reduce((total, row) => total + Math.round((row[field] ?? 0) * 100), 0) / 100
+}
 
 function presentationProductRow(productRow: ProductRowSummary): ProductRowSummary {
   if (productRow.parentProductRowId === null && productRow.rowKind === 'product') return productRow
@@ -521,22 +537,45 @@ function addProduct(): void {
 }
 
 function openAddMaterial(): void {
-  if (validOrderId()) addMaterialOpen.value = true
+  if (!validOrderId() || addMaterialBusy.value) return
+  pendingStandaloneRequest = null
+  materialTarget.value = null
+  addMaterialOpen.value = true
+}
+
+function canAddWicketMaterial(row: ProductRowSummary): boolean {
+  return result.value?.orderWorkflow.canCreateProductRow === true
+    && row.productType === 'wicket' && row.rowKind === 'product' && row.parentProductRowId === null
+    && parsePositiveDecimalId(row.modelId ?? '').kind === 'valid'
+    && row.allowedActions.includes('product_row.edit_configuration')
+}
+
+function openAddWicketMaterial(row: ProductRowSummary): void {
+  if (!validOrderId() || !canAddWicketMaterial(row) || addMaterialBusy.value) return
+  pendingStandaloneRequest = null
+  materialTarget.value = row
+  addMaterialOpen.value = true
+  void nextTick(() => pageMain.value?.querySelector<HTMLElement>('#add-material-title')?.focus())
 }
 
 async function closeAddMaterial(): Promise<void> {
   pendingStandaloneRequest = null
+  const parentId = materialTarget.value?.id
+  materialTarget.value = null
   addMaterialOpen.value = false
   await nextTick()
-  addMaterialButton.value?.focus()
+  if (parentId === undefined) addMaterialButton.value?.focus()
+  else document.getElementById(`product-row-actions-trigger-${parentId}`)?.focus()
 }
 
 function standaloneRequestIdentity(
   submission: StandaloneMaterialSubmission,
   mutationOrderId: number,
+  parentId: number | null,
 ): { fingerprint: string, idempotencyKey: string } {
   const fingerprint = JSON.stringify({
     orderId: mutationOrderId,
+    parentId,
     materialItemId: submission.materialItemId,
     quantity: submission.quantity,
     providedByManufacturer: !submission.customerOwned,
@@ -552,26 +591,33 @@ function standaloneRequestIdentity(
 }
 
 async function addMaterial(submission: StandaloneMaterialSubmission): Promise<void> {
+  if (addMaterialBusy.value) return
+  const target = materialTarget.value
   const generation = routeGeneration
   const mutationOrderId = orderId.value
   addMaterialBusy.value = true
   errorMessage.value = null
   noticeMessage.value = null
   try {
-    if (submission.customerOwned && submission.installationRole === null) {
+    if (!target && submission.customerOwned && submission.installationRole === null) {
       errorMessage.value = 'Для материала заказчика выберите установку'
       return
     }
-    const request = standaloneRequestIdentity(submission, mutationOrderId)
-    await createStandaloneProductRows({
+    const request = standaloneRequestIdentity(submission, mutationOrderId, target?.id ?? null)
+    const payload = {
       orderId: mutationOrderId,
       materialItemId: submission.materialItemId,
       quantity: submission.quantity,
-      providedByManufacturer: !submission.customerOwned,
-      installationRole: submission.installationRole,
       parameters: submission.parameters ?? [],
       idempotencyKey: request.idempotencyKey,
-    })
+    }
+    if (target) {
+      await createWicketMaterial({ ...payload, productRowId: target.id, lockVersion: target.lockVersion })
+    } else {
+      await createStandaloneProductRows({
+        ...payload, providedByManufacturer: !submission.customerOwned, installationRole: submission.installationRole,
+      })
+    }
     if (!isCurrentRoute(generation, mutationOrderId)) return
     if (pendingStandaloneRequest?.idempotencyKey === request.idempotencyKey) {
       pendingStandaloneRequest = null
@@ -654,6 +700,7 @@ watch(orderIdParam, () => {
   reorderBusy.value = false
   orderTransitionBusy.value = false
   addMaterialOpen.value = false
+  materialTarget.value = null
   addMaterialBusy.value = false
   void loadProductRows()
 })
@@ -764,7 +811,10 @@ watch(orderIdParam, () => {
             <template v-else-if="result">
               <AddMaterialProductRow
                 v-if="addMaterialOpen"
+                :key="materialTarget?.id ?? 'standalone'"
                 :order-id="orderId"
+                :wicket-model-id="materialTarget ? Number(materialTarget.modelId) : undefined"
+                :wicket-name="materialTarget?.name"
                 :disabled="addMaterialBusy"
                 @close="closeAddMaterial"
                 @submit="addMaterial"
@@ -790,6 +840,8 @@ watch(orderIdParam, () => {
                   :data-product-row-depth="row.depth"
                   :class="row.depth === 1 ? 'ml-6' : undefined"
                   :product-row="row.productRow"
+                  :can-add-material="canAddWicketMaterial(row.productRow)"
+                  :composition-totals="row.compositionTotals"
                   :disabled="staleView || busyProductRowIds.has(row.productRow.id)"
                   :reorder-disabled="staleView || reorderBusy"
                   :cost-details-url="costDetailsUrl(row.productRow.id)"
@@ -799,6 +851,7 @@ watch(orderIdParam, () => {
                   :can-move-up="row.depth === 0 && canReorder && groupedProductRows.roots.findIndex(root => root.id === row.productRow.id) > 0"
                   :can-move-down="row.depth === 0 && canReorder && groupedProductRows.roots.findIndex(root => root.id === row.productRow.id) < groupedProductRows.roots.length - 1"
                   @edit="editProductRow"
+                  @add-material="openAddWicketMaterial"
                   @copy="copyProductRowAction"
                   @open-cost-details="openCostDetails"
                   @update-quantity="updateQuantity"

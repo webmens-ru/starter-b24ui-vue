@@ -6,6 +6,7 @@ import type {
   CreateMaterialProductRowPayload,
   CreateInstallationProductRowPayload,
   CreateStandaloneProductRowsPayload,
+  CreateWicketMaterialPayload,
   DeleteProductRowPayload,
   ProductRowListResponse,
   ProductRowCalculationResponse,
@@ -27,6 +28,7 @@ export type {
   CreateMaterialProductRowPayload,
   CreateInstallationProductRowPayload,
   CreateStandaloneProductRowsPayload,
+  CreateWicketMaterialPayload,
   DeleteProductRowPayload,
   ProductRowAllowedAction,
   ProductRowContext,
@@ -73,6 +75,11 @@ export async function createStandaloneProductRows(
   payload: CreateStandaloneProductRowsPayload,
 ): Promise<ProductRowCollectionMutationResponse> {
   const { data } = await api.post('/api/product-row/create-standalone', payload)
+  return data.data
+}
+
+export async function createWicketMaterial(payload: CreateWicketMaterialPayload): Promise<ProductRowCollectionMutationResponse> {
+  const { data } = await api.post('/api/product-row/create-wicket-material', payload)
   return data.data
 }
 
