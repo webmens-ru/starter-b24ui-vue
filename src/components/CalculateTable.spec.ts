@@ -13,12 +13,13 @@ const model = ref('"Стандарт" 50/50/МП8')
 const priceDealer = ref<string | null>(null)
 const priceRetail = ref<string | null>(null)
 const customerLockNote = ref('')
+const specialLockConfiguration = ref(false)
 const customerFillingNote = ref('')
 const customerNetNote = ref('')
 const specialPostsNote = ref('')
 
 vi.mock('../composables/useCalculation', () => ({
-  useCalculation: () => ({ data, number, model, priceDealer, priceRetail, customerLockNote, customerFillingNote, customerNetNote, specialPostsNote }),
+  useCalculation: () => ({ data, number, model, priceDealer, priceRetail, customerLockNote, specialLockConfiguration, customerFillingNote, customerNetNote, specialPostsNote }),
 }))
 
 import CalculateTable from './CalculateTable.vue'

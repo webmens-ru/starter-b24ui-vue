@@ -21,14 +21,17 @@ const lockInstaller = ref<string>('manufacturer')
 const customerLockNote = ref('')
 const noteError = ref('')
 const saving = ref(false)
+const pendingSelectionSaves = ref(0)
 
 const showLockDetails = computed(() => presence.value === 1)
-const showCustomerLockNote = computed(() => showLockDetails.value && providesLock.value === 'customer')
+const showCustomerLockNote = computed(() => showLockDetails.value
+  && (providesLock.value === 'customer' || providesLock.value === 'special'))
 
 // ─── Группы радио ────────────────────────────────────────────────────────────
 const providesOptions = [
   { value: 'manufacturer', label: 'Замок предоставляет изготовитель' },
   { value: 'customer',     label: 'Замок предоставляет заказчик' },
+  { value: 'special',      label: 'Особая конфигурация' },
 ]
 
 const installerOptions = [
@@ -40,12 +43,14 @@ const installerOptions = [
 function syncCalcFields() {
   calc.isThereLockName.value = optionPresenceLabel(presence.value, 'lock')
   calc.isThereLock.value = presence.value
+  calc.specialLockConfiguration.value = showLockDetails.value && providesLock.value === 'special'
 
   if (showLockDetails.value) {
-    const switchedToCustomer = providesLock.value === 'customer' && calc.providesLock.value !== 'customer'
-    calc.providesLock.value = providesLock.value
+    const usesCustomerLock = showCustomerLockNote.value
+    const clearsCatalogLock = usesCustomerLock && (calc.providesLock.value !== 'customer' || calc.specialLockConfiguration.value)
+    calc.providesLock.value = usesCustomerLock ? 'customer' : providesLock.value
     calc.lockInstaller.value = lockInstaller.value
-    if (switchedToCustomer) {
+    if (clearsCatalogLock) {
       calc.typeLock.value = ''
       calc.lockSetId.value = null
       calc.lockPenId.value = null
@@ -70,9 +75,9 @@ function buildBlock() {
     { paramCode: 'presence', name: 'Замок есть/нет', value: optionPresenceLabel(calc.isThereLock.value, 'lock') },
   ]
   if (showLockDetails.value) {
-    params.push({ paramCode: 'lockProvider', name: 'Замок предоставляет',    value: participantRoleLabel('provide', calc.providesLock.value) })
+    params.push({ paramCode: 'lockProvider', name: 'Замок предоставляет',    value: calc.specialLockConfiguration.value ? 'Особая конфигурация' : participantRoleLabel('provide', calc.providesLock.value) })
     params.push({ paramCode: 'lockInstaller', name: 'Врезку замка выполняет', value: participantRoleLabel('perform', calc.lockInstaller.value) })
-    if (calc.providesLock.value === 'customer') {
+    if (calc.providesLock.value === 'customer' && !calc.specialLockConfiguration.value) {
       params.push({ paramCode: 'lockType', name: 'Тип замка', value: 'Комплект заказчика' })
     }
   }
@@ -86,6 +91,7 @@ async function save() {
     isThereLockName: calc.isThereLockName.value,
     isThereLock: calc.isThereLock.value,
     providesLock: calc.providesLock.value,
+    specialLockConfiguration: calc.specialLockConfiguration.value,
     lockInstaller: calc.lockInstaller.value,
     lockSetId: calc.lockSetId.value,
     typeLock: calc.typeLock.value,
@@ -96,6 +102,7 @@ async function save() {
   }
   syncCalcFields()
   buildBlock()
+  pendingSelectionSaves.value++
 
   try {
     const hasLockSet = calc.isThereLock.value === 1
@@ -104,6 +111,7 @@ async function save() {
       ...calc.getBaseSavePayload(),
       lockSetId: hasLockSet ? calc.lockSetId.value : null,
       providesLock: hasLockSet ? (calc.providesLock.value || null) : null,
+      specialLockConfiguration: calc.specialLockConfiguration.value ? 1 : 0,
       lockInstaller: hasLockSet ? (calc.lockInstaller.value || null) : null,
       lockPenId: hasLockSet ? calc.lockPenId.value : null,
       lockPenMaterialItemId: hasLockSet ? calc.lockPenMaterialItemId.value : null,
@@ -118,6 +126,7 @@ async function save() {
     calc.isThereLockName.value = previous.isThereLockName
     calc.isThereLock.value = previous.isThereLock
     calc.providesLock.value = previous.providesLock
+    calc.specialLockConfiguration.value = previous.specialLockConfiguration
     calc.lockInstaller.value = previous.lockInstaller
     calc.lockSetId.value = previous.lockSetId
     calc.typeLock.value = previous.typeLock
@@ -126,11 +135,13 @@ async function save() {
     calc.lockPenColor.value = previous.lockPenColor
     calc.lockPenColorId.value = previous.lockPenColorId
     presence.value = previous.isThereLock
-    providesLock.value = previous.providesLock
+    providesLock.value = previous.specialLockConfiguration ? 'special' : previous.providesLock
     lockInstaller.value = previous.lockInstaller
     buildBlock()
     console.warn('saveWicketData:', e)
     return
+  } finally {
+    pendingSelectionSaves.value--
   }
 
   if (calc.priceRetail.value) {
@@ -154,7 +165,7 @@ onMounted(() => {
   calc.setActivePage('page9')
 
   presence.value = parseOptionPresence(calc.isThereLock.value)
-  providesLock.value = calc.providesLock.value
+  providesLock.value = calc.specialLockConfiguration.value ? 'special' : calc.providesLock.value
   lockInstaller.value = calc.lockInstaller.value
   customerLockNote.value = calc.customerLockNote.value
 })
@@ -162,7 +173,7 @@ onMounted(() => {
 async function validateBeforeLeave(): Promise<boolean> {
   const valid = isOptionPresence(presence.value)
   presenceError.value = valid ? '' : 'Выберите наличие замка'
-  if (!valid || saving.value) return false
+  if (!valid || saving.value || pendingSelectionSaves.value > 0) return false
   if (!showCustomerLockNote.value) return true
 
   const note = customerLockNote.value.trim()
@@ -195,7 +206,7 @@ defineExpose({ validateBeforeLeave })
     <div class="sticky-header-fill sticky top-0 z-10 pb-2 bg-gray-50 border-b border-gray-200 flex items-center justify-between flex-wrap gap-2">
       <B24Button label="Назад" color="air-secondary" @click="emit('back')" />
       <span class="text-2xl font-bold flex-1 text-center">Замок</span>
-      <B24Button label="Далее" color="air-secondary" :disabled="saving" @click="next" />
+      <B24Button label="Далее" color="air-secondary" :disabled="saving || pendingSelectionSaves > 0" @click="next" />
     </div>
 
     <div class="flex flex-col gap-6" style="padding-inline: 4px;">
@@ -218,7 +229,7 @@ defineExpose({ validateBeforeLeave })
 
         <!-- Кто предоставляет замок -->
         <div>
-          <div class="option-grid">
+          <div class="option-grid provider-grid">
             <label v-for="opt in providesOptions" :key="opt.value" class="lock-card">
               <input v-model="providesLock" name="providesLock" type="radio" :value="opt.value" class="sr-only" :disabled="saving" @change="save" />
               <div class="card-content">
@@ -273,6 +284,11 @@ defineExpose({ validateBeforeLeave })
     min-width: 350px;
     max-width: 600px;
     margin-inline: auto;
+  }
+
+  .provider-grid {
+    grid-template-columns: repeat(3, 1fr);
+    max-width: 900px;
   }
 }
 

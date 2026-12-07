@@ -276,6 +276,7 @@ const grilleLocation         = ref<GrilleSideSelection>('hinge')
 const netWidthProviderTop  = ref<string>('executor')
 const customerNetNote = ref('')
   const customerLockNote = ref('')
+  const specialLockConfiguration = ref(false)
   const customerFillingNote = ref('')
   const showCustomerFillingNote = computed(() => providesMaterial.value === 'customer'
     && isFillingSideCount(fillSide.value) && fillSide.value !== 0)
@@ -400,9 +401,11 @@ const fieldsFilled = ref<number>(0)
       { paramCode: 'presence', name: 'Замок есть/нет', value: optionPresenceLabel(isThereLock.value, 'lock') },
     ]
     if (isThereLock.value === 1) {
-      params.push({ paramCode: 'lockProvider', name: 'Замок предоставляет', value: participantRoleLabel('provide', providesLock.value) })
+      params.push({ paramCode: 'lockProvider', name: 'Замок предоставляет', value: specialLockConfiguration.value ? 'Особая конфигурация' : participantRoleLabel('provide', providesLock.value) })
       params.push({ paramCode: 'lockInstaller', name: 'Врезку замка выполняет', value: participantRoleLabel('perform', lockInstaller.value) })
-      params.push({ paramCode: 'lockType', name: 'Тип замка', value: providesLock.value === 'customer' ? 'Комплект заказчика' : typeLock.value || '' })
+      if (!specialLockConfiguration.value) {
+        params.push({ paramCode: 'lockType', name: 'Тип замка', value: providesLock.value === 'customer' ? 'Комплект заказчика' : typeLock.value || '' })
+      }
     }
     return params
   }
@@ -639,6 +642,7 @@ const fieldsFilled = ref<number>(0)
     netWidthProviderTop.value = 'executor'
     customerNetNote.value = ''
     customerLockNote.value = ''
+    specialLockConfiguration.value = false
     customerFillingNote.value = ''
     netWidthProviderLower.value = 'executor'
     netWidthProviderSide.value = 'executor'
@@ -1115,6 +1119,8 @@ const fieldsFilled = ref<number>(0)
       }
     }
     isThereLock.value = providesLock.value === 'customer' ? 1 : presenceFromLockSetId(lockSetId.value)
+    specialLockConfiguration.value = providesLock.value === 'customer'
+      && (apiData.specialLockConfiguration === 1 || apiData.specialLockConfiguration === '1' || apiData.specialLockConfiguration === true)
     isThereLockName.value = optionPresenceLabel(isThereLock.value, 'lock')
     if (import.meta.env.DEV && modelIdForLoad === '2') {
       console.info('[type2-drawing] Pinia after loadFromApi', {
@@ -1454,6 +1460,7 @@ const fieldsFilled = ref<number>(0)
     netWidthProviderTop,
     customerNetNote,
     customerLockNote,
+    specialLockConfiguration,
     customerFillingNote,
     showCustomerFillingNote,
     netWidthProviderLower,

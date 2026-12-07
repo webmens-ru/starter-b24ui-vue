@@ -30,6 +30,38 @@ describe('root lock numeric presence', () => {
     calc.isThereLock.value = 1
   })
 
+  it('saves a special lock as a customer-priced lock with a separate installation choice', async () => {
+    const calc = useCalculation()
+    const wrapper = mountPresence()
+    await flushPromises()
+    expect(wrapper.find('textarea#customerLockNote').exists()).toBe(false)
+    await wrapper.get('input[name="providesLock"][value="special"]').setValue()
+    await flushPromises()
+    expect(calc.isThereLock.value).toBe(1)
+    expect(calc.lockSetId.value).toBeNull()
+    expect(calc.providesLock.value).toBe('customer')
+    expect(saveWicketData).toHaveBeenLastCalledWith(expect.objectContaining({
+      specialLockConfiguration: 1, providesLock: 'customer', lockSetId: null, lockInstaller: 'manufacturer',
+    }))
+    await wrapper.get('textarea#customerLockNote').setValue('Особый замок\nСогласовать врезку')
+    await wrapper.findAll('button').find(button => button.text() === 'Далее')!.trigger('click')
+    await flushPromises()
+    expect(saveWicketData).toHaveBeenLastCalledWith(expect.objectContaining({ customerLockNote: 'Особый замок\nСогласовать врезку' }))
+    wrapper.unmount()
+  })
+
+  it('restores the special selection and the note when reopening', async () => {
+    useCalculation().loadFromApi({
+      providesLockCode: 'customer', lockSetId: null,
+      specialLockConfiguration: 1, customerLockNote: 'Особый замок',
+    })
+    const wrapper = mountPresence()
+    await flushPromises()
+    expect(wrapper.get('input[name="providesLock"][value="special"]').element).toHaveProperty('checked', true)
+    expect(wrapper.get('textarea#customerLockNote').element).toHaveProperty('value', 'Особый замок')
+    wrapper.unmount()
+  })
+
   it('saves the multiline customer lock note before proceeding', async () => {
     const calc = useCalculation()
     const wrapper = mountPresence()
@@ -66,7 +98,7 @@ describe('root lock numeric presence', () => {
     calc.isThereLockName.value = 'Нет'
     const wrapper = mountPresence()
     await flushPromises()
-    expect(wrapper.findAll('input[name="providesLock"]')).toHaveLength(2)
+    expect(wrapper.findAll('input[name="providesLock"]')).toHaveLength(3)
     expect(wrapper.get('input[name="lock-presence"][value="1"]').element).toHaveProperty('checked', true)
     expect(saveWicketData).not.toHaveBeenCalled()
     wrapper.unmount()
