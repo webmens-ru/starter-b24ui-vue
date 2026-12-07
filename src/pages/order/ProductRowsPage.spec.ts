@@ -357,7 +357,7 @@ describe('ProductRowsPage', () => {
     expect(wrapper.find('[data-product-row="8"]').exists()).toBe(false)
     await wrapper.get('[aria-label="Материалы товарной позиции 7"]').trigger('click')
     const table = wrapper.get('table[aria-label="Материалы товарной позиции 7"]')
-    expect(table.findAll('thead th').map(cell => cell.text())).toEqual(['Материал', 'Количество', 'Цена за единицу', 'Сумма', 'Статус', 'Действия'])
+    expect(table.findAll('thead th').map(cell => cell.text())).toEqual(['Материал', 'Количество', 'Цена за единицу', 'Сумма', 'Действия'])
     expect(wrapper.find('[data-product-row-details]').exists()).toBe(false)
     const childCard = wrapper.get('[data-product-row="8"]')
     expect(childCard.attributes('data-product-row-depth')).toBe('1')

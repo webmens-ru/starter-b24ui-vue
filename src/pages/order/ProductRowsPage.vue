@@ -84,9 +84,8 @@ const groupedProductRows = computed<GroupedProductRows>(() => {
     const children = [...(childrenByParentId.get(root.id) ?? [])].sort(
       (left, right) => left.sortOrder - right.sortOrder || left.id - right.id,
     )
-    const components = children.filter(child => child.status.code !== 'cancelled')
-    const compositionRows = [root, ...components]
-    const compositionTotals = components.some(child => child.relationRole === 'wicket_material')
+    const compositionRows = [root, ...children]
+    const compositionTotals = children.some(child => child.relationRole === 'wicket_material')
       && root.status.code !== 'cancelled' && compositionRows.every(row => row.isActual)
       ? {
           dealer: compositionPrice(compositionRows, 'dealerTotalPrice'),
@@ -472,12 +471,13 @@ async function deleteProductRowAction(productRow: ProductRowSummary): Promise<vo
 }
 
 async function transitionProductRowAction(productRow: ProductRowSummary, toStatus: string): Promise<void> {
+  const hasMaterials = groupedProductRows.value.groups.some(group => group.root.id === productRow.id && group.children.length > 0)
   await runLockedProductRowMutation(productRow, () => transitionProductRow({
     orderId: orderId.value,
     productRowId: productRow.id,
     toStatus,
     lockVersion: productRow.lockVersion,
-  }))
+  }), { reload: hasMaterials })
 }
 
 async function moveProductRow(productRow: ProductRowSummary, direction: -1 | 1): Promise<void> {

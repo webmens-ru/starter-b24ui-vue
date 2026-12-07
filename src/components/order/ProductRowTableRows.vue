@@ -311,11 +311,10 @@ function emitDeadline(): void {
       <p v-if="!materials.length" class="py-3 text-sm text-gray-500">Материалы ещё не добавлены.</p>
       <table v-else :aria-label="`Материалы товарной позиции ${productRow.id}`" class="materials-table w-full table-fixed text-left text-sm [overflow-wrap:anywhere]">
         <colgroup>
-          <col class="w-[30%]">
+          <col class="w-[40%]">
           <col class="w-[12%]">
-          <col class="w-[18%]">
-          <col class="w-[18%]">
-          <col class="w-[14%]">
+          <col class="w-[20%]">
+          <col class="w-[20%]">
           <col class="w-[8%] min-w-12">
         </colgroup>
         <thead class="bg-gray-50 text-gray-600">
@@ -324,7 +323,6 @@ function emitDeadline(): void {
             <th scope="col" class="px-2 py-2 text-right">Количество</th>
             <th scope="col" class="px-2 py-2 text-right">Цена за единицу</th>
             <th scope="col" class="px-2 py-2 text-right">Сумма</th>
-            <th scope="col" class="px-2 py-2">Статус</th>
             <th scope="col" class="px-2 py-2 text-right">Действия</th>
           </tr>
         </thead>
@@ -356,7 +354,6 @@ function emitDeadline(): void {
               </template>
               <span v-else>Требуется расчёт</span>
             </td>
-            <td class="px-2 py-2 text-gray-600">{{ material.status.name || material.status.code || 'Без статуса' }}</td>
             <td class="px-2 py-2 text-right">
               <ProductRowActionsMenu
                 :product-row="material"
