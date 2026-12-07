@@ -59,8 +59,11 @@ const canReorder = computed(() => {
 
 interface GroupedProductRows {
   roots: ProductRowSummary[]
-  groups: Array<{ root: ProductRowSummary, children: ProductRowSummary[] }>
-  rows: Array<{ productRow: ProductRowSummary, depth: 0 | 1, compositionTotals?: { dealer: number | null, retail: number | null } }>
+  groups: Array<{
+    root: ProductRowSummary
+    children: ProductRowSummary[]
+    compositionTotals?: { dealer: number | null, retail: number | null }
+  }>
 }
 
 const groupedProductRows = computed<GroupedProductRows>(() => {
@@ -77,12 +80,10 @@ const groupedProductRows = computed<GroupedProductRows>(() => {
     childrenByParentId.set(productRow.parentProductRowId, children)
   }
   const groups: GroupedProductRows['groups'] = []
-  const rows: GroupedProductRows['rows'] = []
   for (const root of roots) {
     const children = [...(childrenByParentId.get(root.id) ?? [])].sort(
       (left, right) => left.sortOrder - right.sortOrder || left.id - right.id,
     )
-    groups.push({ root, children })
     const components = children.filter(child => child.status.code !== 'cancelled')
     const compositionRows = [root, ...components]
     const compositionTotals = components.some(child => child.relationRole === 'wicket_material')
@@ -92,12 +93,9 @@ const groupedProductRows = computed<GroupedProductRows>(() => {
           retail: compositionPrice(compositionRows, 'retailTotalPrice'),
         }
       : undefined
-    rows.push({ productRow: presentationProductRow(root), depth: 0, compositionTotals })
-    for (const child of children) {
-      rows.push({ productRow: presentationProductRow(child), depth: 1 })
-    }
+    groups.push({ root, children, compositionTotals })
   }
-  return { roots, groups, rows }
+  return { roots, groups }
 })
 
 function compositionPrice(rows: ProductRowSummary[], field: 'dealerTotalPrice' | 'retailTotalPrice'): number | null {
@@ -835,21 +833,26 @@ watch(orderIdParam, () => {
                 class="grid gap-3"
               >
                 <ProductRowTableRows
-                  v-for="row in groupedProductRows.rows"
-                  :key="row.productRow.id"
-                  :data-product-row-depth="row.depth"
-                  :class="row.depth === 1 ? 'ml-6' : undefined"
-                  :product-row="row.productRow"
-                  :can-add-material="canAddWicketMaterial(row.productRow)"
-                  :composition-totals="row.compositionTotals"
-                  :disabled="staleView || busyProductRowIds.has(row.productRow.id)"
+                  v-for="(group, index) in groupedProductRows.groups"
+                  :key="group.root.id"
+                  :product-row="presentationProductRow(group.root)"
+                  :materials="group.root.productType === 'wicket' ? group.children.map(material => ({
+                    productRow: presentationProductRow(material),
+                    disabled: staleView || busyProductRowIds.has(material.id),
+                    pdfUrl: staleView || busyProductRowIds.has(material.id) ? undefined : productRowPdfUrl(material),
+                    htmlUrl: staleView || busyProductRowIds.has(material.id) ? undefined : productRowHtmlUrl(material),
+                    costDetailsUrl: costDetailsUrl(material.id),
+                  })) : undefined"
+                  :can-add-material="canAddWicketMaterial(group.root)"
+                  :composition-totals="group.compositionTotals"
+                  :disabled="staleView || busyProductRowIds.has(group.root.id)"
                   :reorder-disabled="staleView || reorderBusy"
-                  :cost-details-url="costDetailsUrl(row.productRow.id)"
-                  :pdf-url="staleView || busyProductRowIds.has(row.productRow.id) ? undefined : productRowPdfUrl(row.productRow)"
-                  :html-url="staleView || busyProductRowIds.has(row.productRow.id) ? undefined : productRowHtmlUrl(row.productRow)"
-                  :technical-specification-url="staleView || busyProductRowIds.has(row.productRow.id) ? undefined : productRowTechnicalSpecificationUrl(row.productRow)"
-                  :can-move-up="row.depth === 0 && canReorder && groupedProductRows.roots.findIndex(root => root.id === row.productRow.id) > 0"
-                  :can-move-down="row.depth === 0 && canReorder && groupedProductRows.roots.findIndex(root => root.id === row.productRow.id) < groupedProductRows.roots.length - 1"
+                  :cost-details-url="costDetailsUrl(group.root.id)"
+                  :pdf-url="staleView || busyProductRowIds.has(group.root.id) ? undefined : productRowPdfUrl(group.root)"
+                  :html-url="staleView || busyProductRowIds.has(group.root.id) ? undefined : productRowHtmlUrl(group.root)"
+                  :technical-specification-url="staleView || busyProductRowIds.has(group.root.id) ? undefined : productRowTechnicalSpecificationUrl(group.root)"
+                  :can-move-up="canReorder && index > 0"
+                  :can-move-down="canReorder && index < groupedProductRows.roots.length - 1"
                   @edit="editProductRow"
                   @add-material="openAddWicketMaterial"
                   @copy="copyProductRowAction"
@@ -860,7 +863,7 @@ watch(orderIdParam, () => {
                   @recalculate="recalculateProductRow"
                   @delete="deleteProductRowAction"
                   @transition="transitionProductRowAction"
-                  @move="(_, direction) => moveProductRow(row.productRow, direction)"
+                  @move="(_, direction) => moveProductRow(group.root, direction)"
                 />
               </div>
 

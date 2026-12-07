@@ -10,6 +10,13 @@ const props = withDefaults(defineProps<{
   disabled?: boolean
   reorderDisabled?: boolean
   canAddMaterial?: boolean
+  materials?: Array<{
+    productRow: ProductRowSummary
+    disabled: boolean
+    pdfUrl?: string
+    htmlUrl?: string
+    costDetailsUrl?: string
+  }>
   compositionTotals?: { dealer: number | null, retail: number | null }
   costDetailsUrl?: string
   technicalSpecificationUrl?: string
@@ -41,6 +48,10 @@ const emit = defineEmits<{
 }>()
 
 const detailsOpen = ref(false)
+const materialsOpen = ref(false)
+watch(() => props.materials?.length ?? 0, (count, previous) => {
+  if (count > previous) materialsOpen.value = true
+})
 const quantity = ref(props.productRow.quantity)
 const adjustmentType = ref(props.productRow.adjustmentType ?? 'none')
 const adjustmentValue = ref(props.productRow.adjustmentValue ?? 0)
@@ -233,6 +244,7 @@ function emitDeadline(): void {
             :disabled="disabled"
             :reorder-disabled="reorderDisabled"
             :can-add-material="canAddMaterial"
+            :show-terms="materials !== undefined"
             :cost-details-url="costDetailsUrl"
             :pdf-url="pdfUrl"
             :technical-specification-url="technicalSpecificationUrl"
@@ -241,6 +253,7 @@ function emitDeadline(): void {
             :can-move-down="canMoveDown"
             @edit="emit('edit', productRow)"
             @add-material="emit('addMaterial', productRow)"
+            @open-terms="detailsOpen = !detailsOpen"
             @recalculate="emit('recalculate', productRow)"
             @copy="emit('copy', productRow)"
             @open-cost-details="emit('openCostDetails', productRow)"
@@ -268,7 +281,20 @@ function emitDeadline(): void {
       </button>
     </div>
 
-    <div data-product-row-toggle class="border-t border-gray-100 px-5 py-3">
+    <div v-if="materials !== undefined" class="border-t border-gray-100 px-5 py-3">
+      <button
+        type="button"
+        class="text-sm font-medium text-blue-700 hover:text-blue-900"
+        :aria-label="`Материалы товарной позиции ${productRow.id}`"
+        :aria-expanded="materialsOpen"
+        :aria-controls="`product-row-materials-${productRow.id}`"
+        @click="materialsOpen = !materialsOpen"
+      >
+        {{ materialsOpen ? 'Скрыть материалы' : `Материалы (${materials.length})` }}
+      </button>
+    </div>
+
+    <div v-else data-product-row-toggle class="border-t border-gray-100 px-5 py-3">
       <button
         type="button"
         class="text-sm font-medium text-blue-700 hover:text-blue-900"
@@ -279,6 +305,74 @@ function emitDeadline(): void {
       >
         {{ detailsOpen ? 'Скрыть подробности' : 'Подробнее' }}
       </button>
+    </div>
+
+    <div v-if="materialsOpen && materials" :id="`product-row-materials-${productRow.id}`" class="border-t border-gray-100 px-5 pb-3">
+      <p v-if="!materials.length" class="py-3 text-sm text-gray-500">Материалы ещё не добавлены.</p>
+      <table v-else :aria-label="`Материалы товарной позиции ${productRow.id}`" class="materials-table w-full table-fixed text-left text-sm [overflow-wrap:anywhere]">
+        <colgroup>
+          <col class="w-[30%]">
+          <col class="w-[12%]">
+          <col class="w-[18%]">
+          <col class="w-[18%]">
+          <col class="w-[14%]">
+          <col class="w-[8%] min-w-12">
+        </colgroup>
+        <thead class="bg-gray-50 text-gray-600">
+          <tr>
+            <th scope="col" class="px-2 py-2">Материал</th>
+            <th scope="col" class="px-2 py-2 text-right">Количество</th>
+            <th scope="col" class="px-2 py-2 text-right">Цена за единицу</th>
+            <th scope="col" class="px-2 py-2 text-right">Сумма</th>
+            <th scope="col" class="px-2 py-2">Статус</th>
+            <th scope="col" class="px-2 py-2 text-right">Действия</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr
+            v-for="{ productRow: material, disabled: materialDisabled, pdfUrl: materialPdf, htmlUrl: materialHtml, costDetailsUrl: materialCost } in materials"
+            :key="material.id"
+            :data-product-row="material.id"
+            data-product-row-depth="1"
+            class="border-t border-gray-100 align-top [overflow-wrap:anywhere]"
+          >
+            <th scope="row" class="px-2 py-2 font-medium">
+              {{ material.name }}<span v-if="material.article" class="text-gray-500"> · {{ material.article }}</span>
+            </th>
+            <td class="px-2 py-2 text-right tabular-nums">
+              {{ material.quantity }}<span v-if="material.unit?.symbol"> {{ material.unit.symbol }}</span>
+            </td>
+            <td class="px-2 py-2 text-right tabular-nums">
+              <template v-if="material.isActual">
+                <div>{{ formatOrderPrice(material.finalDealerUnitPrice) ?? 'Недоступно' }}</div>
+                <div v-if="material.finalRetailUnitPrice !== null" class="text-xs text-gray-500">Розница: {{ formatOrderPrice(material.finalRetailUnitPrice) }}</div>
+              </template>
+              <span v-else>Требуется расчёт</span>
+            </td>
+            <td class="px-2 py-2 text-right tabular-nums">
+              <template v-if="material.isActual">
+                <div>{{ formatOrderPrice(material.dealerTotalPrice) ?? 'Недоступно' }}</div>
+                <div v-if="material.retailTotalPrice !== null" class="text-xs text-gray-500">Розница: {{ formatOrderPrice(material.retailTotalPrice) }}</div>
+              </template>
+              <span v-else>Требуется расчёт</span>
+            </td>
+            <td class="px-2 py-2 text-gray-600">{{ material.status.name || material.status.code || 'Без статуса' }}</td>
+            <td class="px-2 py-2 text-right">
+              <ProductRowActionsMenu
+                :product-row="material"
+                :disabled="materialDisabled"
+                :cost-details-url="materialCost"
+                :pdf-url="materialPdf"
+                :html-url="materialHtml"
+                :can-move-up="false"
+                :can-move-down="false"
+                @open-cost-details="emit('openCostDetails', material)"
+                @delete="emit('delete', material)"
+              />
+            </td>
+          </tr>
+        </tbody>
+      </table>
     </div>
 
     <div v-if="detailsOpen" :id="`product-row-details-${productRow.id}`" data-product-row-details class="bg-gray-50 px-5 py-5">
@@ -355,6 +449,16 @@ function emitDeadline(): void {
 }
 
 @media (max-width: 767px) {
+  .materials-table th,
+  .materials-table td {
+    padding-inline: .25rem;
+    font-size: .75rem;
+  }
+
+  .materials-table col:last-child {
+    width: 3rem;
+  }
+
   .product-row-grid {
     grid-template-columns: minmax(0, 1fr);
   }

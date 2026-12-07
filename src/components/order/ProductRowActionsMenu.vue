@@ -8,6 +8,7 @@ const props = withDefaults(defineProps<{
   disabled?: boolean
   reorderDisabled?: boolean
   canAddMaterial?: boolean
+  showTerms?: boolean
   costDetailsUrl?: string
   technicalSpecificationUrl?: string
   pdfUrl?: string
@@ -22,6 +23,7 @@ const props = withDefaults(defineProps<{
 const emit = defineEmits<{
   edit: []
   addMaterial: []
+  openTerms: []
   recalculate: []
   copy: []
   delete: []
@@ -138,7 +140,7 @@ function handleMenuKeydown(event: KeyboardEvent): void {
   focusMenuItem(items[nextIndex])
 }
 
-function select(event: 'edit' | 'addMaterial' | 'recalculate' | 'copy'): void {
+function select(event: 'edit' | 'addMaterial' | 'openTerms' | 'recalculate' | 'copy'): void {
   if (props.disabled) return
   switch (event) {
     case 'edit':
@@ -148,6 +150,9 @@ function select(event: 'edit' | 'addMaterial' | 'recalculate' | 'copy'): void {
       closeWithoutRestoringFocus()
       emit('addMaterial')
       return
+    case 'openTerms':
+      emit('openTerms')
+      break
     case 'recalculate':
       emit('recalculate')
       break
@@ -308,6 +313,18 @@ onBeforeUnmount(() => {
           @click="select('copy')"
         >
           Копировать
+        </button>
+        <button
+          v-if="showTerms"
+          type="button"
+          role="menuitem"
+          tabindex="-1"
+          class="block w-full rounded px-3 py-2 text-left text-sm hover:bg-gray-50 disabled:opacity-40"
+          :aria-label="`Цены и условия товарной позиции ${productRow.id}`"
+          :disabled="disabled"
+          @click="select('openTerms')"
+        >
+          Цены и условия
         </button>
         <button
           v-if="costDetailsUrl"

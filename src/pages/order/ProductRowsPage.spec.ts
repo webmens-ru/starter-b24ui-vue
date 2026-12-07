@@ -354,13 +354,16 @@ describe('ProductRowsPage', () => {
     const wrapper = mountPage()
     await flushPromises()
 
-    expect(wrapper.findAll('[data-product-row]').map(row => row.attributes('data-product-row')))
-      .toEqual(['7', '8', '9'])
+    expect(wrapper.find('[data-product-row="8"]').exists()).toBe(false)
+    await wrapper.get('[aria-label="Материалы товарной позиции 7"]').trigger('click')
+    const table = wrapper.get('table[aria-label="Материалы товарной позиции 7"]')
+    expect(table.findAll('thead th').map(cell => cell.text())).toEqual(['Материал', 'Количество', 'Цена за единицу', 'Сумма', 'Статус', 'Действия'])
+    expect(wrapper.find('[data-product-row-details]').exists()).toBe(false)
     const childCard = wrapper.get('[data-product-row="8"]')
     expect(childCard.attributes('data-product-row-depth')).toBe('1')
     expect(childCard.text()).toContain('Комплектующее: Замок из снимка')
     expect(childCard.text()).toContain('OLD-LOCK')
-    expect(childCard.classes()).toContain('ml-6')
+    expect(childCard.element.tagName).toBe('TR')
     await openProductRowActions(wrapper, 8)
     expect(wrapper.find('[aria-label="Переместить товарную позицию 8 вверх"]').exists()).toBe(false)
     expect(wrapper.find('[aria-label="Редактировать товарную позицию 8"]').exists()).toBe(false)
@@ -385,6 +388,7 @@ describe('ProductRowsPage', () => {
       productType: 'material', modelId: null, rowKind: 'material', parentProductRowId: 8,
       materialItemId: 101, relationRole: 'wicket_material', name: 'Цилиндр',
       isActual: true, dealerTotalPrice: 200, retailTotalPrice: 250,
+      allowedActions: ['product_row.delete'],
     })
     mocks.listProductRows.mockResolvedValueOnce(makeOrderResponse([first, second]))
       .mockResolvedValueOnce(makeOrderResponse([first, second, material]))
@@ -405,6 +409,14 @@ describe('ProductRowsPage', () => {
     const subtotal = wrapper.get('[data-product-row="8"] [data-composition-totals]').text().replace(/\s/g, ' ')
     expect(subtotal).toContain('1 250')
     expect(wrapper.findAll('[data-product-row]').map(row => row.attributes('data-product-row'))).toEqual(['7', '8', '9'])
+
+    mocks.listProductRows.mockResolvedValueOnce(makeOrderResponse([first, second]))
+    await openProductRowActions(wrapper, 9)
+    await wrapper.get('[aria-label="Удалить товарную позицию 9"]').trigger('click')
+    await wrapper.get('[aria-label="Подтвердить удаление товарной позиции 9"]').trigger('click')
+    await flushPromises()
+    expect(mocks.deleteProductRow).toHaveBeenCalledWith({ orderId: 42, productRowId: 9, lockVersion: material.lockVersion })
+    expect(wrapper.find('[data-product-row="9"]').exists()).toBe(false)
     wrapper.unmount()
   })
 
@@ -1289,7 +1301,8 @@ describe('ProductRowsPage', () => {
     const wrapper = mountPage()
     await flushPromises()
 
-    await wrapper.get('[aria-label="Подробнее о товарной позиции 7"]').trigger('click')
+    await openProductRowActions(wrapper, 7)
+    await wrapper.get('[aria-label="Цены и условия товарной позиции 7"]').trigger('click')
     await wrapper.get('[aria-label="Тип корректировки товарной позиции 7"]').setValue('markup')
     await wrapper.get('[aria-label="Значение корректировки товарной позиции 7"]').setValue('15')
     await wrapper.get('[aria-label="Единица корректировки товарной позиции 7"]').setValue('fixed')
