@@ -4,6 +4,7 @@ import WicketWizardPage from './WicketWizardPage.vue'
 /** Шаги page2–page2_yard: только калитка типа 4 (`components/wicket/type4/`, ламель 2-сторонний). */
 import FillSide from '../../components/wicket/type4/T4FillSide.vue'
 import LamelFacade from '../../components/wicket/type4/T4LamelFacade.vue'
+import LamelConcaveSide from '../../components/wicket/type4/T4LamelConcaveSide.vue'
 import LamelYard from '../../components/wicket/type4/T4LamelYard.vue'
 import StolbVariantOtkritiya from '../../components/wicket/StolbVariantOtkritiya.vue'
 import ShieldType from '../../components/wicket/ShieldType.vue'
@@ -20,6 +21,7 @@ import { type4Route } from './type4Route'
 const stepComponents: Record<string, Component> = {
   page2: FillSide,
   page2_facade_lamel: LamelFacade,
+  page2_lamel_concave_side: LamelConcaveSide,
   page2_yard_lamel: LamelYard,
   page5: StolbVariantOtkritiya,
   page3: ShieldType,

@@ -14,6 +14,18 @@ describe('type 4 drawing', () => {
     s.fillSide = 1; s.idFacade = 10; s.thicknessFacade = '100'; s.raspolozheniyePolotna = 'vertical'
     s.colorFacadeHex = '#123456'; s.colorFacadeReverseHex = '#654321'
   })
+  it('shows the saved concave side on the corresponding elevation', async () => {
+    const store = useWicketFormStore()
+    store.lamelConcaveSideSelectable = true
+    const drawing = mount(Type4Drawing)
+    const profile = () => drawing.get('[data-testid="type4-lamella-filling"]').attributes('data-profile-face')
+    expect(profile()).toBe('concave')
+    store.lamelConcaveSide = 'yard'
+    await drawing.vm.$nextTick()
+    expect(profile()).toBe('convex')
+    await drawing.get('[data-testid="type4-view-yard"]').setValue(true)
+    expect(profile()).toBe('concave')
+  })
   it('draws lamella widths and crops the final lamella', () => {
     const w = mount(Type4Drawing)
     expect(w.find('[role="alert"]').exists()).toBe(false)

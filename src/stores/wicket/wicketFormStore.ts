@@ -269,6 +269,7 @@ const assortmentHeightUpperNetId = ref<string | number | null>(null)
 const assortmentHeightLowerNetId = ref<string | number | null>(null)
 const grilleLocation         = ref<GrilleSideSelection>('hinge')
 const netWidthProviderTop  = ref<string>('executor')
+const customerNetNote = ref('')
 const netWidthProviderLower = ref<string>('executor')
 const netWidthProviderSide  = ref<string>('executor')
 
@@ -290,6 +291,8 @@ const colorFacadeHex          = ref<string>('')
 const colorFacadeImage        = ref<string>('')
 const coatingFacadeHex        = ref<string>('')
 const coatingFacadeImage      = ref<string>('')
+const lamelConcaveSide = ref<'street' | 'yard'>('street')
+const lamelConcaveSideSelectable = ref(false)
 const reliefFacadeAlongMode = ref<'stretch' | 'repeat'>('stretch')
 const reliefFacadeAcrossMode = ref<'stretch' | 'repeat'>('repeat')
 const reliefYardAlongMode = ref<'stretch' | 'repeat'>('stretch')
@@ -406,6 +409,8 @@ const fieldsFilled = ref<number>(0)
     colorFacadeImage.value = ''
     coatingFacadeHex.value = ''
     coatingFacadeImage.value = ''
+    lamelConcaveSide.value = 'street'
+    lamelConcaveSideSelectable.value = false
     reliefFacadeImage.value = ''
     reliefFacadeAlongMode.value = 'stretch'
     reliefFacadeAcrossMode.value = 'repeat'
@@ -589,6 +594,7 @@ const fieldsFilled = ref<number>(0)
     assortmentHeightLowerNetId.value = null
     grilleLocation.value = 'hinge'
     netWidthProviderTop.value = 'executor'
+    customerNetNote.value = ''
     netWidthProviderLower.value = 'executor'
     netWidthProviderSide.value = 'executor'
     resetFacadeFilling()
@@ -962,6 +968,7 @@ const fieldsFilled = ref<number>(0)
       assortmentHeightLowerNetId,
       grilleLocation,
       netWidthProviderTop,
+      customerNetNote,
       netWidthProviderLower,
       netWidthProviderSide,
       idFacade,
@@ -982,6 +989,8 @@ const fieldsFilled = ref<number>(0)
       coatingFacadeHex,
       coatingFacadeImage,
       reliefFacadeImage,
+      lamelConcaveSide,
+      lamelConcaveSideSelectable,
       reliefFacadeAlongMode,
       reliefFacadeAcrossMode,
       colorFacadeReverseHex,
@@ -1090,6 +1099,7 @@ const fieldsFilled = ref<number>(0)
 
     if (fillSide.value === 0 && active === 'page6') active = 'page2'
     if (fillSide.value === 0 && active.startsWith('page2_')) active = 'page_painting'
+    if (active === 'page2_lamel_concave_side' && !lamelConcaveSideSelectable.value) active = 'page2_facade_lamel'
     const shouldStartFromFirstPage = modelIdForLoad === '2' && !replacementPage
     w.activePage.value = shouldStartFromFirstPage ? 'page7' : active
     w.visitedPages.value =
@@ -1378,6 +1388,7 @@ const fieldsFilled = ref<number>(0)
     assortmentHeightLowerNetId,
     grilleLocation,
     netWidthProviderTop,
+    customerNetNote,
     netWidthProviderLower,
     netWidthProviderSide,
     idFacade,
@@ -1398,6 +1409,8 @@ const fieldsFilled = ref<number>(0)
     coatingFacadeHex,
     coatingFacadeImage,
     reliefFacadeImage,
+    lamelConcaveSide,
+    lamelConcaveSideSelectable,
     reliefFacadeAlongMode,
     reliefFacadeAcrossMode,
     colorFacadeReverseHex,

@@ -56,7 +56,12 @@ const fillingError = computed(() => {
 const previewError = computed(() => error.value || fillingError.value)
 const frameColor = computed(() => schematic.value ? '#d1d5db' : calc.colorShieldHex.value || '#66686c')
 const reverse = computed(() => yard.value && calc.fillSide.value === 1)
+const profileFace = computed<'concave' | 'convex' | undefined>(() => {
+  if (yardMaterial.value || !calc.lamelConcaveSideSelectable.value) return undefined
+  return calc.lamelConcaveSide.value === (yard.value ? 'yard' : 'street') ? 'concave' : 'convex'
+})
 const fillingProps = computed(() => ({
+  profileFace: profileFace.value,
   area: g.value.fillingArea, direction: g.value.direction ?? 'vertical', lamellaWidth: lamellaWidth.value,
   color: schematic.value ? '#bfdbfe' : yardMaterial.value ? calc.colorYardHex.value : reverse.value ? calc.colorFacadeReverseHex.value : calc.colorFacadeHex.value,
   image: schematic.value ? '' : yardMaterial.value ? calc.colorYardImage.value : reverse.value ? calc.colorFacadeReverseImage.value : calc.colorFacadeImage.value,
@@ -105,6 +110,9 @@ const viewBox = computed(() => {
         <rect v-if="g.extraRail.visible && jumperPresentation.layer === 'foreground'" data-testid="type4-jumper-foreground" :x="g.extraRail.x" :y="g.extraRail.y" :width="g.extraRail.width" :height="g.extraRail.height" :fill="frameColor" stroke="#000" />
       </g>
     </svg>
+    <p v-if="!previewError && hasFill && profileFace" class="text-sm text-gray-700">
+      Вогнутая сторона ламелей обращена {{ calc.lamelConcaveSide.value === 'yard' ? 'во двор' : 'на улицу' }}.
+    </p>
     <div class="flex flex-wrap gap-3 text-sm">
       <label><input v-model="showFill" data-testid="type4-show-fill" type="checkbox"> Показывать заполнение</label>
       <fieldset class="flex gap-3"><legend class="sr-only">Вид</legend><span>Вид:</span><label><input v-model="yard" type="radio" :value="false"> С улицы</label><label><input v-model="yard" data-testid="type4-view-yard" type="radio" :value="true"> Со двора</label></fieldset>

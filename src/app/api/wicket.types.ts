@@ -53,6 +53,8 @@ export interface OpeningOptionsResponse {
 }
 
 export interface WicketSavePayload extends ProductRowContext, ParticipantRoleProperties, FillingGroupProperties, FillingSideCountProperties, Omit<FillingOrientationProperties, 'fillingOrientationCode'>, FrameSubtypeProperties, GrilleSideProperties {
+  customerNetNote?: string | null
+  lamelConcaveSide?: 'street' | 'yard'
   confirmFillingRecalculation?: boolean
   applySharedFenceLaying?: boolean
   /** The form's invalid-selection sentinel is rejected by canonicalizeWicketRootSavePayload before sending. */
@@ -497,6 +499,8 @@ export interface LamelFilters {
 }
 
 export interface LamelRow {
+  concaveSideSelectable?: boolean
+  colors?: Array<{ id: number | string; name: string; label: string; hex?: string | null; image?: string | null }>
   id: string | number
   company: string
   material: string
@@ -540,6 +544,8 @@ export interface WicketStructureProperties {
 
 /** Ответ get-data: данные расчёта + этапы навигации (для режима редактирования). */
 export interface WicketGetDataResponse extends WicketStructureProperties, ParticipantRoleProperties, FillingGroupProperties, FillingSideCountProperties, FillingOrientationProperties, FrameSubtypeProperties, GrilleSideProperties {
+  customerNetNote?: string | null
+  readonly lamelConcaveSideSelectable?: boolean
   grilleSideProblem?: GrilleSideProblem | null
   frameSubtypeProblem?: FrameSubtypeProblem | null
   fillingOrientationProblem?: FillingOrientationProblem | null

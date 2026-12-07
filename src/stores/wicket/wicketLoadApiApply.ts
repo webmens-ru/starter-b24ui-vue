@@ -176,6 +176,8 @@ export function applyWicketApiFieldMappings(
   for (const key of ['fenceEdgeFacadeId', 'fenceEdgeYardId']) {
     if (refMap[key]) refMap[key].value = apiData[key] == null ? null : Number(apiData[key])
   }
+  if (refMap.lamelConcaveSide) refMap.lamelConcaveSide.value = apiData.lamelConcaveSide === 'yard' ? 'yard' : 'street'
+  if (refMap.lamelConcaveSideSelectable) refMap.lamelConcaveSideSelectable.value = apiData.lamelConcaveSideSelectable === true
   for (const key of ['reliefFacadeAlongMode', 'reliefFacadeAcrossMode', 'reliefYardAlongMode', 'reliefYardAcrossMode']) {
     const target = refMap[key]
     if (target) target.value = apiData[key] === 'stretch' || apiData[key] === 'repeat' ? apiData[key] : WICKET_API_FIELD_DEFAULTS[key]
@@ -188,7 +190,7 @@ export function applyWicketApiFieldMappings(
   if (refMap.yardButtTrim) refMap.yardButtTrim.value = refMap.yardButtTrimCode?.value == null ? null : parseFacadeButtTrim(apiData.yardButtTrim)
   if (refMap.yardTrimCode) refMap.yardTrimCode.value = apiData.yardTrimCode === 'none' || apiData.yardTrimCode === 'edge' ? apiData.yardTrimCode : null
   function set(key: string, val: unknown) {
-    if (val === undefined) return
+    if (val === undefined || key === 'lamelConcaveSide' || key === 'lamelConcaveSideSelectable') return
     let v: unknown
     if (key === 'paintId' || key === 'paintColorId') {
       const id = Number(val)
