@@ -13,6 +13,7 @@ type SelectValue = string | number | null | undefined
 const props = withDefaults(defineProps<{
   modelId: string | number
   materialGroup: string
+  fenceId?: string | number | null
   side: FillingSide
   showManufacturer?: boolean
   disabled?: boolean
@@ -119,7 +120,9 @@ async function loadOptions(): Promise<void> {
   const version = ++loadVersion
   loading.value = true
   try {
-    const loaded = await getFillingAppearanceOptions(props.modelId, props.materialGroup)
+    const loaded = props.materialGroup === 'fence'
+      ? await getFillingAppearanceOptions(props.modelId, 'fence', props.fenceId)
+      : await getFillingAppearanceOptions(props.modelId, props.materialGroup)
     if (version !== loadVersion) return
     options.value = loaded
     reconcileSelection()
@@ -150,7 +153,7 @@ function validate(): boolean {
 defineExpose({ validate })
 
 watch(
-  () => [props.modelId, props.materialGroup] as const,
+  () => [props.modelId, props.materialGroup, props.materialGroup === 'fence' ? props.fenceId : null] as const,
   loadOptions,
   { immediate: true },
 )

@@ -310,12 +310,13 @@ export async function getSidingTable(
 export async function getFillingAppearanceOptions(
   modelId: string | number,
   materialGroup: string,
+  fenceId?: string | number | null,
 ): Promise<FillingAppearanceOptions> {
   if (materialGroup !== 'siding' && materialGroup !== 'profnastil' && materialGroup !== 'fence') throw new TypeError('Некорректная группа заполнения')
   if (isMock) return mockGetFillingAppearanceOptions(materialGroup)
   const { data } = await api.post(
     `/api/wicket/type${modelId}/get-filling-appearance-options`,
-    { materialGroupCode: materialGroup },
+    { materialGroupCode: materialGroup, ...(materialGroup === 'fence' && fenceId != null ? { fenceId } : {}) },
   )
   return data.data
 }

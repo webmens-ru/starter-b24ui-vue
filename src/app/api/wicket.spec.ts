@@ -146,6 +146,17 @@ describe('wicket accessory composition API', () => {
     )
   })
 
+  it('passes the selected fence row ID when loading its palette', async () => {
+    const response = { manufacturers: [], colors: [{ id: 8, name: 'RAL 8017' }] }
+    api.post.mockResolvedValueOnce({ data: { data: response } })
+    const { getFillingAppearanceOptions } = await import('./wicket')
+
+    await expect(getFillingAppearanceOptions(3, 'fence', 15)).resolves.toEqual(response)
+    expect(api.post).toHaveBeenLastCalledWith('/api/wicket/type3/get-filling-appearance-options', {
+      materialGroupCode: 'fence', fenceId: 15,
+    })
+  })
+
   it('loads the canonical composition from the exact endpoint', async () => {
     const response = {
       lockVersion: 3,
