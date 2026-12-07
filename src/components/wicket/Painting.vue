@@ -111,6 +111,7 @@ function syncSummary(): void {
     { paramCode: 'paintProvider', name: 'Поставщик краски', value: participantRoleLabel('provide', calc.providesPaint.value) },
     { paramCode: 'paintingPerformer', name: 'Окраска каркаса', value: participantRoleLabel('perform', calc.doesPaintingFrame.value) },
   ]
+  if (calc.paintSummaryCategoryName.value) params.push({ paramCode: 'paintCategory', name: 'Категория краски', value: calc.paintSummaryCategoryName.value })
   if (calc.colorShieldNote.value.trim()) params.push({ paramCode: 'paintNote', name: 'Примечание к цвету краски', value: calc.colorShieldNote.value.trim() })
   if (calc.primerName.value) params.push({ paramCode: 'primer', name: 'Грунтовка', value: calc.primerName.value }, { paramCode: 'primerProvider', name: 'Поставщик грунтовки', value: participantRoleLabel('provide', calc.providesPrimer.value) })
   calc.setCodedBlock('painting', 'Окраска', params)
@@ -160,6 +161,7 @@ async function saveSelection(): Promise<boolean> {
     calc.colorShieldNote.value = note
     if (!preserve && paint) {
       calc.paintName.value = paint.name
+      calc.paintSummaryCategoryName.value = paint.isCustomerSupplied ? 'Заказчика' : paint.paintCategoryName
       calc.paintId.value = paintId
       calc.paintColorId.value = paintColorId
       calc.paintSelectionUnavailable.value = false

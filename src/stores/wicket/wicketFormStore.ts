@@ -243,6 +243,7 @@ const doesPaintingFrameCode = computed(() => isParticipantRole(doesPaintingFrame
 const providesPaintCode = computed(() => isParticipantRole(providesPaint.value) ? providesPaint.value : null)
 const providesPrimerCode = computed(() => isParticipantRole(providesPrimer.value) ? providesPrimer.value : null)
 const paintName = ref('')
+const paintSummaryCategoryName = ref('')
 const paintId = ref<number | null>(null)
 const colorShieldId = paintId
 const paintColorId = ref<number | null>(null)
@@ -564,6 +565,7 @@ const fieldsFilled = ref<number>(0)
     raspolozheniyePolotna.value = 'vertical'
     shieldType.value = 'noNet'
     paintName.value = ''
+    paintSummaryCategoryName.value = ''
     paintId.value = null
     paintColorId.value = null
     paintSelectionUnavailable.value = false
@@ -942,7 +944,7 @@ const fieldsFilled = ref<number>(0)
       sostoyaniyeProyema,
       raspolozheniyePolotna,
       shieldType,
-      paintName, paintId, paintColorId, paintSelectionUnavailable, paintSelection,
+      paintName, paintSummaryCategoryName, paintId, paintColorId, paintSelectionUnavailable, paintSelection,
       colorShieldId,
       colorShieldName,
       colorShieldHex,
@@ -1216,6 +1218,7 @@ const fieldsFilled = ref<number>(0)
       { paramCode: 'paintProvider', name: 'Поставщик краски', value: participantRoleLabel('provide', providesPaint.value) },
       { paramCode: 'paintingPerformer', name: 'Окраска каркаса', value: participantRoleLabel('perform', doesPaintingFrame.value) },
     ]
+    if (paintSummaryCategoryName.value) paintingParams.push({ paramCode: 'paintCategory', name: 'Категория краски', value: paintSummaryCategoryName.value })
     if (paintName.value) paintingParams.push({ paramCode: 'paintProduct', name: 'Краска', value: paintName.value })
     if (colorShieldName.value) paintingParams.push({ paramCode: 'color', name: 'Цвет рамы', value: colorShieldName.value })
     if (colorShieldNote.value) paintingParams.push({ paramCode: 'paintNote', name: 'Примечание к цвету краски', value: colorShieldNote.value })
@@ -1356,7 +1359,7 @@ const fieldsFilled = ref<number>(0)
     raspolozheniyePolotna,
     shieldType,
     doesPaintingFrameCode, providesPaintCode, providesPrimerCode,
-    paintName, paintId, paintColorId, paintSelectionUnavailable, paintSelection,
+    paintName, paintSummaryCategoryName, paintId, paintColorId, paintSelectionUnavailable, paintSelection,
     colorShieldId,
     colorShieldName,
     colorShieldHex,

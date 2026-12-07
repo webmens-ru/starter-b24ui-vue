@@ -567,6 +567,7 @@ export interface WicketGetDataResponse extends WicketStructureProperties, Partic
   providesLock?: string | null
   lockInstaller?: string | null
   paintName?: string
+  paintSummaryCategoryName?: string
   colorShieldName?: string
   colorShieldHex?: string | null
   paintSelectionUnavailable?: boolean
