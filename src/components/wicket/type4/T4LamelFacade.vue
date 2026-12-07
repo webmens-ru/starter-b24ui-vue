@@ -108,6 +108,7 @@ async function save(row: LamelRow): Promise<boolean> {
   savingSelection.value = true
   selectionSaveFailed.value = false
   calc.lamelConcaveSideSelectable.value = row.concaveSideSelectable === true
+  calc.lamelWorkingWidthFacade.value = Number(row.workingWidth) || null
   if (!calc.lamelConcaveSideSelectable.value) calc.lamelConcaveSide.value = 'street'
   calc.idFacade.value                = row.id
   calc.materialSupplierFacade.value = row.company

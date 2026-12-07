@@ -500,6 +500,7 @@ export interface LamelFilters {
 
 export interface LamelRow {
   concaveSideSelectable?: boolean
+  workingWidth?: number | string | null
   colors?: Array<{ id: number | string; name: string; label: string; hex?: string | null; image?: string | null }>
   id: string | number
   company: string
@@ -546,6 +547,8 @@ export interface WicketStructureProperties {
 export interface WicketGetDataResponse extends WicketStructureProperties, ParticipantRoleProperties, FillingGroupProperties, FillingSideCountProperties, FillingOrientationProperties, FrameSubtypeProperties, GrilleSideProperties {
   customerNetNote?: string | null
   readonly lamelConcaveSideSelectable?: boolean
+  readonly lamelWorkingWidthFacade?: number | null
+  readonly lamelWorkingWidthYard?: number | null
   grilleSideProblem?: GrilleSideProblem | null
   frameSubtypeProblem?: FrameSubtypeProblem | null
   fillingOrientationProblem?: FillingOrientationProblem | null

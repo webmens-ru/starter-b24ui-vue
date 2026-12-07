@@ -17,6 +17,8 @@ describe('type 4 drawing', () => {
   it('shows the saved concave side on the corresponding elevation', async () => {
     const store = useWicketFormStore()
     store.lamelConcaveSideSelectable = true
+    store.lamelWorkingWidthFacade = 77
+    store.thicknessFacade = ''
     const drawing = mount(Type4Drawing)
     const profile = () => drawing.get('[data-testid="type4-lamella-filling"]').attributes('data-profile-face')
     expect(profile()).toBe('concave')

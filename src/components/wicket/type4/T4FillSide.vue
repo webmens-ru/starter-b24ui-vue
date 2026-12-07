@@ -21,6 +21,9 @@ const fillSideOptions = fillingSideCountOptions()
 const materialOptions = fillingMaterialGroupOptions(['lamella'])
 
 function clearFacadeSelection() {
+  calc.lamelConcaveSideSelectable.value = false
+  calc.lamelConcaveSide.value = 'street'
+  calc.lamelWorkingWidthFacade.value = null
   calc.idFacade.value = ''
   calc.materialSupplierFacade.value = ''
   calc.materialFacade.value = ''
@@ -31,6 +34,7 @@ function clearFacadeSelection() {
 }
 
 function clearYardSelection() {
+  calc.lamelWorkingWidthYard.value = null
   calc.idYard.value = ''
   calc.materialSupplierYard.value = ''
   calc.materialYard.value = ''

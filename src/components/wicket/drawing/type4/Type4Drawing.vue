@@ -44,7 +44,9 @@ function netTile(net: { area: { width: number; height: number }; image: string; 
 }
 const yardMaterial = computed(() => yard.value && calc.fillSide.value === 2)
 const hasFill = computed(() => showFill.value && calc.fillSide.value !== 0 && Boolean(yardMaterial.value ? calc.idYard.value : calc.idFacade.value))
-const lamellaWidth = computed(() => yardMaterial.value ? calc.thicknessYard.value : calc.thicknessFacade.value)
+const lamellaWidth = computed(() => yardMaterial.value
+  ? calc.lamelWorkingWidthYard.value ?? calc.thicknessYard.value
+  : calc.lamelWorkingWidthFacade.value ?? calc.thicknessFacade.value)
 const fillingError = computed(() => {
   if (error.value || !hasFill.value) return ''
   try {

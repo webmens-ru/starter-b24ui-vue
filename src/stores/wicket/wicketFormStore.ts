@@ -293,6 +293,8 @@ const coatingFacadeHex        = ref<string>('')
 const coatingFacadeImage      = ref<string>('')
 const lamelConcaveSide = ref<'street' | 'yard'>('street')
 const lamelConcaveSideSelectable = ref(false)
+const lamelWorkingWidthFacade = ref<number | null>(null)
+const lamelWorkingWidthYard = ref<number | null>(null)
 const reliefFacadeAlongMode = ref<'stretch' | 'repeat'>('stretch')
 const reliefFacadeAcrossMode = ref<'stretch' | 'repeat'>('repeat')
 const reliefYardAlongMode = ref<'stretch' | 'repeat'>('stretch')
@@ -411,6 +413,7 @@ const fieldsFilled = ref<number>(0)
     coatingFacadeImage.value = ''
     lamelConcaveSide.value = 'street'
     lamelConcaveSideSelectable.value = false
+    lamelWorkingWidthFacade.value = null
     reliefFacadeImage.value = ''
     reliefFacadeAlongMode.value = 'stretch'
     reliefFacadeAcrossMode.value = 'repeat'
@@ -431,6 +434,7 @@ const fieldsFilled = ref<number>(0)
   }
 
   function resetYardFilling(): void {
+    lamelWorkingWidthYard.value = null
     fenceEdgeYardId.value = null
     yardButtTrimCode.value = null
     yardButtTrimSide.value = null
@@ -991,6 +995,8 @@ const fieldsFilled = ref<number>(0)
       reliefFacadeImage,
       lamelConcaveSide,
       lamelConcaveSideSelectable,
+      lamelWorkingWidthFacade,
+      lamelWorkingWidthYard,
       reliefFacadeAlongMode,
       reliefFacadeAcrossMode,
       colorFacadeReverseHex,
@@ -1411,6 +1417,8 @@ const fieldsFilled = ref<number>(0)
     reliefFacadeImage,
     lamelConcaveSide,
     lamelConcaveSideSelectable,
+    lamelWorkingWidthFacade,
+    lamelWorkingWidthYard,
     reliefFacadeAlongMode,
     reliefFacadeAcrossMode,
     colorFacadeReverseHex,
