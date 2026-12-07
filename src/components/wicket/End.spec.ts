@@ -58,7 +58,7 @@ describe('End order composition navigation', () => {
     const calc = useCalculation()
     calc.modelId.value = '3'; calc.fillSide.value = 2
     calc.materialFacadeGlob.value = calc.materialYardGlob.value = 'fence'
-    calc.idFacade.value = 1; calc.idYard.value = 2
+    calc.idFacade.value = 1; calc.idYard.value = 1
     calc.layingFacadeCode.value = calc.layingYardCode.value = 'gap'
     calc.gapName.value = calc.gapYardMm.value = 46
     calc.thicknessFacade.value = calc.thicknessYard.value = '100'

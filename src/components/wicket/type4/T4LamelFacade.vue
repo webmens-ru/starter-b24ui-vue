@@ -234,7 +234,7 @@ function deselectRow() {
 }
 
 function isSelected(row: LamelRow) {
-  return selectedRow.value?.id === row.id
+  return String(selectedRow.value?.id ?? '') === String(row.id)
 }
 
 async function onContinue() {

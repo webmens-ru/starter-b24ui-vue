@@ -29,6 +29,7 @@ function clearFacadeSelection() {
 }
 
 function clearYardSelection() {
+  calc.lamelWorkingWidthYard.value = null
   calc.idYard.value = ''
   calc.materialSupplierYard.value = ''
   calc.materialYard.value = ''

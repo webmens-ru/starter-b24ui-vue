@@ -396,9 +396,9 @@ describe('saveWicketData — данные передаются на бэк', () 
       },
     })
     await new Promise(r => setTimeout(r, 100))
-    expect(lockType.find('input[type="radio"]:checked').exists()).toBe(false)
+    expect(lockType.find('input[name="wicket-lock-set"]:checked').exists()).toBe(false)
     expect(calc.lockSetId.value).toBeNull()
-    await lockType.find('input[type="radio"][value="7"]').setValue()
+    await lockType.find('input[name="wicket-lock-set"][value="7"]').setValue(true)
     await new Promise(r => setTimeout(r, 100))
 
     expect(saveWicketAccessoryComposition).not.toHaveBeenCalled()
@@ -487,7 +487,7 @@ describe('saveWicketData — данные передаются на бэк', () 
 
     expect(saveWicketAccessoryComposition).not.toHaveBeenCalled()
     expect(saveWicketData).not.toHaveBeenCalled()
-    await wrapper.find('input[type="radio"][value="7"]').setValue()
+    await wrapper.find('input[name="wicket-lock-set"][value="7"]').setValue(true)
     await new Promise(r => setTimeout(r, 100))
 
     expect(saveWicketAccessoryComposition).not.toHaveBeenCalled()

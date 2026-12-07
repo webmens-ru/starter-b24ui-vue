@@ -34,8 +34,9 @@ describe('re-enabling filling', () => {
       await wrapper.get('input[name="providesMaterial"][value="manufacturer"]').setValue()
       await flushPromises()
       expect(calc.fillSide.value).toBe(1)
-      expect(calc.raspolozheniyePolotna.value).toBe('vertical')
-      expect(saveWicketData).toHaveBeenLastCalledWith(expect.objectContaining({ fillingOrientationCode: 'vertical' }))
+      const orientation = calc.modelId.value === '6' ? 'horizontal' : 'vertical'
+      expect(calc.raspolozheniyePolotna.value).toBe(orientation)
+      expect(saveWicketData).toHaveBeenLastCalledWith(expect.objectContaining({ fillingOrientationCode: orientation }))
     } finally { wrapper.unmount() }
   })
 })

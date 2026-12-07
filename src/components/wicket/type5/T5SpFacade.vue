@@ -262,7 +262,7 @@ const { sortColumn, sortDirection, sortedRows, sortBy } = useMaterialTableSort((
           </tr>
 
           <tr
-            v-if="selectedRow && !rows.find(r => r.id === selectedRow!.id)"
+            v-if="selectedRow && !sortedRows.some(row => String(row.id) === String(selectedRow!.id))"
             class="bg-blue-100"
           >
             <td class="border border-gray-300 px-2 py-1 text-center">

@@ -257,6 +257,7 @@ export function applyWicketApiFieldMappings(
   }
 
   set('paintId', Object.prototype.hasOwnProperty.call(apiData, 'paintId') ? apiData.paintId : apiData.colorShieldId ?? null)
+  set('paintSummaryCategoryName', typeof apiData.paintSummaryCategoryName === 'string' ? apiData.paintSummaryCategoryName : '')
   if (refMap.paintName) refMap.paintName.value = typeof apiData.paintName === 'string' ? apiData.paintName : ''
   set('paintColorId', apiData.paintColorId ?? null)
   set('paintSelectionUnavailable', Boolean(Number(apiData.paintSelectionUnavailable)))

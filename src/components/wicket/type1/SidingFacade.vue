@@ -366,7 +366,7 @@ const { sortColumn, sortDirection, sortedRows, sortBy } = useMaterialTableSort((
 
           <!-- Сохранённая строка (если не попала в отфильтрованный список) -->
           <tr
-            v-if="selectedRow && !rows.some(isSelected)"
+            v-if="selectedRow && !sortedRows.some(isSelected)"
             class="selected catalog-table-hoverable"
           >
             <td class="text-center">

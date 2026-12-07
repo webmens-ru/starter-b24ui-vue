@@ -324,6 +324,27 @@ describe('FillingAppearanceFields', () => {
     expect(wrapper.emitted('change')).toBeUndefined()
   })
 
+  it('loads the palette for each selected fence row', async () => {
+    apiMocks.getFillingAppearanceOptions.mockImplementation(async (_modelId, _group, fenceId) => ({
+      manufacturers: [],
+      colors: fenceId === 15 ? [sidingOptions.colors[0]] : [sidingOptions.colors[1]],
+    }))
+    const wrapper = mount(FillingAppearanceFields, {
+      props: { modelId: 3, materialGroup: 'fence', fenceId: 15, side: 'facade', showManufacturer: false },
+      global: { stubs: { B24SelectMenu: SelectMenuStub, SelectMenu: SelectMenuStub } },
+    })
+    await flushPromises()
+    expect(apiMocks.getFillingAppearanceOptions).toHaveBeenLastCalledWith(3, 'fence', 15)
+    expect(wrapper.get('[data-testid="appearance-color"]').text()).toContain('RAL 8017')
+
+    await wrapper.setProps({ fenceId: 16 })
+    await flushPromises()
+    expect(apiMocks.getFillingAppearanceOptions).toHaveBeenLastCalledWith(3, 'fence', 16)
+    expect(wrapper.get('[data-testid="appearance-color"]').text()).toContain('RAL 9003')
+    expect(wrapper.get('[data-testid="appearance-color"]').text()).not.toContain('RAL 8017')
+    wrapper.unmount()
+  })
+
   it('clears invalid facade IDs after a material-group reload without choosing a fallback', async () => {
     apiMocks.getFillingAppearanceOptions.mockImplementation(async (_modelId, materialGroup) => (
       materialGroup === 'siding'

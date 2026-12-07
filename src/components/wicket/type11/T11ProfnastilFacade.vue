@@ -2,7 +2,7 @@
 import MaterialSortHeader from '../shared/MaterialSortHeader.vue'
 import { loadMaterialTable, numericMaterialValue, useMaterialTableSort } from '../shared/materialTableSort'
 import { formatMaterialPrice } from '../shared/materialPrice'
-import { ref, reactive, watch, onMounted, computed } from 'vue'
+import { onBeforeUnmount, ref, reactive, watch, onMounted, computed } from 'vue'
 import { useCalculation } from '../../../composables/useCalculation'
 import { getProfnastilTable, saveWicketData, recalculate, type ProfnastilRow, type SidingPagination } from '../../../app/api/wicket'
 import T11FilterDropdown from './T11FilterDropdown.vue'
@@ -38,6 +38,7 @@ const tableLoading = ref(false)
 const pagination   = ref<SidingPagination>({ page: 1, pageSize: 100, totalCount: 0, pageCount: 1 })
 
 let tableRevision = 0
+onBeforeUnmount(() => { tableRevision++ })
 async function loadTable() {
   const revision = ++tableRevision
   const current = () => revision === tableRevision
@@ -225,7 +226,7 @@ const { sortColumn, sortDirection, sortedRows, sortBy } = useMaterialTableSort((
           </tr>
 
           <tr
-            v-if="selectedRow && !rows.find(r => r.id === selectedRow!.id)"
+            v-if="selectedRow && !sortedRows.some(row => String(row.id) === String(selectedRow!.id))"
             class="bg-blue-100"
           >
             <td class="border border-gray-300 px-2 py-1 text-center">

@@ -130,9 +130,9 @@ describe('wicket root/accessory version flow', () => {
 
     const lockType = mount(LockType, mountOptions())
     await vi.waitFor(() => {
-      expect(lockType.find('input[type="radio"][value="7"]').exists()).toBe(true)
+      expect(lockType.find('input[name="wicket-lock-set"][value="7"]').exists()).toBe(true)
     })
-    await lockType.find('input[type="radio"][value="7"]').setValue()
+    await lockType.find('input[name="wicket-lock-set"][value="7"]').setValue(true)
     await vi.waitFor(() => expect(serverLockVersion).toBe(6))
 
     expect(conflicts).toBe(0)
@@ -205,8 +205,8 @@ describe('wicket root/accessory version flow', () => {
     presence.unmount()
 
     const lockType = mount(LockType, mountOptions())
-    await vi.waitFor(() => expect(lockType.find('input[type="radio"][value="7"]').exists()).toBe(true))
-    await lockType.find('input[type="radio"][value="7"]').setValue()
+    await vi.waitFor(() => expect(lockType.find('input[name="wicket-lock-set"][value="7"]').exists()).toBe(true))
+    await lockType.find('input[name="wicket-lock-set"][value="7"]').setValue(true)
     await vi.waitFor(() => expect(serverWicket.lockSetId).toBe(7))
     lockType.unmount()
 
@@ -468,9 +468,9 @@ describe('wicket root/accessory version flow', () => {
     expect(calc.lockPenColorId.value).toBe(5)
     expect(calc.getAccessorySelections().lockComponents).toEqual(existingStandaloneRows)
     const wrapper = mount(LockType, mountOptions())
-    await vi.waitFor(() => expect(wrapper.find('input[type="radio"][value="7"]').exists()).toBe(true))
+    await vi.waitFor(() => expect(wrapper.find('input[name="wicket-lock-set"][value="7"]').exists()).toBe(true))
 
-    await wrapper.find('input[type="radio"][value="7"]').setValue()
+    await wrapper.find('input[name="wicket-lock-set"][value="7"]').setValue(true)
     await vi.waitFor(() => expect(serverWicket.lockSetId).toBe(7))
     expect(rootSavePayload).toMatchObject({
       lockSetId: 7,

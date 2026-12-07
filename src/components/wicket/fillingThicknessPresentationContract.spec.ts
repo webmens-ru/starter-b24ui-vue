@@ -12,7 +12,6 @@ const components = [
 const nonProfnastilComponents = [
   ['type5/T5SpFacade.vue', 8],
   ['type5/T5SpYard.vue', 8],
-  ['type6/T6ZhalyuziFacade.vue', 7],
   ['type7/T7SpFacade.vue', 8],
   ['type8/T8SheetFacade.vue', 8],
 ] as const
@@ -38,7 +37,8 @@ describe('filling thickness presentation contract', () => {
 
     expect(source).toContain('thickness:')
     expect(template).toMatch(/label="Толщина листа"[\s\S]*?data-key="thickness"[\s\S]*?v-model="filters\.thickness"/)
-    expect(template).toContain('>Толщина листа</th>')
+    expect(source).toMatch(/label: 'Толщина листа', value: .*numericMaterialValue\(row\.thickness\)/)
+    expect(template).toContain('<MaterialSortHeader')
     expect(template).toContain('{{ selectedRow.thickness }}')
     expect(template).toContain('{{ row.thickness }}')
     expect(template).toContain(`colspan="${columnCount}"`)
