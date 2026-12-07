@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import MaterialSortHeader from './MaterialSortHeader.vue'
+import { numericMaterialValue, useMaterialTableSort } from './materialTableSort'
 import './catalogTable.css'
 import { formatMaterialPrice } from './materialPrice'
 import { computed } from 'vue'
@@ -32,6 +34,16 @@ function isSelected(row: FenceRow): boolean {
 function selectRow(row: FenceRow): void { emit('select', row) }
 function deselectRow(): void { emit('deselect') }
 function goToPage(page: number): void { emit('page', page) }
+
+const headerClasses = ['catalog-table-choice', 'text-left', 'text-left', 'text-left', 'text-right whitespace-nowrap']
+const columns = [
+  { code: 'selected', label: 'Выбрать', value: isSelected },
+  { code: 'fenceFormName', label: 'Форма', value: (row: FenceRow) => row.fenceFormName },
+  { code: 'profileMarking', label: 'Тип', value: (row: FenceRow) => row.profileMarking ?? row.material ?? '—' },
+  { code: 'typeOfCoating', label: 'Тип покрытия', value: (row: FenceRow) => row.typeOfCoating },
+  { code: 'price', label: 'Цена за пог. м', value: (row: FenceRow) => numericMaterialValue(row.price) },
+]
+const { sortColumn, sortDirection, sortedRows, sortBy } = useMaterialTableSort(() => props.rows, columns, () => props.pagination, () => goToPage(1))
 </script>
 
 <template>
@@ -62,11 +74,10 @@ function goToPage(page: number): void { emit('page', page) }
       <table class="catalog-table">
         <thead class="sticky top-0 z-[9]">
           <tr>
-            <th scope="col" class="catalog-table-choice">Выбрать</th>
-            <th scope="col" class="text-left">Форма</th>
-            <th scope="col" class="text-left">Тип</th>
-            <th scope="col" class="text-left">Тип покрытия</th>
-            <th scope="col" class="text-right whitespace-nowrap">Цена за пог. м</th>
+            <MaterialSortHeader v-for="(column, index) in columns" :key="column.code"
+              :class="headerClasses[index]" :code="column.code" :label="column.label"
+              :direction="sortColumn === column.code ? sortDirection : undefined"
+              :disabled="loading" @sort="sortBy" />
           </tr>
         </thead>
         <tbody>
@@ -75,7 +86,7 @@ function goToPage(page: number): void { emit('page', page) }
           </tr>
 
           <tr
-            v-if="selectedRow && !rows.some(isSelected)"
+            v-if="selectedRow && !sortedRows.some(isSelected)"
             class="selected catalog-table-hoverable"
             @click="deselectRow"
           >
@@ -89,7 +100,7 @@ function goToPage(page: number): void { emit('page', page) }
           </tr>
 
           <tr
-            v-for="row in rows"
+            v-for="row in sortedRows"
             :key="row.id"
             class="catalog-table-hoverable"
             :class="{ selected: isSelected(row) }"

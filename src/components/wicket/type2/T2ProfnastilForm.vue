@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { loadMaterialTable } from '../shared/materialTableSort'
 import { computed, onMounted, onBeforeUnmount, ref, watch } from 'vue'
 import {
   getType2ProfnastilFormOptions,
@@ -206,7 +207,7 @@ watch(contextKey, () => {
   void loadTable()
 })
 
-async function loadTable(page = 1): Promise<void> {
+async function loadTable(): Promise<void> {
   if (!props.tableMode) return
   const revision = ++tableRevision
   const context = contextKey.value
@@ -214,7 +215,9 @@ async function loadTable(page = 1): Promise<void> {
   tableLoading.value = true
   tableError.value = ''
   try {
-    const result = await getProfnastilTable(calc.modelId.value, tableFilters.value, page)
+    const modelId = calc.modelId.value
+    const requestFilters = { ...tableFilters.value }
+    const result = await loadMaterialTable(page => getProfnastilTable(modelId, requestFilters, page), current)
     if (!current()) return
     tableRows.value = result.table
     tablePagination.value = result.pagination
@@ -224,6 +227,10 @@ async function loadTable(page = 1): Promise<void> {
     if (current()) tableLoading.value = false
   }
 }
+function goToTablePage(page: number): void {
+  if (page >= 1 && page <= tablePagination.value.pageCount) tablePagination.value.page = page
+}
+
 watch(tableFilters, () => { void loadTable() }, { deep: true })
 const tableSelection = computed<ProfnastilRow | null>(() => {
   if (!selectedMaterialId.value) return null
@@ -441,7 +448,7 @@ onMounted(async () => {
       v-if="tableMode" class="col-span-full" :model-id="calc.modelId.value"
       :rows="tableRows" :selected-row="tableSelection" :loading="tableLoading || loading"
       v-model:filters="tableFilters" :pagination="tablePagination"
-      @select="selectTableRow" @deselect="deselectTableRow" @page="loadTable"
+      @select="selectTableRow" @deselect="deselectTableRow" @page="goToTablePage"
     >
       <template #appearance>
         <T2ProfnastilFields v-bind="fieldBindings" />

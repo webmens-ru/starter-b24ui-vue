@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { loadMaterialTable } from '../shared/materialTableSort'
 import { ref, reactive, watch, nextTick, onBeforeUnmount, onMounted, computed } from 'vue'
 import { useCalculation } from '../../../composables/useCalculation'
 import { getFillingAppearanceOptions, getFenceTable, saveWicketData, recalculate, type FenceRow, type SidingPagination } from '../../../app/api/wicket'
@@ -64,7 +65,7 @@ const currentPage  = ref(1)
 let tableRevision = 0
 const pagination   = ref<SidingPagination>({ page: 1, pageSize: 100, totalCount: 0, pageCount: 1 })
 
-async function loadTable(page = currentPage.value) {
+async function loadTable() {
   if (materialLocked.value) {
     const changed = String(calc.idYard.value) !== String(calc.idFacade.value)
     const snapshot = await inheritedYardLaying(calc, inheritedMode.value, inheritedGap.value)
@@ -79,7 +80,9 @@ async function loadTable(page = currentPage.value) {
   const current = () => isCurrent() && revision === tableRevision
   tableLoading.value = true
   try {
-    const result = await getFenceTable(calc.modelId.value, { ...filters, widthFence: widthLocked.value ? [String(calc.thicknessFacade.value)] : filters.widthFence }, page)
+    const modelId = calc.modelId.value
+    const requestFilters = { ...filters, widthFence: widthLocked.value ? [String(calc.thicknessFacade.value)] : filters.widthFence }
+    const result = await loadMaterialTable(page => getFenceTable(modelId, requestFilters, page), current)
     if (!current()) return
     rows.value        = result.table
     pagination.value  = result.pagination
@@ -95,12 +98,13 @@ async function loadTable(page = currentPage.value) {
 
 function goToPage(page: number) {
   if (page < 1 || page > pagination.value.pageCount) return
-  loadTable(page)
+  currentPage.value = page
+  pagination.value.page = page
 }
 
 watch(filters, () => {
   currentPage.value = 1
-  loadTable(1)
+  loadTable()
 }, { deep: true })
 
 // Восстановление при загрузке данных (редактирование): id_yard может появиться после монтирования

@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import MaterialSortHeader from '../shared/MaterialSortHeader.vue'
+import { loadMaterialTable, numericMaterialValue, useMaterialTableSort } from '../shared/materialTableSort'
 import '../shared/catalogTable.css'
 import { formatMaterialPrice } from '../shared/materialPrice'
 import { ref, reactive, watch, onMounted, onBeforeUnmount, computed } from 'vue'
@@ -53,7 +55,7 @@ watch(catalogContext, () => {
   tableRevision++
   rows.value = []
   selectedRow.value = null
-  void loadTable(1)
+  void loadTable()
 })
 const currentPage  = ref(1)
 const pagination   = ref<SidingPagination>({ page: 1, pageSize: 100, totalCount: 0, pageCount: 1 })
@@ -62,13 +64,15 @@ const appearanceFields = ref<{ validate: () => boolean } | null>(null)
 const appearanceSaving = appearanceSave.saving
 const appearanceSaveFailed = appearanceSave.failed
 
-async function loadTable(page = currentPage.value) {
+async function loadTable() {
   const revision = ++tableRevision
   const context = catalogContext.value
   const current = () => !disposed && revision === tableRevision && context === catalogContext.value
   tableLoading.value = true
   try {
-    const result = await getSidingTable(calc.modelId.value, filters, page)
+    const modelId = calc.modelId.value
+    const requestFilters = { ...filters }
+    const result = await loadMaterialTable(page => getSidingTable(modelId, requestFilters, page), current)
     if (!current()) return
     rows.value       = result.table
     pagination.value = result.pagination
@@ -84,12 +88,13 @@ async function loadTable(page = currentPage.value) {
 
 function goToPage(page: number) {
   if (page < 1 || page > pagination.value.pageCount) return
-  loadTable(page)
+  currentPage.value = page
+  pagination.value.page = page
 }
 
 watch(filters, () => {
   currentPage.value = 1
-  loadTable(1)
+  loadTable()
 }, { deep: true })
 
 // Восстановление при загрузке данных (редактирование): id_yard может появиться после монтирования
@@ -273,6 +278,16 @@ onMounted(async () => {
   // Восстановление из calc — через watch(id_yard) с immediate: true
   await loadTable()
 })
+
+const headerClasses = ['catalog-table-choice', 'text-left', 'text-left', 'text-left', 'text-right whitespace-nowrap']
+const columns = [
+  { code: 'selected', label: 'Выбрать', value: isSelected },
+  { code: 'material', label: 'Материал', value: (row: SidingRow) => row.material },
+  { code: 'form', label: 'Форма', value: (row: SidingRow) => row.form },
+  { code: 'typeOfCoating', label: 'Тип покрытия', value: (row: SidingRow) => row.typeOfCoating },
+  { code: 'price', label: 'Цена за пог. м', value: (row: SidingRow) => numericMaterialValue(row.priceMp) },
+]
+const { sortColumn, sortDirection, sortedRows, sortBy } = useMaterialTableSort(() => rows.value, columns, () => pagination.value, () => goToPage(1))
 </script>
 
 <template>
@@ -337,11 +352,10 @@ onMounted(async () => {
       <table class="catalog-table">
         <thead class="sticky top-0 z-[9]">
           <tr>
-            <th scope="col" class="catalog-table-choice">Выбрать</th>
-            <th scope="col" class="text-left">Материал</th>
-            <th scope="col" class="text-left">Форма</th>
-            <th scope="col" class="text-left">Тип покрытия</th>
-            <th scope="col" class="text-right whitespace-nowrap">Цена за пог. м</th>
+            <MaterialSortHeader v-for="(column, index) in columns" :key="column.code"
+              :class="headerClasses[index]" :code="column.code" :label="column.label"
+              :direction="sortColumn === column.code ? sortDirection : undefined"
+              :disabled="tableLoading" @sort="sortBy" />
           </tr>
         </thead>
         <tbody>
@@ -351,7 +365,7 @@ onMounted(async () => {
 
           <!-- Сохранённая строка (если не попала в отфильтрованный список) -->
           <tr
-            v-if="selectedRow && !rows.some(isSelected)"
+            v-if="selectedRow && !sortedRows.some(isSelected)"
             class="selected catalog-table-hoverable"
           >
             <td class="text-center">
@@ -369,7 +383,7 @@ onMounted(async () => {
           </tr>
 
           <tr
-            v-for="row in rows"
+            v-for="row in sortedRows"
             :key="row.id"
             class="catalog-table-hoverable"
             :class="{ selected: isSelected(row) }"

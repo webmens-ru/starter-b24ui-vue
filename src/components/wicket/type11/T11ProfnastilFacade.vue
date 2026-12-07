@@ -1,6 +1,8 @@
 <script setup lang="ts">
+import MaterialSortHeader from '../shared/MaterialSortHeader.vue'
+import { loadMaterialTable, numericMaterialValue, useMaterialTableSort } from '../shared/materialTableSort'
 import { formatMaterialPrice } from '../shared/materialPrice'
-import { ref, reactive, watch, onMounted, computed } from 'vue'
+import { onBeforeUnmount, ref, reactive, watch, onMounted, computed } from 'vue'
 import { useCalculation } from '../../../composables/useCalculation'
 import { getProfnastilTable, saveWicketData, recalculate, type ProfnastilRow, type SidingPagination } from '../../../app/api/wicket'
 import T11FilterDropdown from './T11FilterDropdown.vue'
@@ -34,31 +36,40 @@ const rows         = ref<ProfnastilRow[]>([])
 const selectedRow  = ref<ProfnastilRow | null>(null)
 const tableLoading = ref(false)
 const currentPage  = ref(1)
+let tableRevision = 0
+onBeforeUnmount(() => { tableRevision++ })
 const pagination   = ref<SidingPagination>({ page: 1, pageSize: 100, totalCount: 0, pageCount: 1 })
 
-async function loadTable(page = currentPage.value) {
+async function loadTable() {
+  const revision = ++tableRevision
+  const current = () => revision === tableRevision
   tableLoading.value = true
   try {
-    const result = await getProfnastilTable(calc.modelId.value, filters, page)
+    const modelId = calc.modelId.value
+    const requestFilters = { ...filters }
+    const result = await loadMaterialTable(page => getProfnastilTable(modelId, requestFilters, page), current)
+    if (!current()) return
     rows.value        = result.table
     pagination.value  = result.pagination
     currentPage.value = result.pagination.page
   } catch (e) {
+    if (!current()) return
     console.warn('getProfnastilTable недоступен:', e)
     rows.value = []
   } finally {
-    tableLoading.value = false
+    if (current()) tableLoading.value = false
   }
 }
 
 function goToPage(page: number) {
   if (page < 1 || page > pagination.value.pageCount) return
-  loadTable(page)
+  currentPage.value = page
+  pagination.value.page = page
 }
 
 watch(filters, () => {
   currentPage.value = 1
-  loadTable(1)
+  loadTable()
 }, { deep: true })
 
 watch(() => calc.idFacade.value, async (val) => {
@@ -159,6 +170,15 @@ onMounted(async () => {
   calc.setActivePage('page2_facade_profnastil')
   await loadTable()
 })
+
+const headerClasses = ['border border-gray-300 px-2 py-1 text-left', 'border border-gray-300 px-2 py-1 text-left', 'border border-gray-300 px-2 py-1 text-left', 'border border-gray-300 px-2 py-1 text-right whitespace-nowrap']
+const columns = [
+  { code: 'selected', label: 'Выбрать', value: isSelected },
+  { code: 'material', label: 'Материал', value: (row: ProfnastilRow) => row.material },
+  { code: 'typeOfCoating', label: 'Тип покрытия', value: (row: ProfnastilRow) => row.typeOfCoating },
+  { code: 'price', label: 'Цена за м²', value: (row: ProfnastilRow) => numericMaterialValue(row.priceM2) },
+]
+const { sortColumn, sortDirection, sortedRows, sortBy } = useMaterialTableSort(() => rows.value, columns, () => pagination.value, () => goToPage(1))
 </script>
 
 <template>
@@ -199,10 +219,10 @@ onMounted(async () => {
       <table class="w-full border-collapse text-sm">
         <thead class="sticky top-0 z-[9] bg-gray-100">
           <tr>
-            <th class="border border-gray-300 px-2 py-1 text-left">Выбрать</th>
-            <th class="border border-gray-300 px-2 py-1 text-left">Материал</th>
-            <th class="border border-gray-300 px-2 py-1 text-left">Тип покрытия</th>
-            <th class="border border-gray-300 px-2 py-1 text-right whitespace-nowrap">Цена за м²</th>
+            <MaterialSortHeader v-for="(column, index) in columns" :key="column.code"
+              :class="headerClasses[index]" :code="column.code" :label="column.label"
+              :direction="sortColumn === column.code ? sortDirection : undefined"
+              :disabled="tableLoading" @sort="sortBy" />
           </tr>
         </thead>
         <tbody>
@@ -211,7 +231,7 @@ onMounted(async () => {
           </tr>
 
           <tr
-            v-if="selectedRow && !rows.find(r => r.id === selectedRow!.id)"
+            v-if="selectedRow && !sortedRows.some(row => String(row.id) === String(selectedRow!.id))"
             class="bg-blue-100"
           >
             <td class="border border-gray-300 px-2 py-1 text-center">
@@ -223,7 +243,7 @@ onMounted(async () => {
           </tr>
 
           <tr
-            v-for="row in rows"
+            v-for="row in sortedRows"
             :key="row.id"
             :class="isSelected(row) ? 'bg-blue-100' : 'hover:bg-gray-50'"
           >

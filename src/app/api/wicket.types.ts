@@ -450,6 +450,10 @@ export interface FenceFilters {
 }
 
 export interface FenceRow {
+  fenceFormName?: string | null
+  profileMarking?: string | null
+  manufacturerId?: number | string | null
+  manufacturerName?: string | null
   id: string | number
   typeOfCoatingId?: number | null
   company: string

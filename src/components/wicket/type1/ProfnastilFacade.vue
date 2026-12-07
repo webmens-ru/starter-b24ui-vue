@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { loadMaterialTable } from '../shared/materialTableSort'
 import { ref, reactive, watch, onMounted, onBeforeUnmount, computed } from 'vue'
 import { useCalculation } from '../../../composables/useCalculation'
 import { parseFillingDrawingDescriptor } from '../../../app/api/fillingDrawingProfiles'
@@ -52,7 +53,7 @@ watch(catalogContext, () => {
   tableRevision++
   rows.value = []
   selectedRow.value = null
-  void loadTable(1)
+  void loadTable()
 })
 const currentPage  = ref(1)
 const pagination   = ref<SidingPagination>({ page: 1, pageSize: 100, totalCount: 0, pageCount: 1 })
@@ -72,13 +73,15 @@ const colorSelectItems = computed(() =>
   colors.value.map((c) => ({ id: c.id, label: c.name })),
 )
 
-async function loadTable(page = currentPage.value) {
+async function loadTable() {
   const revision = ++tableRevision
   const context = catalogContext.value
   const current = () => !disposed && revision === tableRevision && context === catalogContext.value
   tableLoading.value = true
   try {
-    const result = await getProfnastilTable(calc.modelId.value, filters, page)
+    const modelId = calc.modelId.value
+    const requestFilters = { ...filters }
+    const result = await loadMaterialTable(page => getProfnastilTable(modelId, requestFilters, page), current)
     if (!current()) return
     rows.value        = result.table
     pagination.value  = result.pagination
@@ -107,12 +110,13 @@ async function loadColors() {
 
 function goToPage(page: number) {
   if (page < 1 || page > pagination.value.pageCount) return
-  loadTable(page)
+  currentPage.value = page
+  pagination.value.page = page
 }
 
 watch(filters, () => {
   currentPage.value = 1
-  loadTable(1)
+  loadTable()
 }, { deep: true })
 
 function clearColor() {
