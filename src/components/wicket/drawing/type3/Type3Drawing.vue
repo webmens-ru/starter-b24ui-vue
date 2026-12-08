@@ -52,7 +52,7 @@ const { geometry, error: drawingError } = useDrawingGeometry(() => buildType3Geo
   gapYardMm: calc.gapYardMm.value,
   thicknessYard: calc.thicknessYard.value,
   thicknessFacade: calc.thicknessFacade.value,
-  raspolozheniyePolotna: calc.fillSide.value === 0 ? undefined : calc.raspolozheniyePolotna.value,
+  raspolozheniyePolotna: calc.fillSide.value === 0 && !calc.raspolozheniyePolotna.value ? undefined : calc.raspolozheniyePolotna.value,
   jumperPlacement: calc.jumperPlacement.value,
   jumperPlacementProblem: calc.jumperPlacementProblem.value,
   postsPresenceProblem: calc.postsPresenceProblem.value,

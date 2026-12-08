@@ -38,7 +38,7 @@ describe('explicit filling orientation choice', () => {
     wrapper.unmount()
   })
 
-  it('places the orientation before the material supplier and hides it for fixed louvers or no filling', () => {
+  it('places the orientation before the material supplier and shows it without filling, and hides it for fixed louvers', () => {
     const calc = useCalculation()
     calc.fillSide.value = 1
     const wrapper = mount(MaterialProvider, { props: { persist: async () => {}, defaultFacadeGroup: 'profnastil' } })
@@ -50,7 +50,7 @@ describe('explicit filling orientation choice', () => {
       calc.modelId.value = model
       calc.fillSide.value = sideCount
       const hidden = mount(MaterialProvider, { props: { persist: async () => {}, defaultFacadeGroup: 'profnastil' } })
-      expect(hidden.find('input[name="fillingOrientationCode"]').exists()).toBe(false)
+      expect(hidden.find('input[name="fillingOrientationCode"]').exists()).toBe(sideCount === 0)
       hidden.unmount()
     }
   })

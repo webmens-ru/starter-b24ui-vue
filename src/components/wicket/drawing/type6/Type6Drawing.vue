@@ -27,7 +27,7 @@ const { geometry: g, error } = useDrawingGeometry(() => buildRetainedFrameGeomet
   widthSidePart: calc.widthSidePart.value, grilleLocation: calc.grilleLocation.value,
   upperGrilleNetImage: calc.upperGrilleNetImage.value, lowerGrilleNetImage: calc.lowerGrilleNetImage.value,
   sideGrilleNetImage: calc.sideGrilleNetImage.value,
-  raspolozheniyePolotna: calc.fillSide.value === 0 ? undefined : calc.raspolozheniyePolotna.value,
+  raspolozheniyePolotna: calc.fillSide.value === 0 && !calc.raspolozheniyePolotna.value ? undefined : calc.raspolozheniyePolotna.value,
 }, 60, {
   top: calc.netWidthProviderTop.value !== '',
   lower: calc.netWidthProviderLower.value !== '',

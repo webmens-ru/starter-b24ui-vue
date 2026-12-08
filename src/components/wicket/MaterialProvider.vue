@@ -14,7 +14,7 @@ const calc = useCalculation()
 const props = defineProps<{ persist: () => Promise<void>; defaultFacadeGroup: FillingMaterialGroup }>()
 const busy = ref(false)
 const saveError = ref('')
-const showOrientation = computed(() => String(calc.modelId.value) !== '6' && calc.fillSide.value !== 0)
+const showOrientation = computed(() => String(calc.modelId.value) !== '6' || calc.fillSide.value === 0)
 let disposed = false
 const selectionContext = () => `${calc.orderId.value}:${calc.productRowId.value}:${calc.modelId.value}`
 const ownerContext = selectionContext()
@@ -27,7 +27,7 @@ async function persist(): Promise<void> {
 
 async function selectOrientation(orientation: FillingOrientation): Promise<void> {
   const owner = calc.getCurrentProductRowContext()
-  const changed = calc.raspolozheniyePolotna.value !== orientation
+  const changed = calc.fillSide.value !== 0 && calc.raspolozheniyePolotna.value !== orientation
   const clearLaying = changed && String(owner.modelId) === '3'
   if (changed) calc.markFillingForRecalculation()
   calc.raspolozheniyePolotna.value = orientation
@@ -86,7 +86,7 @@ const choice = computed({
     } else if (value === 'manufacturer' || value === 'customer') {
       if (calc.fillSide.value === 0) {
         calc.clearFilling()
-        calc.raspolozheniyePolotna.value = 'vertical'
+        calc.raspolozheniyePolotna.value ||= 'vertical'
         calc.fillSide.value = 1
         calc.materialFacadeGlob.value = props.defaultFacadeGroup
       }

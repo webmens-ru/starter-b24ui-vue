@@ -49,7 +49,7 @@ const { geometry, error: drawingError } = useDrawingGeometry(() => computeType2G
   colorFacadeReverseImage: calc.colorFacadeReverseImage?.value,
   colorYardHex: calc.colorYardHex?.value,
   colorYardImage: calc.colorYardImage?.value,
-  raspolozheniyePolotna: calc.fillSide.value === 0 ? undefined : calc.raspolozheniyePolotna.value,
+  raspolozheniyePolotna: calc.fillSide.value === 0 && !calc.raspolozheniyePolotna.value ? undefined : calc.raspolozheniyePolotna.value,
   colorShieldHex: calc.colorShieldHex.value,
   sideGrilleNetImage: calc.sideGrilleNetImage?.value,
   lowerGrilleNetImage: calc.lowerGrilleNetImage?.value,

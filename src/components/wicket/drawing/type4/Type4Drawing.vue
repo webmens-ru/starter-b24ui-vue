@@ -24,7 +24,7 @@ const { geometry: g, error } = useDrawingGeometry(() => buildType4Geometry({
   widthSidePart: calc.widthSidePart.value, grilleLocation: calc.grilleLocation.value,
   upperGrilleNetImage: calc.upperGrilleNetImage.value, lowerGrilleNetImage: calc.lowerGrilleNetImage.value,
   sideGrilleNetImage: calc.sideGrilleNetImage.value,
-  raspolozheniyePolotna: calc.fillSide.value === 0 ? undefined : calc.raspolozheniyePolotna.value,
+  raspolozheniyePolotna: calc.fillSide.value === 0 && !calc.raspolozheniyePolotna.value ? undefined : calc.raspolozheniyePolotna.value,
 }))
 const netRatios = ref<Record<string, number>>({})
 watch(() => error.value ? [] : g.value.netAreas.map(net => net.image), (images, _, cleanup) => {

@@ -50,9 +50,9 @@ export function fillingSection(
     'fillingOrientation', 'filling', 'fillingFacade', 'fenceLayingFacade', 'fillingYard', 'fenceLayingYard', 'yardFenceTrim', 'fenceLaying',
   ], pages)
   result.next = (from, state) => {
+    if (from === 'page2' && hasInvalidFillingOrientation(state)) return 'page2'
     if (state.fillSide === 0) return undefined
     if (!isFillingSideCount(state.fillSide)) return 'page2'
-    if (from === 'page2' && hasInvalidFillingOrientation(state)) return 'page2'
     if (state.providesMaterial === 'customer') return undefined
     return next(from, state)
   }

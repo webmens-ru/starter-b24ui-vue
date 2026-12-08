@@ -45,6 +45,6 @@ export interface WicketSharedNavState {
 }
 
 export function hasInvalidFillingOrientation(state: WicketSharedNavState): boolean {
-  return state.modelId !== '6' && state.fillSide !== 0
+  return (state.modelId !== '6' || state.fillSide === 0)
     && state.raspolozheniyePolotna !== undefined && !isFillingOrientation(state.raspolozheniyePolotna)
 }

@@ -13,6 +13,7 @@ export async function saveNoFilling(calc: ReturnType<typeof useCalculation>): Pr
   await saveWicketData({
     ...calc.getBaseSavePayload(),
     fillingSideCount: 0,
+    fillingOrientationCode: calc.raspolozheniyePolotna.value || null,
     providesMaterial: calc.providesMaterial.value,
   })
   if (calc.priceRetail.value) {

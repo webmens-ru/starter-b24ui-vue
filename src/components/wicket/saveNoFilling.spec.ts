@@ -30,7 +30,7 @@ describe('saved no filling price invalidation', () => {
     })
     await expect(saveNoFilling(calc)).resolves.toBe(true)
     const payload = vi.mocked(saveWicketData).mock.lastCall![0]
-    expect(payload).toEqual({ ...calc.getBaseSavePayload(), fillingSideCount: 0, providesMaterial: calc.providesMaterial.value })
+    expect(payload).toEqual({ ...calc.getBaseSavePayload(), fillingSideCount: 0, fillingOrientationCode: calc.raspolozheniyePolotna.value || null, providesMaterial: calc.providesMaterial.value })
     expect(calc.idFacade.value).toBe('')
     expect(calc.idYard.value).toBe('')
     expect(calc.fillSide.value).toBe(0)

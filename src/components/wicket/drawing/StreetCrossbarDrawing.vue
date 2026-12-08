@@ -28,7 +28,7 @@ const { geometry: g, error } = useDrawingGeometry(() => buildStreetCrossbarGeome
   netWidthProviderTop: calc.netWidthProviderTop.value,
   netWidthProviderLower: calc.netWidthProviderLower.value,
   netWidthProviderSide: calc.netWidthProviderSide.value,
-  raspolozheniyePolotna: calc.fillSide.value === 0 ? undefined : calc.raspolozheniyePolotna.value,
+  raspolozheniyePolotna: calc.fillSide.value === 0 && !calc.raspolozheniyePolotna.value ? undefined : calc.raspolozheniyePolotna.value,
 }, props.profileSize, props.count, props.crossbarHeight, props.singleBarRounding))
 const netRatios = ref<Record<string, number>>({})
 watch(() => error.value ? [] : g.value.netAreas.map(net => net.image), (images, _, cleanup) => {

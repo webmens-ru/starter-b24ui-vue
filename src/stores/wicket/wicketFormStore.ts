@@ -518,9 +518,8 @@ const fieldsFilled = ref<number>(0)
     resetYardFilling()
     materialFacadeGlob.value = null
     materialYardGlob.value = null
-    raspolozheniyePolotna.value = null
     materialSelectionProblems.value = []
-    data.value = data.value.filter(block => !['fillingFacade', 'fillingYard', 'fillingOrientation', 'fenceLayingFacade', 'fenceLayingYard'].includes(block.blockCode ?? ''))
+    data.value = data.value.filter(block => !['fillingFacade', 'fillingYard', 'fenceLayingFacade', 'fenceLayingYard'].includes(block.blockCode ?? ''))
   }
 
   /** Сброс полей формы (сессия заказа/шагов — в `wicket-wizard`). */
@@ -858,7 +857,7 @@ const fieldsFilled = ref<number>(0)
       let completed = false
       switch (pageId) {
         case 'page2':
-          completed = isFillingSideCount(fillSide.value) && (modelId === '6' || fillSide.value === 0 || isFillingOrientation(raspolozheniyePolotna.value))
+          completed = isFillingSideCount(fillSide.value) && ((modelId === '6' && fillSide.value !== 0) || isFillingOrientation(raspolozheniyePolotna.value))
           break
         case 'page2_facade_profnastil':
           completed = !!(idFacade.value && String(idFacade.value))
