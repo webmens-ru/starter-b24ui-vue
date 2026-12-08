@@ -151,7 +151,7 @@ onMounted(() => { void loadTypes() })
           <option v-for="type in activeTypes" :key="type.id" :value="type.code">{{ type.name }}</option>
         </select>
       </label>
-      <div class="space-y-1">
+      <div class="min-w-0 space-y-1">
         <label for="additional-material-select" class="block text-sm text-gray-700">Материал</label>
         <B24SelectMenu
           id="additional-material-select"
@@ -163,10 +163,14 @@ onMounted(() => { void loadTypes() })
           placeholder="Выберите материал"
           :search-input="{ placeholder: 'Поиск по названию или артикулу' }"
           :content="{ align: 'start' }"
-          :b24ui="{ content: 'z-[1100] w-[var(--reka-combobox-trigger-width)]', viewport: 'w-full' }"
+          :b24ui="{
+            root: 'w-full',
+            base: 'w-full',
+            content: 'z-[1100] w-[var(--reka-combobox-trigger-width)]',
+            viewport: 'w-full',
+          }"
           :loading="loadingItems"
           :disabled="disabled || loadingItems || !selectedTypeCode"
-          class="w-full"
         >
           <template v-if="selectedItem" #default>
             <span class="flex min-w-0 flex-1 items-center justify-between gap-3">
