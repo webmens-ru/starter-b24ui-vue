@@ -1,3 +1,4 @@
+import { isFillingOrientation } from '../../app/fillingOrientations'
 import type { CoverStripDraft } from '../../components/wicket/coverStripState'
 import type { AdditionalPenMode } from '../../components/wicket/additionalPenModes'
 /**
@@ -41,4 +42,9 @@ export interface WicketSharedNavState {
   raspolozheniyePolotna?: string | null
   shieldType?: string | null
   grilleLocation?: string | null
+}
+
+export function hasInvalidFillingOrientation(state: WicketSharedNavState): boolean {
+  return state.modelId !== '6' && state.fillSide !== 0
+    && state.raspolozheniyePolotna !== undefined && !isFillingOrientation(state.raspolozheniyePolotna)
 }

@@ -1,12 +1,11 @@
 import { coverStripError } from '../../components/wicket/coverStripState'
 import type { WicketRouteSection } from './wicketRoute'
 import { isFillingSideCount } from '../../app/fillingSideCounts'
-import { isFillingOrientation } from '../../app/fillingOrientations'
 import { isFrameSubtypeCode } from '../../app/frameSubtypes'
 import { isGrilleSide } from '../../app/grilleSides'
 import { isOptionPresence } from '../../app/optionPresence'
 import { needsStandardPenCatalog, needsStandardPenSelection } from './penNavigationState'
-import type { WicketSharedNavState } from './wicketNavTypes'
+import { hasInvalidFillingOrientation, type WicketSharedNavState } from './wicketNavTypes'
 
 const ok = () => ({ valid: true, errors: [] })
 const always = () => true
@@ -48,12 +47,12 @@ export function fillingSection(
   last: NonNullable<WicketRouteSection['last']>,
 ): WicketRouteSection {
   const result = section('page2', 'Заполнение', 'fill-side', [
-    'filling', 'fillingFacade', 'fenceLayingFacade', 'fillingYard', 'fenceLayingYard', 'yardFenceTrim', 'fenceLaying',
+    'fillingOrientation', 'filling', 'fillingFacade', 'fenceLayingFacade', 'fillingYard', 'fenceLayingYard', 'yardFenceTrim', 'fenceLaying',
   ], pages)
   result.next = (from, state) => {
     if (state.fillSide === 0) return undefined
     if (!isFillingSideCount(state.fillSide)) return 'page2'
-    if (state.raspolozheniyePolotna !== undefined && !isFillingOrientation(state.raspolozheniyePolotna)) return 'page6'
+    if (from === 'page2' && hasInvalidFillingOrientation(state)) return 'page2'
     if (state.providesMaterial === 'customer') return undefined
     return next(from, state)
   }
@@ -62,6 +61,7 @@ export function fillingSection(
   result.validate = state => {
     if (state.providesMaterial !== 'customer' && ['3', '6'].includes(state.modelId) && state.fillingNeedsRecalculation) return { valid: false, errors: ['Требуется пересчёт'] }
     if (!isFillingSideCount(state.fillSide)) return { valid: false, errors: ['Не выбрано количество сторон заполнения'] }
+    if (hasInvalidFillingOrientation(state)) return { valid: false, errors: ['Выберите расположение полотна'] }
     if (state.providesMaterial === 'customer') return ok()
     if (state.fillSide === 0) return ok()
     const hasFacade = state.idFacade != null && String(state.idFacade).trim() !== ''
@@ -111,16 +111,6 @@ export function shieldSection(): WicketRouteSection {
   result.validate = state => valid(state) ? ok() : { valid: false,
     errors: [isFrameSubtypeCode(state.shieldType) ? 'Выберите расположение решётки' : 'Выберите тип щита'] }
   result.next = (_from, state) => valid(state) ? undefined : 'page3'
-  return result
-}
-
-export function canvasSection(): WicketRouteSection {
-  const result = section('page6', 'Расположение полотна', 'raspolozheniye-polotna', ['fillingOrientation'])
-  result.visible = state => state.fillSide !== 0
-  const valid = (state: WicketSharedNavState) => state.fillSide === 0 || state.raspolozheniyePolotna === undefined
-    || isFillingOrientation(state.raspolozheniyePolotna)
-  result.validate = state => valid(state) ? ok() : { valid: false, errors: ['Выберите расположение полотна'] }
-  result.next = (_from, state) => valid(state) ? undefined : 'page6'
   return result
 }
 

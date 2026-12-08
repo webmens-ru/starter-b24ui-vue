@@ -2,7 +2,6 @@ import type { WicketSharedNavState } from './wicketNavTypes'
 import { defineWicketRoute, type WicketRouteDefinition } from './wicketRoute'
 import {
   shieldSection,
-  canvasSection,
   fillingSection,
   openingSection, postsSection,
   standardTailSections,
@@ -14,7 +13,6 @@ const baseRoute = defineWicketRoute([
   openingSection(),
   postsSection(),
   shieldSection(),
-  canvasSection(),
   fillingSection(
     ['page2', 'page2_facade_fence', 'page2_facade_fence_edge', 'page2_facade_fence_laying', 'page2_yard_fence', 'page2_yard_fence_edge', 'page2_yard_fence_trim'],
     (from, state) => {

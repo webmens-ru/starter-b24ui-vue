@@ -3,7 +3,6 @@ export const WICKET_PROGRESS_STEP_ORDER = [
   'page7',
   'page5',
   'page3',
-  'page6',
   'page2',
   'page_painting',
   'page_priming',
@@ -44,7 +43,9 @@ export function mergeVisitedPages(apiVisited: string[], extraVisited: string[]):
 }
 
 export function normalizeWizardPage(page: string): string {
-  return page === 'page1' ? 'page7' : page
+  if (page === 'page1') return 'page7'
+  if (page === 'page6') return 'page2'
+  return page
 }
 
 /** Все основные шаги от page7 до active включительно + произвольные подшаги из API. */

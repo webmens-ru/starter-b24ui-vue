@@ -9,7 +9,6 @@ import StolbVariantOtkritiya from '../../components/wicket/StolbVariantOtkritiya
 import ShieldType from '../../components/wicket/ShieldType.vue'
 import Painting from '../../components/wicket/Painting.vue'
 import Priming from '../../components/wicket/Priming.vue'
-import RaspolozheniyePolotna from '../../components/wicket/RaspolozheniyePolotna.vue'
 import RazmeryProyema from '../../components/wicket/RazmeryProyema.vue'
 import IsTherelock from '../../components/wicket/IsTherelock.vue'
 import LockType from '../../components/wicket/LockType.vue'
@@ -27,7 +26,6 @@ const stepComponents: Record<string, Component> = {
   page3: ShieldType,
   page_painting: Painting,
   page_priming: Priming,
-  page6: RaspolozheniyePolotna,
   page7: RazmeryProyema,
   page9: IsTherelock,
   page_lock_type: LockType,

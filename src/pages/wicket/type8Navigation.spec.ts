@@ -64,8 +64,8 @@ describe('type8Navigation', () => {
     it('page10, замок нет → page9', () => {
       expect(getPrevPage('page10', state({ isThereLock: 0 }))).toBe('page9')
     })
-    it('page2 → page6', () => {
-      expect(getPrevPage('page2', state())).toBe('page6')
+    it('page2 → page3', () => {
+      expect(getPrevPage('page2', state())).toBe('page3')
     })
     it('первый шаг page7 → null', () => {
       expect(getPrevPage('page7', state())).toBeNull()

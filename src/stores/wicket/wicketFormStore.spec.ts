@@ -291,7 +291,6 @@ describe('wicketFormStore accessory composition', () => {
       'page7',
       'page5',
       'page3',
-      'page6',
       'page2',
       'page_painting',
       'page_priming',
@@ -484,6 +483,18 @@ describe('canonical painting selection', () => {
 })
 
  describe('two pen summaries', () => {
+  it('reopens the historical orientation page as the filling step and preserves its selection', () => {
+    const store = useWicketFormStore()
+    const wizard = useWicketWizardStore()
+    store.loadFromApi({
+      modelId: '2', fillSide: 1, fillingOrientationCode: 'horizontal',
+      activePage: 'page6', visitedPages: ['page7', 'page5', 'page3', 'page6'],
+    })
+    expect(wizard.activePage).toBe('page2')
+    expect(wizard.visitedPages).not.toContain('page6')
+    expect(store.raspolozheniyePolotna).toBe('horizontal')
+  })
+
   it('restores a customer-supplied filling at the provider step instead of the saved catalog page', () => {
     const store = useWicketFormStore()
     const wizard = useWicketWizardStore()
@@ -551,6 +562,6 @@ it('reconstructs legacy type2 progress with shield before orientation and fillin
     openingOptionId: 1, frameSubtypeCode: 'noNet', fillingOrientationCode: 'vertical',
     fillingSideCount: 1, idFacade: 10 })
   const pages = useWicketWizardStore().visitedPages
-  expect(pages.slice(0, 5)).toEqual(['page7', 'page5', 'page3', 'page6', 'page2'])
+  expect(pages.slice(0, 4)).toEqual(['page7', 'page5', 'page3', 'page2'])
   expect(pages).toContain('page2_facade_profnastil')
 })

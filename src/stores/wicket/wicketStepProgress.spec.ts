@@ -5,8 +5,12 @@ describe('wicketStepProgress', () => {
   it('orders primer between paint and lock without unlocking later pages', () => {
     expect(laterWizardStep('page_priming', 'page_painting')).toBe('page_priming')
     expect(laterWizardStep('page_priming', 'page9')).toBe('page9')
-    expect(visitedPagesUpTo('page_priming', [])).toEqual(['page7', 'page5', 'page3', 'page6', 'page2', 'page_painting', 'page_priming'])
+    expect(visitedPagesUpTo('page_priming', [])).toEqual(['page7', 'page5', 'page3', 'page2', 'page_painting', 'page_priming'])
   })
+  it('restores a historical orientation step as filling without duplicate progress entries', () => {
+    expect(visitedPagesUpTo('page6', ['page1', 'page6', 'page2'])).toEqual(['page7', 'page5', 'page3', 'page2'])
+  })
+
   it('keeps the catalog as an optional internal additional-handle step', () => {
     expect(laterWizardStep('page10', 'page_pen_catalog')).toBe('page_pen_catalog')
     expect(visitedPagesUpTo('page_cover_strip', ['page10'])).not.toContain('page_pen_catalog')
@@ -31,7 +35,7 @@ describe('wicketStepProgress', () => {
   })
 
   it('visitedPagesUpTo не открывает шаги дальше active', () => {
-    expect(visitedPagesUpTo('page2', ['page1'])).toEqual(['page7', 'page5', 'page3', 'page6', 'page2'])
+    expect(visitedPagesUpTo('page2', ['page1'])).toEqual(['page7', 'page5', 'page3', 'page2'])
     const calculatedPages = visitedPagesUpTo('page12', ['page1', 'page10'])
     expect(calculatedPages).toContain('page12')
     expect(calculatedPages).not.toContain('page11')

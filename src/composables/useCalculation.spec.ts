@@ -549,7 +549,7 @@ describe('useCalculation', () => {
 
       const allPages = [
         'page2', 'page2_facade_siding', 'page2_facade_profnastil',
-        'page2_yard_siding', 'page2_yard_profnastil', 'page5', 'page3', 'page6',
+        'page2_yard_siding', 'page2_yard_profnastil', 'page5', 'page3',
         'page7', 'page9', 'page_lock_type', 'page10', 'page12',
       ]
 
@@ -557,6 +557,7 @@ describe('useCalculation', () => {
         expect(calc.isPageAccessible(page)).toBe(true)
       }
       expect(calc.isPageAccessible('page11')).toBe(false)
+      expect(calc.isPageAccessible('page6')).toBe(false)
     })
 
     it('при редактировании пустого заказа — доступны только достигнутые этапы', () => {
@@ -570,7 +571,7 @@ describe('useCalculation', () => {
       expect(calc.isPageAccessible('page7')).toBe(true)
       expect(calc.isPageAccessible('page2')).toBe(true)
       expect(calc.isPageAccessible('page5')).toBe(true)
-      expect(calc.isPageAccessible('page6')).toBe(true)
+      expect(calc.isPageAccessible('page6')).toBe(false)
       expect(calc.isPageAccessible('page3')).toBe(true)
       expect(calc.isPageAccessible('page_painting')).toBe(false)
       expect(calc.isPageAccessible('page12')).toBe(false)

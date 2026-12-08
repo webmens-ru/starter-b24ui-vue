@@ -1,12 +1,11 @@
 import type { WicketSharedNavState } from './wicketNavTypes'
 import { defineWicketRoute } from './wicketRoute'
-import { shieldSection, canvasSection, fixedFillingSection, openingSection, postsSection, standardTailSections } from './wicketRouteSections'
+import { shieldSection, fixedFillingSection, openingSection, postsSection, standardTailSections } from './wicketRouteSections'
 
 export const type4Route = defineWicketRoute([
   openingSection(),
   postsSection(),
   shieldSection(),
-  canvasSection(),
   fixedFillingSection('page2_facade_lamel'),
   {
     menu: { page: 'page2_lamel_concave_side', label: 'Установка ламелей', url: 'lamel-concave-side' },

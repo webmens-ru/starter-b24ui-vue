@@ -109,8 +109,8 @@ describe('type5Navigation', () => {
     })
 
     describe('линейная последовательность', () => {
-      it('page2 → page6', () => {
-        expect(getPrevPage('page2', state())).toBe('page6')
+      it('page2 → page3', () => {
+        expect(getPrevPage('page2', state())).toBe('page3')
       })
       it('первый шаг page7 → null', () => {
         expect(getPrevPage('page7', state())).toBeNull()

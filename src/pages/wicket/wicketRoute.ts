@@ -1,5 +1,5 @@
 import type { InjectionKey } from 'vue'
-import type { WicketSharedNavState } from './wicketNavTypes'
+import { hasInvalidFillingOrientation, type WicketSharedNavState } from './wicketNavTypes'
 import { needsStandardPenCatalog, needsStandardPenSelection } from './penNavigationState'
 
 export interface WicketMenuItem {
@@ -54,8 +54,11 @@ export function defineWicketRoute(sections: WicketRouteSection[]): WicketRouteDe
 
   return {
     sections,
-    canNavigate: (_from, to, state) => {
+    canNavigate: (from, to, state) => {
+      if (to === 'page6') return false
       const destination = findSectionIndex(sections, to)
+      const filling = findSectionIndex(sections, 'page2')
+      if (filling >= 0 && from === 'page2' && to !== 'page2' && destination >= filling && hasInvalidFillingOrientation(state)) return false
       const additionalPens = findSectionIndex(sections, 'page_pen_catalog')
       if (additionalPens >= 0) {
         if (to === 'page_pen_catalog' && !needsStandardPenCatalog(state)) return false
@@ -63,7 +66,7 @@ export function defineWicketRoute(sections: WicketRouteSection[]): WicketRouteDe
       }
       if (state.providesMaterial === 'customer') return !to.startsWith('page2_')
       if (state.modelId !== '3' || !state.fillingNeedsRecalculation) return true
-      return destination <= findSectionIndex(sections, 'page2')
+      return destination <= filling
     },
     menu: state => visibleSections(state).map(section => section.menu),
     validations: state => new Map(

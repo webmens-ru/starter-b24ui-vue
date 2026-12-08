@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
-import RaspolozheniyePolotna from './RaspolozheniyePolotna.vue'
+import MaterialProvider from './MaterialProvider.vue'
 import { useCalculation } from '../../composables/useCalculation'
 import { recalculate, saveWicketData } from '../../app/api/wicket'
 import * as orientations from '../../app/fillingOrientations'
@@ -19,6 +19,7 @@ describe('explicit filling orientation choice', () => {
     calc.orderId.value = 42
     calc.productRowId.value = 7
     calc.modelId.value = '2'
+    calc.setActivePage('page2')
     vi.clearAllMocks()
   })
 
@@ -26,15 +27,32 @@ describe('explicit filling orientation choice', () => {
     const calc = useCalculation()
     calc.raspolozheniyePolotna.value = value
     calc.priceRetail.value = 1000
-    const wrapper = mount(RaspolozheniyePolotna, { global: { stubs: ['B24Button'] } })
+    const wrapper = mount(MaterialProvider, { props: { persist: async () => {}, defaultFacadeGroup: 'profnastil' } })
     await flushPromises()
     expect(calc.raspolozheniyePolotna.value).toBe(value)
     expect(saveWicketData).not.toHaveBeenCalled()
     expect(recalculate).not.toHaveBeenCalled()
-    expect(calc.getBaseSavePayload().reachedStep).toBe('page6')
-    expect(wrapper.find('input:checked').exists()).toBe(false)
+    expect(calc.getBaseSavePayload().reachedStep).toBe('page2')
+    expect(wrapper.find('input[name="fillingOrientationCode"]:checked').exists()).toBe(false)
     expect(wrapper.text()).toContain('Выберите расположение полотна')
     wrapper.unmount()
+  })
+
+  it('places the orientation before the material supplier and hides it for fixed louvers or no filling', () => {
+    const calc = useCalculation()
+    calc.fillSide.value = 1
+    const wrapper = mount(MaterialProvider, { props: { persist: async () => {}, defaultFacadeGroup: 'profnastil' } })
+    const direction = wrapper.get('input[name="fillingOrientationCode"]').element
+    const supplier = wrapper.get('input[name="providesMaterial"]').element
+    expect(direction.compareDocumentPosition(supplier) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    wrapper.unmount()
+    for (const [model, sideCount] of [['6', 1], ['2', 0]] as const) {
+      calc.modelId.value = model
+      calc.fillSide.value = sideCount
+      const hidden = mount(MaterialProvider, { props: { persist: async () => {}, defaultFacadeGroup: 'profnastil' } })
+      expect(hidden.find('input[name="fillingOrientationCode"]').exists()).toBe(false)
+      hidden.unmount()
+    }
   })
 
   it('saves the same code after changing both display labels and explicitly repairs only orientation', async () => {
@@ -44,7 +62,7 @@ describe('explicit filling orientation choice', () => {
     const calc = useCalculation()
     calc.raspolozheniyePolotna.value = ''
     calc.fillSide.value = ''
-    const wrapper = mount(RaspolozheniyePolotna, { global: { stubs: ['B24Button'] } })
+    const wrapper = mount(MaterialProvider, { props: { persist: async () => {}, defaultFacadeGroup: 'profnastil' } })
     try {
       await flushPromises()
       expect(wrapper.text()).toContain('Вариант Б')
@@ -67,7 +85,7 @@ describe('explicit filling orientation choice', () => {
     calc.idYard.value = 92
     calc.raspolozheniyePolotna.value = 'vertical'
     calc.gapName.value = 20
-    const wrapper = mount(RaspolozheniyePolotna, { global: { stubs: ['B24Button'] } })
+    const wrapper = mount(MaterialProvider, { props: { persist: async () => {}, defaultFacadeGroup: 'profnastil' } })
     await flushPromises()
     vi.mocked(saveWicketData).mockRejectedValueOnce(new Error('offline'))
     await wrapper.get('input[value="horizontal"]').setValue()
@@ -75,8 +93,10 @@ describe('explicit filling orientation choice', () => {
     expect(calc.fillingNeedsRecalculation.value).toBe(true)
     expect(calc.gapName.value).toBe(20)
     expect(wrapper.text()).toContain('Не удалось сохранить')
-    const allowed = await (wrapper.vm as unknown as { validateBeforeLeave: () => Promise<boolean> }).validateBeforeLeave()
-    expect(allowed).toBe(true)
+    expect(calc.fillingSaveBlocked.value).toBe(true)
+    await wrapper.get('[data-filling-save-retry]').trigger('click')
+    await flushPromises()
+    expect(calc.fillingSaveBlocked.value).toBe(false)
     expect(saveWicketData).toHaveBeenLastCalledWith(expect.objectContaining({
       fillingOrientationCode: 'horizontal', gapName: null, layingFacadeCode: null,
       layingYardCode: null, gapYardMm: null, yardTrimCode: null,

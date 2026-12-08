@@ -57,11 +57,11 @@ describe('explicit filling orientation boundary', () => {
     store.resetFormFields()
     expect(store.raspolozheniyePolotna).toBe('vertical')
   })
-  it('does not leave an explicitly unresolved orientation step', () => {
-    const state = { modelId: '2', materialFacadeGlob: 'siding', materialYardGlob: null, fillSide: 1,
+  it('does not leave filling while the orientation is unresolved', () => {
+    const state = { modelId: '2', materialFacadeGlob: 'profnastil', materialYardGlob: null, fillSide: 1, idFacade: 1,
       isThereLock: 1, providesLock: 'manufacturer', availableSections: [], raspolozheniyePolotna: '' }
-    expect(type2Route.next('page6', state)).toBe('page6')
-    expect(type2Route.validations(state).get('page6')?.valid).toBe(false)
-    expect(type2Route.validations({ ...state, raspolozheniyePolotna: 'horizontal' }).get('page6')?.valid).toBe(true)
+    expect(type2Route.next('page2', state)).toBe('page2')
+    expect(type2Route.validations(state).get('page2')?.valid).toBe(false)
+    expect(type2Route.validations({ ...state, raspolozheniyePolotna: 'horizontal' }).get('page2')?.valid).toBe(true)
   })
 })

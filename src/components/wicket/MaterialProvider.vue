@@ -1,19 +1,57 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
-import { saveWicketData } from '../../app/api/wicket'
+import { computed, onBeforeUnmount, ref } from 'vue'
+import { recalculate, saveWicketData } from '../../app/api/wicket'
 import { participantRoleOptions } from '../../app/participantRoles'
 import type { FillingMaterialGroup } from '../../app/fillingMaterialGroups'
 import { hasInvalidFillingGroupSelection } from '../../app/fillingMaterialGroups'
 import { hasInvalidFillingSideCountSelection } from '../../app/fillingSideCounts'
 import { useCalculation } from '../../composables/useCalculation'
+import { fillingOrientationLabel, type FillingOrientation } from '../../app/fillingOrientations'
+import { acknowledgeGeometryLayingReset, clearedGeometryLaying } from './geometryFillingReset'
+import RaspolozheniyePolotna from './RaspolozheniyePolotna.vue'
 
 const calc = useCalculation()
 const props = defineProps<{ persist: () => Promise<void>; defaultFacadeGroup: FillingMaterialGroup }>()
 const busy = ref(false)
 const saveError = ref('')
+const showOrientation = computed(() => String(calc.modelId.value) !== '6' && calc.fillSide.value !== 0)
+let disposed = false
+const selectionContext = () => `${calc.orderId.value}:${calc.productRowId.value}:${calc.modelId.value}`
+const ownerContext = selectionContext()
+const isCurrent = () => !disposed && selectionContext() === ownerContext
+onBeforeUnmount(() => { disposed = true })
 let retrySave = props.persist
 async function persist(): Promise<void> {
   await save(props.persist)
+}
+
+async function selectOrientation(orientation: FillingOrientation): Promise<void> {
+  const owner = calc.getCurrentProductRowContext()
+  const changed = calc.raspolozheniyePolotna.value !== orientation
+  const clearLaying = changed && String(owner.modelId) === '3'
+  if (changed) calc.markFillingForRecalculation()
+  calc.raspolozheniyePolotna.value = orientation
+  calc.updateOrCreateBlock('fillingOrientation', [
+    { paramCode: 'fillingOrientation', name: 'Расположение полотна', value: fillingOrientationLabel(orientation) },
+  ], 'Расположение полотна')
+
+  await save(async () => {
+    await saveWicketData({
+      ...calc.getBaseSavePayload(),
+      fillingOrientationCode: orientation,
+      ...(clearLaying ? clearedGeometryLaying : {}),
+    })
+    if (!isCurrent()) return
+    if (clearLaying) acknowledgeGeometryLayingReset(calc)
+    if (calc.priceRetail.value) {
+      try {
+        const result = await recalculate({ ...owner })
+        if (isCurrent()) calc.updatePriceBlock(result.priceDealer, result.priceRetail)
+      } catch {
+        // The orientation is already saved.
+      }
+    }
+  })
 }
 
 async function persistNote(): Promise<void> {
@@ -26,15 +64,16 @@ async function persistNote(): Promise<void> {
 }
 
 async function save(operation: () => Promise<void>): Promise<void> {
+  if (busy.value || !isCurrent()) return
   retrySave = operation
   busy.value = true
   calc.fillingSaveBlocked.value = true
   saveError.value = ''
   try {
     await operation()
-    calc.fillingSaveBlocked.value = false
+    if (isCurrent()) calc.fillingSaveBlocked.value = false
   } catch {
-    saveError.value = 'Не удалось сохранить заполнение. Повторите сохранение.'
+    if (isCurrent()) saveError.value = 'Не удалось сохранить заполнение. Повторите сохранение.'
   } finally { busy.value = false }
 }
 const options = [...participantRoleOptions('provide'), { value: 'none', label: 'Без заполнения' }]
@@ -58,6 +97,8 @@ const choice = computed({
 </script>
 
 <template>
+  <RaspolozheniyePolotna v-if="showOrientation" :selected="calc.raspolozheniyePolotna.value"
+    :saving="busy" @select="selectOrientation" />
   <fieldset :disabled="busy" class="min-w-0">
     <legend class="w-full text-center text-xl font-semibold mb-3">Материал заполнения</legend>
     <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 max-w-[800px] mx-auto">

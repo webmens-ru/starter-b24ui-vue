@@ -40,6 +40,7 @@ const RETIRED_STANDALONE_PAGE_IDS = new Set([
 
 const RETIRED_WICKET_PAGES: Record<string, string> = {
   page1: 'page7',
+  page6: 'page2',
   page11: 'page12',
   page2_yard_fence_laying: 'page2_yard_fence',
 }
@@ -829,7 +830,6 @@ const fieldsFilled = ref<number>(0)
           'page7',
           'page5',
           'page3',
-          'page6',
           'page2',
           'page2_facade_profnastil',
           'page_painting',
@@ -840,7 +840,7 @@ const fieldsFilled = ref<number>(0)
           'page_cover_strip',
           'page12',
         ]
-      : ['page7', 'page5', 'page3', 'page6', 'page2', 'page_painting', 'page_priming', 'page9', 'page10', 'page_cover_strip', 'page12']
+      : ['page7', 'page5', 'page3', 'page2', 'page_painting', 'page_priming', 'page9', 'page10', 'page_cover_strip', 'page12']
     const visited: string[] = []
     let active = 'page7'
 
@@ -853,12 +853,12 @@ const fieldsFilled = ref<number>(0)
     }
 
     for (const pageId of stepOrder) {
-      if (fillSide.value === 0 && (pageId === 'page6' || pageId.startsWith('page2_'))) continue
+      if (fillSide.value === 0 && pageId.startsWith('page2_')) continue
       if (providesMaterial.value === 'customer' && pageId.startsWith('page2_')) continue
       let completed = false
       switch (pageId) {
         case 'page2':
-          completed = isFillingSideCount(fillSide.value)
+          completed = isFillingSideCount(fillSide.value) && (modelId === '6' || fillSide.value === 0 || isFillingOrientation(raspolozheniyePolotna.value))
           break
         case 'page2_facade_profnastil':
           completed = !!(idFacade.value && String(idFacade.value))
@@ -871,9 +871,6 @@ const fieldsFilled = ref<number>(0)
           break
         case 'page5':
           completed = openingOptionId.value != null && (Number(openingOptionId.value) || 0) > 0
-          break
-        case 'page6':
-          completed = isFillingOrientation(raspolozheniyePolotna.value)
           break
         case 'page7':
           completed = numGt(widthProyema.value as string | number, 0) && numGt(heightProyema.value as string | number, 0)
@@ -1185,7 +1182,6 @@ const fieldsFilled = ref<number>(0)
       active = computedProgress.activePage
     }
 
-    if (fillSide.value === 0 && active === 'page6') active = 'page2'
     if (fillSide.value === 0 && active.startsWith('page2_')) active = 'page_painting'
     if (providesMaterial.value === 'customer' && active.startsWith('page2_')) active = 'page2'
     if (active === 'page2_lamel_concave_side' && !lamelConcaveSideSelectable.value) active = 'page2_facade_lamel'
@@ -1196,7 +1192,7 @@ const fieldsFilled = ref<number>(0)
         ? mergeVisitedPages(visitedPagesUpTo(active, apiVisited), computedProgress.visitedPages)
         : computedProgress.visitedPages
 
-    if (fillSide.value === 0) w.visitedPages.value = w.visitedPages.value.filter(page => page !== 'page6' && !page.startsWith('page2_'))
+    if (fillSide.value === 0) w.visitedPages.value = w.visitedPages.value.filter(page => !page.startsWith('page2_'))
     else if (providesMaterial.value === 'customer') w.visitedPages.value = w.visitedPages.value.filter(page => !page.startsWith('page2_'))
 
     // Восстанавливаем блоки сводки из загруженных данных
