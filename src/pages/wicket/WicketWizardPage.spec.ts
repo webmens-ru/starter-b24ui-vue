@@ -61,6 +61,12 @@ const wicketRoute: WicketRouteDefinition = {
   prev: () => null,
 }
 
+const WizardButtonStub = {
+  props: ['label', 'disabled'],
+  emits: ['click'],
+  template: '<button :disabled="disabled" @click="$emit(\'click\')">{{ label }}</button>',
+}
+
 function mountPage(stepComponents: Record<string, ReturnType<typeof defineComponent>> = { page7: EmptyStep }) {
   return shallowMount(WicketWizardPage, {
     props: { stepComponents, route: wicketRoute },
@@ -69,6 +75,8 @@ function mountPage(stepComponents: Record<string, ReturnType<typeof defineCompon
         App: { template: '<div><slot /></div>' },
         B24App: { template: '<div><slot /></div>' },
         B24Modal: true,
+        B24Button: WizardButtonStub,
+        Button: WizardButtonStub,
         WicketMenu: true,
         DrawingPanel: true,
         CalculateTable: true,
@@ -448,6 +456,23 @@ describe('WicketWizardPage mobile summary', () => {
 
     expect(wrapper.findComponent(WicketMenu).props('activePage')).toBe('page_painting')
     expect(calc.activePage.value).toBe('page_priming')
+    wrapper.unmount()
+  })
+
+  it('keeps order navigation available on an early step with either summary layout', async () => {
+    mocks.route.query = { orderId: '42', productRowId: '7' }
+    const wrapper = mountPage()
+    await flushPromises()
+    expect(useCalculation().activePage.value).toBe('page7')
+
+    const toggle = wrapper.get('button[title$="сводку"]')
+    if (toggle.attributes('title') === 'Показать сводку') await toggle.trigger('click')
+    expect(wrapper.find('aside [data-testid="wizard-order-return"]').exists()).toBe(true)
+
+    await toggle.trigger('click')
+    expect(wrapper.find('aside [data-testid="wizard-order-return"]').exists()).toBe(false)
+    await wrapper.get('[data-testid="wizard-order-return"]').trigger('click')
+    expect(mocks.navigateToProductRows).toHaveBeenCalledTimes(1)
     wrapper.unmount()
   })
 

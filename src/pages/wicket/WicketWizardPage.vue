@@ -3,7 +3,7 @@ import { shallowRef, ref, computed, onMounted, onUnmounted, watch, provide, type
 import { useRoute } from 'vue-router'
 import { ru } from '@bitrix24/b24ui-nuxt/locale'
 import { withoutSummaryBlock } from '../../app/summaryCodes'
-import { parsePositiveDecimalId } from '../../app/positiveDecimalId'
+import { isPositiveSafeInteger, parsePositiveDecimalId } from '../../app/positiveDecimalId'
 import { navigateToProductRows } from '../../app/productRowReturnNavigation'
 import { coverStripError } from '../../components/wicket/coverStripState'
 import { useCalculation } from '../../composables/useCalculation'
@@ -118,6 +118,10 @@ async function resolveProductRowContext(): Promise<ProductRowContext | null> {
   initGeneration += 1
   navigateToProductRows()
   return null
+}
+
+function returnToOrder(): void {
+  navigateToProductRows()
 }
 
 function isCurrentInitialization(generation: number): boolean {
@@ -589,18 +593,24 @@ async function goBack(): Promise<void> {
       </transition>
 
       <!-- Center: Current form step -->
-      <main class="flex-1 overflow-y-auto bg-gray-50 relative p-[10px]">
-
-        <component
-          v-if="!loadPending && currentComponent"
-          :is="currentComponent"
-          ref="activeStepRef"
-          v-bind="finalStepActions"
-          @next="goNext"
-          @back="goBack"
-          @recover="recoverLouverLayout"
-        />
-      </main>
+      <div class="flex min-w-0 flex-1 flex-col bg-gray-50">
+        <div v-if="!loadPending && !showSummary && activePage !== 'page12'"
+          class="flex justify-end border-b border-gray-200 px-3 py-2">
+          <B24Button label="К заказу" color="air-secondary" data-testid="wizard-order-return"
+            :disabled="!isPositiveSafeInteger(calc.orderId.value)" @click="returnToOrder" />
+        </div>
+        <main class="relative flex-1 overflow-y-auto p-[10px]">
+          <component
+            v-if="!loadPending && currentComponent"
+            :is="currentComponent"
+            ref="activeStepRef"
+            v-bind="finalStepActions"
+            @next="goNext"
+            @back="goBack"
+            @recover="recoverLouverLayout"
+          />
+        </main>
+      </div>
 
       <!-- Toggle button for right panel (fixed, не скроллится) -->
       <button
@@ -628,8 +638,12 @@ async function goBack(): Promise<void> {
         "
       >
         <div class="flex-1">
-          <div v-if="!loadPending && activePage === 'page12'" ref="orderButtonTarget"
-            class="flex justify-center border-b border-gray-200 px-3 py-2" />
+          <div v-if="!loadPending" ref="orderButtonTarget"
+            class="sticky top-0 z-10 flex justify-center border-b border-gray-200 bg-white px-3 py-2">
+            <B24Button v-if="showSummary && activePage !== 'page12'" label="К заказу" color="air-secondary"
+              class="w-full justify-center" data-testid="wizard-order-return"
+              :disabled="!isPositiveSafeInteger(calc.orderId.value)" @click="returnToOrder" />
+          </div>
           <PricePanel />
           <div v-if="!loadPending && activePage === 'page12'" ref="calculateButtonTarget"
             class="flex justify-center border-b border-gray-200 px-3 py-2" />
