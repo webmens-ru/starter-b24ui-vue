@@ -251,7 +251,7 @@ onMounted(async () => {
             v-model="width"
             type="text"
             placeholder="Введите ширину (700–1200)"
-            class="w-full border rounded px-3 py-2 text-base focus:outline-none focus:ring-2 focus:ring-blue-400"
+            class="w-full border rounded bg-white px-3 py-2 text-base focus:outline-none focus:ring-2 focus:ring-blue-400"
             :class="errWidth ? 'border-red-500' : 'border-gray-300'"
             @blur="validateField('width', width)"
             @input="errWidth ? validateField('width', width) : debouncedSave()"
@@ -267,7 +267,7 @@ onMounted(async () => {
             v-model="height"
             type="text"
             placeholder="Введите высоту (1500–2500)"
-            class="w-full border rounded px-3 py-2 text-base focus:outline-none focus:ring-2 focus:ring-blue-400"
+            class="w-full border rounded bg-white px-3 py-2 text-base focus:outline-none focus:ring-2 focus:ring-blue-400"
             :class="errHeight ? 'border-red-500' : 'border-gray-300'"
             @blur="validateField('height', height)"
             @input="errHeight ? validateField('height', height) : debouncedSave()"
@@ -283,7 +283,7 @@ onMounted(async () => {
             v-model="clearance"
             type="text"
             placeholder="Введите просвет (10–100)"
-            class="w-full border rounded px-3 py-2 text-base focus:outline-none focus:ring-2 focus:ring-blue-400"
+            class="w-full border rounded bg-white px-3 py-2 text-base focus:outline-none focus:ring-2 focus:ring-blue-400"
             :class="errClearance ? 'border-red-500' : 'border-gray-300'"
             @blur="validateField('clearance', clearance)"
             @input="errClearance ? validateField('clearance', clearance) : debouncedSave()"
@@ -292,7 +292,7 @@ onMounted(async () => {
         </div>
         <div class="flex flex-col gap-1">
           <label class="font-semibold text-sm" for="opening-note">Примечание</label>
-          <textarea id="opening-note" v-model="note" rows="1" maxlength="1000"
+          <textarea id="opening-note" v-model="note" rows="3" maxlength="1000"
             placeholder="Укажите особенности проёма, например уклон или неровности"
             class="w-full resize-y rounded border border-gray-300 bg-white px-3 py-2"
             @input="debouncedSave" />
