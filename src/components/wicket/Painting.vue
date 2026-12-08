@@ -1,5 +1,8 @@
 <script setup lang="ts">
 import ColorSelectMenu from './shared/ColorSelectMenu.vue'
+import './shared/catalogTable.css'
+import MaterialSortHeader from './shared/MaterialSortHeader.vue'
+import { numericMaterialValue, useMaterialTableSort } from './shared/materialTableSort'
 import PaintCatalogTable from './shared/PaintCatalogTable.vue'
 import { wicketFailureMessage } from '../../app/wicketFailureMessage'
 import { formatMaterialPrice } from './shared/materialPrice'
@@ -57,7 +60,15 @@ const paintItems = computed(() => paints.value
   .filter(item => category.value == null || item.paintCategoryId === category.value)
   .map(item => ({ id: String(item.id), label: materialLabel(item.name, item.priceM2) })))
 const colorItems = computed(() => (selectedPaint.value?.colors ?? []).map(item => ({ id: String(item.id), label: item.label ?? item.name, hex: item.hex })))
-const primerItems = computed(() => [{ id: 'none', label: 'Без грунтовки' }, ...primers.value.map(item => ({ id: String(item.id), label: materialLabel(item.name, item.priceM2) }))])
+const primerSearch = ref('')
+const primerColumns = [
+  { code: 'name', label: 'Грунтовка', value: (item: (typeof primers.value)[number]) => item.name },
+  { code: 'price', label: 'Цена за м²', value: (item: (typeof primers.value)[number]) => numericMaterialValue(item.priceM2) },
+]
+const { sortedRows: sortedPrimers, sortColumn, sortDirection, sortBy } = useMaterialTableSort(() => {
+  const query = primerSearch.value.trim().toLocaleLowerCase('ru')
+  return primers.value.filter(item => item.name.toLocaleLowerCase('ru').includes(query))
+}, primerColumns)
 function materialLabel(name: string, priceM2: number | null | undefined): string {
   return priceM2 == null ? name : `${name} — ${formatMaterialPrice(priceM2)}/м²`
 }
@@ -90,9 +101,9 @@ async function onPaintChange(value: string | number | null): Promise<void> {
   if (selectedPaint.value && (!selectedPaint.value.isFixedColor || draftColorId.value != null)) await save()
 }
 async function onColorChange(value: string | number | null): Promise<void> { if (saving.value) return; draftColorId.value = numberId(value); await save() }
-async function onPrimerChange(value: string | number | null): Promise<void> {
-  if (saving.value) return
-  draftPrimerId.value = value === 'none' ? null : numberId(value)
+async function onPrimerChange(id: number): Promise<void> {
+  if (loading.value || saving.value) return
+  draftPrimerId.value = draftPrimerId.value === id ? null : id
   await save()
 }
 function syncSummary(): void {
@@ -247,10 +258,40 @@ onMounted(async () => { calc.setActivePage(primerStep.value ? 'page_priming' : '
       <p v-if="primerStep && loading">Загрузка грунтовок…</p>
       <div v-if="primerStep && (error || catalogError)" role="alert" class="text-red-600 whitespace-pre-line">{{ error || catalogError }}<B24Button v-if="catalogError" label="Повторить загрузку" :disabled="saving" @click="load" /></div>
       <p v-if="primerStep && !loading && !selectedPaint">Сначала выберите краску на предыдущем шаге.</p>
-      <label v-if="primerStep && selectedPaint" class="flex flex-col gap-2"><span class="font-semibold">Грунтовка (необязательно)</span>
-        <B24SelectMenu data-testid="paint-primer" :model-value="draftPrimerId == null ? 'none' : String(draftPrimerId)" :items="primerItems" value-key="id" :disabled="loading || saving || !primers.length" @update:model-value="onPrimerChange" />
-        <span v-if="!primers.length">Для выбранной краски совместимые грунтовки не заданы.</span>
-      </label>
+      <div v-if="primerStep && selectedPaint" class="flex flex-col gap-2">
+        <p class="font-semibold">Грунтовка (необязательно)</p>
+        <p v-if="!primers.length">Для выбранной краски совместимые грунтовки не заданы.</p>
+        <template v-else>
+          <input v-model="primerSearch" type="search" aria-label="Поиск по названию грунтовки"
+            placeholder="Поиск по названию грунтовки" class="w-full rounded-md border border-gray-300 bg-white px-3 py-2" />
+          <div class="catalog-table-container" tabindex="0" role="region" aria-label="Доступные грунтовки">
+            <table class="catalog-table" data-testid="paint-primer">
+              <thead>
+                <tr>
+                  <th scope="col" class="catalog-table-choice">Выбрать</th>
+                  <MaterialSortHeader v-for="column in primerColumns" :key="column.code"
+                    :code="column.code" :label="column.label" :class="{ 'text-right': column.code === 'price' }"
+                    :direction="sortColumn === column.code ? sortDirection : undefined" @sort="sortBy" />
+                </tr>
+              </thead>
+              <tbody>
+                <tr v-for="item in sortedPrimers" :key="item.id" class="catalog-table-hoverable"
+                  :class="{ selected: draftPrimerId === item.id }">
+                  <td class="catalog-table-choice">
+                    <input type="checkbox" :value="item.id" :aria-label="item.name"
+                      :checked="draftPrimerId === item.id" :disabled="loading || saving" @change="onPrimerChange(item.id)" />
+                  </td>
+                  <td class="font-semibold">{{ item.name }}</td>
+                  <td class="text-right whitespace-nowrap">{{ formatMaterialPrice(item.priceM2) }}</td>
+                </tr>
+                <tr v-if="!sortedPrimers.length">
+                  <td colspan="3" class="text-center text-gray-600">Грунтовки не найдены</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </template>
+      </div>
     </template>
   </div>
 </template>
