@@ -4,6 +4,8 @@ import { computed, onMounted, ref, watch } from 'vue'
 import { getMaterialTypes, getMaterialItems, getStandaloneMaterialItems, type MaterialItemDto, type MaterialTypeDto } from '../../app/api/wicket'
 import type { MaterialParameterSelection, ProductRowInstallationRole } from '../../app/api/productRows'
 
+import { formatOrderPrice } from './orderPrice'
+
 export interface StandaloneMaterialSubmission {
   materialItemId: number
   quantity: number
@@ -46,6 +48,7 @@ const activeTypes = computed(() => types.value.filter(type => (
 const materialOptions = computed(() => items.value.map(item => ({
   id: item.id,
   label: item.article ? `${item.name} · ${item.article}` : item.name,
+  priceLabel: Number.isFinite(item.price) ? formatOrderPrice(item.price) : null,
 })))
 
 const selectedItem = computed(() => items.value.find(item => item.id === selectedMaterialItemId.value) ?? null)
@@ -165,6 +168,15 @@ onMounted(() => { void loadTypes() })
           :disabled="disabled || loadingItems || !selectedTypeCode"
           class="w-full"
         >
+          <template v-if="selectedItem" #default>
+            <span class="flex min-w-0 flex-1 items-center justify-between gap-3">
+              <span class="truncate">{{ selectedItem.name }}<template v-if="selectedItem.article"> · {{ selectedItem.article }}</template></span>
+              <span v-if="Number.isFinite(selectedItem.price)" class="shrink-0 whitespace-nowrap tabular-nums">{{ formatOrderPrice(selectedItem.price) }}</span>
+            </span>
+          </template>
+          <template #item-trailing="{ item }">
+            <span v-if="item.priceLabel" class="whitespace-nowrap tabular-nums">{{ item.priceLabel }}</span>
+          </template>
           <template #empty>Материалы не найдены</template>
         </B24SelectMenu>
       </div>

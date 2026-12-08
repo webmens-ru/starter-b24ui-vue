@@ -102,8 +102,8 @@ describe('AddMaterialProductRow', () => {
     expect(menu.props('searchInput')).toEqual({ placeholder: 'Поиск по названию или артикулу' })
     expect(menu.props('valueKey')).toBe('id')
     expect(menu.props('items')).toEqual([
-      { id: 101, label: 'Замок из каталога · NEW-LOCK' },
-      { id: 102, label: 'Замок для standalone-продажи · STANDALONE-LOCK' },
+      { id: 101, label: 'Замок из каталога · NEW-LOCK', priceLabel: '1\u00a0250,00\u00a0₽' },
+      { id: 102, label: 'Замок для standalone-продажи · STANDALONE-LOCK', priceLabel: '1\u00a0250,00\u00a0₽' },
     ])
     expect(mocks.getStandaloneMaterialItems).toHaveBeenCalledTimes(1)
     expect(mocks.getStandaloneMaterialItems).toHaveBeenCalledWith('lock_component')
@@ -115,7 +115,6 @@ describe('AddMaterialProductRow', () => {
     expect(wrapper.emitted('submit')).toEqual([[
       { materialItemId: 101, quantity: 3, installationRole: null, customerOwned: false, parameters: [] },
     ]])
-    expect(wrapper.text()).not.toContain('1 250')
   })
 
   it('emits a root installation for a customer-owned material without creating goods', async () => {
