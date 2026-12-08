@@ -51,13 +51,15 @@ describe('root lock numeric presence', () => {
     wrapper.unmount()
   })
 
-  it('saves a special lock as a customer-priced lock with a separate installation choice', async () => {
+  it('saves a special lock with automatic manufacturer installation and its note', async () => {
     const calc = useCalculation()
+    calc.lockInstaller.value = 'customer'
     const wrapper = mountPresence()
     await flushPromises()
     expect(wrapper.find('textarea#customerLockNote').exists()).toBe(false)
     await wrapper.get('input[name="providesLock"][value="special"]').setValue()
     await flushPromises()
+    expect(wrapper.find('input[name="lockInstaller"]').exists()).toBe(false)
     expect(calc.isThereLock.value).toBe(1)
     expect(calc.lockSetId.value).toBeNull()
     expect(calc.providesLock.value).toBe('customer')
@@ -72,14 +74,23 @@ describe('root lock numeric presence', () => {
   })
 
   it('restores the special selection and the note when reopening', async () => {
-    useCalculation().loadFromApi({
-      providesLockCode: 'customer', lockSetId: null,
+    const calc = useCalculation()
+    calc.loadFromApi({
+      providesLockCode: 'customer', lockInstallerCode: 'customer', lockSetId: null,
       specialLockConfiguration: 1, customerLockNote: 'Особый замок',
     })
     const wrapper = mountPresence()
     await flushPromises()
     expect(wrapper.get('input[name="providesLock"][value="special"]').element).toHaveProperty('checked', true)
     expect(wrapper.get('textarea#customerLockNote').element).toHaveProperty('value', 'Особый замок')
+    await wrapper.get('textarea#customerLockNote').setValue('Обновлённое примечание')
+    await wrapper.findAll('button').find(button => button.text() === 'Далее')!.trigger('click')
+    await flushPromises()
+    expect(saveWicketData).toHaveBeenCalledWith(expect.objectContaining({
+      specialLockConfiguration: 1, lockInstaller: 'manufacturer',
+    }))
+    expect(saveWicketData).toHaveBeenLastCalledWith(expect.objectContaining({ customerLockNote: 'Обновлённое примечание' }))
+    expect(wrapper.emitted('next')).toHaveLength(1)
     wrapper.unmount()
   })
 

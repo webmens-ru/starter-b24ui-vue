@@ -24,6 +24,7 @@ const saving = ref(false)
 const pendingSelectionSaves = ref(0)
 
 const showLockDetails = computed(() => presence.value === 1)
+const showInstallerChoice = computed(() => showLockDetails.value && providesLock.value === 'customer')
 const showCustomerLockNote = computed(() => showLockDetails.value
   && (providesLock.value === 'customer' || providesLock.value === 'special'))
 
@@ -49,7 +50,7 @@ function syncCalcFields() {
     const usesCustomerLock = showCustomerLockNote.value
     const clearsCatalogLock = usesCustomerLock && (calc.providesLock.value !== 'customer' || calc.specialLockConfiguration.value)
     calc.providesLock.value = usesCustomerLock ? 'customer' : providesLock.value
-    calc.lockInstaller.value = usesCustomerLock ? lockInstaller.value : 'manufacturer'
+    calc.lockInstaller.value = showInstallerChoice.value ? lockInstaller.value : 'manufacturer'
     if (clearsCatalogLock) {
       calc.typeLock.value = ''
       calc.lockSetId.value = null
@@ -176,8 +177,8 @@ async function validateBeforeLeave(): Promise<boolean> {
   const valid = isOptionPresence(presence.value)
   presenceError.value = valid ? '' : 'Выберите наличие замка'
   if (!valid || saving.value || pendingSelectionSaves.value > 0) return false
-  if (showLockDetails.value && providesLock.value === 'manufacturer' && calc.lockInstaller.value !== 'manufacturer') {
-    return save()
+  if (showLockDetails.value && !showInstallerChoice.value && calc.lockInstaller.value !== 'manufacturer' && !await save()) {
+    return false
   }
   if (!showCustomerLockNote.value) return true
 
@@ -259,7 +260,7 @@ defineExpose({ validateBeforeLeave })
         </div>
 
         <!-- Кто выполняет врезку -->
-        <div v-if="showCustomerLockNote">
+        <div v-if="showInstallerChoice">
           <div class="option-grid">
             <label v-for="opt in installerOptions" :key="opt.value" class="lock-card">
               <input v-model="lockInstaller" name="lockInstaller" type="radio" :value="opt.value" class="sr-only" :disabled="saving" @change="save" />
