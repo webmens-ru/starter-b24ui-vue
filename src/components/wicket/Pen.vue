@@ -246,26 +246,6 @@ onMounted(async () => {
     <template v-else>
       <section v-for="(side, index) in sides" :key="side.code" class="flex flex-col gap-3">
         <h2 class="text-lg font-semibold">{{ side.label }}</h2>
-        <p v-if="fixedColors[index]" class="text-sm text-gray-600">
-          Цвет ручки: {{ fixedColors[index]?.label ?? fixedColors[index]?.name }}
-        </p>
-        <label v-else-if="sidePens[index]?.mountingType === 'threaded'
-          && (sidePens[index]?.colors.length ?? 0) > (sidePens[index]?.canUseFrameColor ? 0 : 1)" class="flex flex-col gap-2">
-          <span class="font-semibold">Цвет ручки</span>
-          <select :name="`${side.code}-pen-color`" :value="side.colorId ?? ''"
-            :required="!sidePens[index]?.canUseFrameColor" class="rounded border border-gray-300 bg-white p-2"
-            @change="selectColor(index, $event)">
-            <option value="" :disabled="!sidePens[index]?.canUseFrameColor">
-              {{ sidePens[index]?.canUseFrameColor ? 'Цвет каркаса' : 'Выберите цвет' }}
-            </option>
-            <option v-for="color in sidePens[index]?.colors" :key="color.id" :value="color.id">
-              {{ color.label ?? color.name }}
-            </option>
-          </select>
-        </label>
-        <p v-else-if="sidePens[index]?.mountingType === 'threaded' && !sidePens[index]?.canUseFrameColor"
-          class="text-sm text-gray-600">Для ручки нет доступных цветов</p>
-        <p v-else-if="side.id != null" class="text-sm text-gray-600">Окрашивается в цвет каркаса</p>
         <div class="catalog-table-container pen-table-scroll" tabindex="0" role="region" :aria-label="side.label">
           <table class="catalog-table pen-table">
             <thead>
@@ -287,21 +267,47 @@ onMounted(async () => {
                 <td>Не требуется</td>
                 <td v-if="showPrices" class="text-right">—</td>
               </tr>
-              <tr v-for="pen in penItems" :key="pen.materialItemId" class="catalog-table-hoverable"
-                :class="{ selected: side.id === pen.materialItemId }">
-                <td class="catalog-table-choice">
-                  <input :name="`${side.code}-pen`" type="checkbox" :value="pen.materialItemId" :aria-label="pen.marking"
-                    :checked="side.id === pen.materialItemId" @change="selectPenFromCheckbox(index, pen.materialItemId, $event)" />
-                </td>
-                <td>
-                  <ImageViewer v-if="pen.imageUrls?.length" :title="pen.marking" :images="pen.imageUrls" enlarge compact />
-                  <span v-else aria-label="Фото нет">—</span>
-                </td>
-                <td><span class="line-clamp-2 font-semibold" :title="pen.marking">{{ pen.marking }}</span></td>
-                <td v-if="showPrices" class="text-right whitespace-nowrap" :data-pen-price="`${side.code}-${pen.materialItemId}`">
-                  {{ formatMaterialPrice(pen.price) }}
-                </td>
-              </tr>
+              <template v-for="pen in penItems" :key="pen.materialItemId">
+                <tr class="catalog-table-hoverable"
+                  :class="{ selected: side.id === pen.materialItemId }">
+                  <td class="catalog-table-choice">
+                    <input :name="`${side.code}-pen`" type="checkbox" :value="pen.materialItemId" :aria-label="pen.marking"
+                      :checked="side.id === pen.materialItemId" @change="selectPenFromCheckbox(index, pen.materialItemId, $event)" />
+                  </td>
+                  <td>
+                    <ImageViewer v-if="pen.imageUrls?.length" :title="pen.marking" :images="pen.imageUrls" enlarge compact />
+                    <span v-else aria-label="Фото нет">—</span>
+                  </td>
+                  <td><span class="line-clamp-2 font-semibold" :title="pen.marking">{{ pen.marking }}</span></td>
+                  <td v-if="showPrices" class="text-right whitespace-nowrap" :data-pen-price="`${side.code}-${pen.materialItemId}`">
+                    {{ formatMaterialPrice(pen.price) }}
+                  </td>
+                </tr>
+                <tr v-if="side.id === pen.materialItemId" class="bg-gray-50">
+                  <td :colspan="showPrices ? 4 : 3" class="pen-color-cell">
+                    <p v-if="fixedColors[index]" class="text-sm text-gray-600">
+                      Цвет ручки: {{ fixedColors[index]?.label ?? fixedColors[index]?.name }}
+                    </p>
+                    <label v-else-if="pen.mountingType === 'threaded'
+                      && (pen.colors.length ?? 0) > (pen.canUseFrameColor ? 0 : 1)" class="flex flex-col gap-2">
+                      <span class="font-semibold">Цвет ручки</span>
+                      <select :name="`${side.code}-pen-color`" :value="side.colorId ?? ''"
+                        :required="!pen.canUseFrameColor" class="w-full rounded border border-gray-300 bg-white p-2"
+                        @change="selectColor(index, $event)">
+                        <option value="" :disabled="!pen.canUseFrameColor">
+                          {{ pen.canUseFrameColor ? 'Цвет каркаса' : 'Выберите цвет' }}
+                        </option>
+                        <option v-for="color in pen.colors" :key="color.id" :value="color.id">
+                          {{ color.label ?? color.name }}
+                        </option>
+                      </select>
+                    </label>
+                    <p v-else-if="pen.mountingType === 'threaded' && !pen.canUseFrameColor"
+                      class="text-sm text-gray-600">Для ручки нет доступных цветов</p>
+                    <p v-else class="text-sm text-gray-600">Окрашивается в цвет каркаса</p>
+                  </td>
+                </tr>
+              </template>
             </tbody>
           </table>
         </div>
@@ -321,6 +327,7 @@ onMounted(async () => {
 .pen-table thead { position: sticky; top: 0; z-index: 1; }
 .pen-table th { height: var(--pen-header-height); padding: 6px 12px; }
 .pen-table td { height: var(--pen-row-height); padding: 6px 12px; }
+.pen-table .pen-color-cell { height: auto; padding: 8px 12px; }
 .pen-photo { width: 100px; }
 .pen-price { width: 120px; }
 </style>

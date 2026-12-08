@@ -75,7 +75,7 @@ describe('independent additional pens', () => {
     wrapper.unmount()
   })
 
-  it('shows compact photo tables and places the color control above the selected side table', async () => {
+  it('shows compact photo tables and places the color control immediately below the selected handle', async () => {
     vi.mocked(getAdditionalPens).mockResolvedValueOnce({ items: [
       { materialItemId: 7, marking: 'Ручка', mountingType: 'threaded', canUseFrameColor: true, colors: [{ id: 4, name: 'Чёрный' }], imageUrls: ['/pen.jpg'] },
     ] })
@@ -84,10 +84,14 @@ describe('independent additional pens', () => {
     expect(wrapper.findAll('.pen-table-scroll table')).toHaveLength(2)
     expect(wrapper.findAll('image-viewer-stub[compact="true"]')).toHaveLength(2)
     expect(wrapper.findAll('input[type="checkbox"]')).toHaveLength(4)
-    await wrapper.get('input[name="street-pen"][value="7"]').setValue(true)
-    const color = wrapper.get('select[name="street-pen-color"]')
-    expect(color.element.closest('label')?.nextElementSibling?.classList.contains('pen-table-scroll')).toBe(true)
-    expect(wrapper.find('select[name="yard-pen-color"]').exists()).toBe(false)
+    for (const side of ['street', 'yard']) {
+      const handle = wrapper.get(`input[name="${side}-pen"][value="7"]`)
+      expect(wrapper.find(`select[name="${side}-pen-color"]`).exists()).toBe(false)
+      await handle.setValue(true)
+      const color = wrapper.get(`select[name="${side}-pen-color"]`)
+      expect(color.element.closest('tr')).toBe(handle.element.closest('tr')?.nextElementSibling)
+      expect(color.element.closest('td')?.colSpan).toBe(3)
+    }
   })
 
   it('does not select a first model or save on mount', async () => {
@@ -201,7 +205,7 @@ describe('independent additional pens', () => {
   })
   it('automatically saves the only available handle color and hides the selector', async () => {
     const threaded = {
-      materialItemId: 9, marking: 'Разъёмная', mountingType: 'threaded' as const,
+      materialItemId: 9, marking: 'Разъёмная', mountingType: 'threaded' as const, price: 650,
       canUseFrameColor: false, colors: [{ id: 4, name: 'Чёрный' }],
     }
     vi.mocked(getAdditionalPens).mockResolvedValueOnce({ items: [threaded] })
@@ -211,7 +215,9 @@ describe('independent additional pens', () => {
     await wrapper.get('input[name="street-pen"][value="9"]').setValue(true)
     await flushPromises()
     expect(wrapper.find('select[name="street-pen-color"]').exists()).toBe(false)
-    expect(wrapper.text()).toContain('Чёрный')
+    const selected = wrapper.get('input[name="street-pen"][value="9"]').element.closest('tr')
+    expect(selected?.nextElementSibling?.textContent).toContain('Чёрный')
+    expect(selected?.nextElementSibling?.querySelector('td')?.colSpan).toBe(4)
     expect(await validateBeforeLeave(wrapper)).toBe(true)
     expect(saveWicketData).toHaveBeenLastCalledWith(expect.objectContaining({
       additionalPenStreetMaterialItemId: 9, additionalPenStreetColorId: 4,
