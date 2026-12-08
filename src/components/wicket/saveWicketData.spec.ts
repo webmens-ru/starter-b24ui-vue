@@ -270,7 +270,7 @@ describe('saveWicketData — данные передаются на бэк', () 
     })
   })
 
-  it('IsTherelock сохраняет root-комплект при изменении исполнителя врезки без параметра кабеля', async () => {
+  it('IsTherelock сохраняет root-комплект при автоматическом назначении врезки без параметра кабеля', async () => {
     calc.isThereLock.value = 1
     calc.isThereLockName.value = 'Есть'
     calc.lockSetId.value = 7
@@ -289,7 +289,7 @@ describe('saveWicketData — данные передаются на бэк', () 
 
     expect(saveWicketAccessoryComposition).not.toHaveBeenCalled()
     expect(saveWicketData).not.toHaveBeenCalled()
-    await wrapper.find('input[name="lockInstaller"][value="manufacturer"]').setValue()
+    expect(await wrapper.vm.validateBeforeLeave()).toBe(true)
     await new Promise(r => setTimeout(r, 100))
 
     expect(saveWicketAccessoryComposition).not.toHaveBeenCalled()
@@ -330,7 +330,7 @@ describe('saveWicketData — данные передаются на бэк', () 
     vi.mocked(saveWicketAccessoryComposition).mockClear()
 
     expect(wrapper.find('input[name="providesLock"][value="customer"]:checked').exists()).toBe(true)
-    expect(wrapper.find('input[name="lockInstaller"][value="customer"]:checked').exists()).toBe(true)
+    expect(wrapper.find('input[name="lockInstaller"]').exists()).toBe(false)
     await wrapper.find('input[name="providesLock"][value="manufacturer"]').setValue()
     await new Promise(r => setTimeout(r, 100))
 

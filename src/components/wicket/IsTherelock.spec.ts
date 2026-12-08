@@ -47,7 +47,10 @@ describe('root lock numeric presence', () => {
 
     await wrapper.get('input[name="providesLock"][value="customer"]').setValue()
     await flushPromises()
-    expect(wrapper.find('input[name="lockInstaller"][value="customer"]').exists()).toBe(true)
+    expect(wrapper.find('input[name="lockInstaller"]').exists()).toBe(false)
+    expect(saveWicketData).toHaveBeenLastCalledWith(expect.objectContaining({
+      providesLock: 'customer', lockInstaller: 'manufacturer',
+    }))
     wrapper.unmount()
   })
 

@@ -17,14 +17,12 @@ const presence = ref<OptionPresenceSelection>(null)
 const presenceOptions = optionPresenceOptions('lock')
 const presenceError = ref('')
 const providesLock = ref<string>('manufacturer')
-const lockInstaller = ref<string>('manufacturer')
 const customerLockNote = ref('')
 const noteError = ref('')
 const saving = ref(false)
 const pendingSelectionSaves = ref(0)
 
 const showLockDetails = computed(() => presence.value === 1)
-const showInstallerChoice = computed(() => showLockDetails.value && providesLock.value === 'customer')
 const showCustomerLockNote = computed(() => showLockDetails.value
   && (providesLock.value === 'customer' || providesLock.value === 'special'))
 
@@ -33,11 +31,6 @@ const providesOptions = [
   { value: 'manufacturer', label: 'Замок предоставляет изготовитель' },
   { value: 'customer',     label: 'Замок предоставляет заказчик' },
   { value: 'special',      label: 'Особая конфигурация' },
-]
-
-const installerOptions = [
-  { value: 'manufacturer', label: 'Врезку замка выполняет изготовитель' },
-  { value: 'customer',     label: 'Врезку замка выполняет заказчик' },
 ]
 
 // ─── Синхронизация + сохранение ──────────────────────────────────────────────
@@ -50,7 +43,7 @@ function syncCalcFields() {
     const usesCustomerLock = showCustomerLockNote.value
     const clearsCatalogLock = usesCustomerLock && (calc.providesLock.value !== 'customer' || calc.specialLockConfiguration.value)
     calc.providesLock.value = usesCustomerLock ? 'customer' : providesLock.value
-    calc.lockInstaller.value = showInstallerChoice.value ? lockInstaller.value : 'manufacturer'
+    calc.lockInstaller.value = 'manufacturer'
     if (clearsCatalogLock) {
       calc.typeLock.value = ''
       calc.lockSetId.value = null
@@ -137,7 +130,6 @@ async function save(): Promise<boolean> {
     calc.lockPenColorId.value = previous.lockPenColorId
     presence.value = previous.isThereLock
     providesLock.value = previous.specialLockConfiguration ? 'special' : previous.providesLock
-    lockInstaller.value = previous.lockInstaller
     buildBlock()
     console.warn('saveWicketData:', e)
     presenceError.value = 'Не удалось сохранить параметры замка. Повторите попытку.'
@@ -169,7 +161,6 @@ onMounted(() => {
 
   presence.value = parseOptionPresence(calc.isThereLock.value)
   providesLock.value = calc.specialLockConfiguration.value ? 'special' : calc.providesLock.value
-  lockInstaller.value = calc.lockInstaller.value
   customerLockNote.value = calc.customerLockNote.value
 })
 
@@ -177,7 +168,7 @@ async function validateBeforeLeave(): Promise<boolean> {
   const valid = isOptionPresence(presence.value)
   presenceError.value = valid ? '' : 'Выберите наличие замка'
   if (!valid || saving.value || pendingSelectionSaves.value > 0) return false
-  if (showLockDetails.value && !showInstallerChoice.value && calc.lockInstaller.value !== 'manufacturer' && !await save()) {
+  if (showLockDetails.value && calc.lockInstaller.value !== 'manufacturer' && !await save()) {
     return false
   }
   if (!showCustomerLockNote.value) return true
@@ -257,18 +248,6 @@ defineExpose({ validateBeforeLeave })
             class="block w-full rounded border border-gray-300 bg-white px-3 py-2"
           />
           <p v-if="noteError" role="alert" class="text-sm text-red-500">{{ noteError }}</p>
-        </div>
-
-        <!-- Кто выполняет врезку -->
-        <div v-if="showInstallerChoice">
-          <div class="option-grid">
-            <label v-for="opt in installerOptions" :key="opt.value" class="lock-card">
-              <input v-model="lockInstaller" name="lockInstaller" type="radio" :value="opt.value" class="sr-only" :disabled="saving" @change="save" />
-              <div class="card-content">
-                <span class="block text-sm font-semibold text-center">{{ opt.label }}</span>
-              </div>
-            </label>
-          </div>
         </div>
 
       </template>
