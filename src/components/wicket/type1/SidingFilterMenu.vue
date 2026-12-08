@@ -1,0 +1,76 @@
+<script setup lang="ts">
+import { ref } from 'vue'
+import { getFilterOptions, type FilterOptionItem } from '../../../app/api/wicket'
+
+const props = defineProps<{
+  label: string
+  url: string
+  dataKey: string
+  modelValue: string[]
+}>()
+
+const emit = defineEmits<{
+  'update:modelValue': [value: string[]]
+}>()
+
+const options = ref<FilterOptionItem[]>([])
+const loading = ref(false)
+const loaded = ref(false)
+const loadFailed = ref(false)
+
+async function loadOptions(open: boolean) {
+  if (!open || loaded.value || loading.value) return
+
+  loading.value = true
+  loadFailed.value = false
+  try {
+    const data = await getFilterOptions(props.url, props.dataKey)
+    options.value = (data[props.dataKey] ?? []).map(({ id, name }) => ({
+      id: String(id),
+      name: String(name ?? ''),
+    }))
+    loaded.value = true
+  } catch {
+    loadFailed.value = true
+  } finally {
+    loading.value = false
+  }
+}
+</script>
+
+<template>
+  <B24SelectMenu
+    class="w-full"
+    :b24ui="{ root: 'flex-1 min-w-48' }"
+    :aria-label="label"
+    :items="options"
+    :model-value="modelValue"
+    :search-input="{ placeholder: 'Поиск' }"
+    :loading="loading"
+    value-key="id"
+    label-key="name"
+    multiple
+    @update:open="loadOptions"
+    @update:model-value="emit('update:modelValue', $event)"
+  >
+    <span class="truncate">{{ label }}<template v-if="modelValue.length"> · {{ modelValue.length }}</template></span>
+    <template #content-top>
+      <button
+        v-if="modelValue.length"
+        type="button"
+        data-testid="filter-reset"
+        class="w-full px-3 py-2 text-left text-sm text-blue-600 hover:bg-gray-50"
+        @click="emit('update:modelValue', [])"
+      >
+        Сбросить фильтр
+      </button>
+    </template>
+    <template #empty>
+      <span v-if="loading">Загрузка…</span>
+      <button v-else-if="loadFailed" type="button" class="text-blue-600" @click="loadOptions(true)">
+        Повторить загрузку
+      </button>
+      <span v-else>Ничего не найдено</span>
+    </template>
+  </B24SelectMenu>
+</template>

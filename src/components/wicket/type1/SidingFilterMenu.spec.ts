@@ -1,0 +1,37 @@
+import { flushPromises, mount } from '@vue/test-utils'
+import { defineComponent } from 'vue'
+import { expect, it, vi } from 'vitest'
+import SidingFilterMenu from './SidingFilterMenu.vue'
+
+vi.mock('../../../app/api/wicket', () => ({
+  getFilterOptions: vi.fn(async () => ({
+    sidingForm: [{ id: '01', name: 'Переименованная форма' }, { id: 2, name: 'Другая форма' }],
+  })),
+}))
+
+it('loads options on open, selects multiple stable IDs and clears them', async () => {
+  const B24SelectMenu = defineComponent({
+    props: { items: Array, multiple: Boolean, modelValue: Array, valueKey: String },
+    emits: ['update:open', 'update:modelValue'],
+    template: '<div><slot/><slot name="content-top"/></div>',
+  })
+  const wrapper = mount(SidingFilterMenu, {
+    props: { label: 'Форма сайдинга', url: '/api/filter', dataKey: 'sidingForm', modelValue: [] },
+    global: { stubs: { B24SelectMenu, SelectMenu: B24SelectMenu } },
+  })
+  const menu = wrapper.getComponent(B24SelectMenu)
+  expect(menu.props('multiple')).toBe(true)
+  expect(menu.props('items')).toEqual([])
+  menu.vm.$emit('update:open', true)
+  await flushPromises()
+  expect(menu.props('valueKey')).toBe('id')
+  expect(menu.props('items')).toEqual([
+    { id: '01', name: 'Переименованная форма' },
+    { id: '2', name: 'Другая форма' },
+  ])
+  menu.vm.$emit('update:modelValue', ['01', '2'])
+  expect(wrapper.emitted('update:modelValue')).toEqual([[['01', '2']]])
+  await wrapper.setProps({ modelValue: ['01', '2'] })
+  await wrapper.get('[data-testid="filter-reset"]').trigger('click')
+  expect(wrapper.emitted('update:modelValue')?.[1]).toEqual([[]])
+})

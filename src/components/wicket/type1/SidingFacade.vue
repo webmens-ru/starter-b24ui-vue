@@ -7,7 +7,7 @@ import { ref, reactive, watch, onMounted, onBeforeUnmount, computed } from 'vue'
 import { useCalculation } from '../../../composables/useCalculation'
 import { parseFillingDrawingDescriptor } from '../../../app/api/fillingDrawingProfiles'
 import { getSidingTable, saveWicketData, recalculate, type SidingRow, type SidingPagination } from '../../../app/api/wicket'
-import FilterDropdown from './FilterDropdown.vue'
+import SidingFilterMenu from './SidingFilterMenu.vue'
 import FillingAppearanceFields from '../shared/FillingAppearanceFields.vue'
 import {
   createFillingAppearanceSaveCoordinator,
@@ -311,25 +311,25 @@ const { sortColumn, sortDirection, sortedRows, sortBy } = useMaterialTableSort((
 
     <!-- Фильтры -->
     <div class="flex gap-2 flex-wrap bg-gray-50 py-2 px-1 rounded border border-gray-200">
-      <FilterDropdown
+      <SidingFilterMenu
         label="Материал"
         :url="sidingFilterDataUrl"
         data-key="material"
         v-model="filters.materials"
       />
-      <FilterDropdown
+      <SidingFilterMenu
         label="Форма сайдинга"
         :url="sidingFilterDataUrl"
         data-key="sidingForm"
         v-model="filters.sidingForm"
       />
-      <FilterDropdown
+      <SidingFilterMenu
         label="Тип сайдинга"
         :url="sidingFilterDataUrl"
         data-key="form"
         v-model="filters.form"
       />
-      <FilterDropdown
+      <SidingFilterMenu
         label="Тип покрытия"
         :url="sidingFilterDataUrl"
         data-key="typeOfCoating"

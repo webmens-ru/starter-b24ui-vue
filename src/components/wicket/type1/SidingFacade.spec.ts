@@ -33,8 +33,8 @@ const SelectMenuStub = defineComponent({
   `,
 })
 
-const FilterDropdownStub = defineComponent({
-  name: 'FilterDropdown',
+const SidingFilterMenuStub = defineComponent({
+  name: 'SidingFilterMenu',
   props: ['label', 'dataKey', 'modelValue'],
   emits: ['update:modelValue'],
   template: '<button class="filter-stub">{{ label }}</button>',
@@ -77,7 +77,7 @@ function mountFacade() {
         Modal: true,
         B24SelectMenu: SelectMenuStub,
         SelectMenu: SelectMenuStub,
-        FilterDropdown: FilterDropdownStub,
+        SidingFilterMenu: SidingFilterMenuStub,
       },
     },
   })
@@ -183,7 +183,7 @@ describe('SidingFacade', () => {
     await flushPromises()
     expect(wrapper.findAll('tbody tr')[0]?.findAll('td')[2]?.text()).toBe('Профиль с переименованной подписью')
     expect(wrapper.findAll('tbody tr')[1]?.findAll('td')[2]?.text()).toBe('—')
-    const filter = wrapper.findAllComponents(FilterDropdownStub).find(item => item.props('dataKey') === 'sidingForm')!
+    const filter = wrapper.findAllComponents(SidingFilterMenuStub).find(item => item.props('dataKey') === 'sidingForm')!
     filter.vm.$emit('update:modelValue', ['01'])
     await flushPromises()
     expect(apiMocks.getSidingTable).toHaveBeenLastCalledWith('1', expect.objectContaining({ sidingForm: ['01'], form: [] }), 1)
