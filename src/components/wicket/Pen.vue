@@ -28,9 +28,14 @@ const sortColumns = [
   { code: 'marking', label: 'Ручка', value: (pen: PenItem) => pen.marking },
   { code: 'price', label: 'Цена', value: (pen: PenItem) => numericMaterialValue(pen.price) },
 ]
+const catalogSearch = reactive({ street: '', yard: '' })
+function filterPens(side: keyof typeof catalogSearch): PenItem[] {
+  const query = catalogSearch[side].trim().toLocaleLowerCase('ru')
+  return penItems.value.filter(pen => pen.marking.toLocaleLowerCase('ru').includes(query))
+}
 const catalogSort = {
-  street: useMaterialTableSort(() => penItems.value, sortColumns),
-  yard: useMaterialTableSort(() => penItems.value, sortColumns),
+  street: useMaterialTableSort(() => filterPens('street'), sortColumns),
+  yard: useMaterialTableSort(() => filterPens('yard'), sortColumns),
 }
 const showPrices = computed(() => penItems.value.some(pen => pen.price !== undefined))
 const loading = ref(!props.configuration)
@@ -319,7 +324,11 @@ onMounted(async () => {
     <template v-else>
       <template v-for="(side, index) in sides" :key="side.code">
       <section v-if="usesCatalog(side)" class="flex flex-col gap-3">
-        <h2 class="text-lg font-semibold">{{ side.label }}</h2>
+        <h2 class="text-center text-lg font-semibold">{{ side.label }}</h2>
+        <input v-model="catalogSearch[side.code]" type="search"
+          :aria-label="side.code === 'street' ? 'Поиск ручки с улицы' : 'Поиск ручки со двора'"
+          placeholder="Поиск по названию ручки"
+          class="w-full rounded-md border border-gray-300 bg-white px-3 py-2" />
         <div class="catalog-table-container" tabindex="0" role="region" :aria-label="side.label">
           <table class="catalog-table pen-table">
             <thead>
@@ -344,6 +353,9 @@ onMounted(async () => {
                 <td>—</td>
                 <td>Не требуется</td>
                 <td v-if="showPrices" class="text-right">—</td>
+              </tr>
+              <tr v-if="!catalogSort[side.code].sortedRows.value.length">
+                <td :colspan="showPrices ? 4 : 3" class="text-center text-sm text-gray-600">Ручки не найдены</td>
               </tr>
               <template v-for="pen in catalogSort[side.code].sortedRows.value" :key="pen.materialItemId">
                 <tr class="catalog-table-hoverable"

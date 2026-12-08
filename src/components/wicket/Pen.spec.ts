@@ -127,6 +127,25 @@ describe('independent additional pens', () => {
     wrapper.unmount()
   })
 
+  it('filters handle names independently and keeps the selected item when clearing the search', async () => {
+    const wrapper = mountPen()
+    await flushPromises()
+    const street = wrapper.get('section:has(input[name="street-pen"])')
+    const yard = wrapper.get('section:has(input[name="yard-pen"])')
+    expect(street.get('h2').classes()).toContain('text-center')
+    expect(yard.get('h2').classes()).toContain('text-center')
+    await street.get('input[value="7"]').setValue(true)
+    const search = street.get('input[type="search"]')
+    await search.setValue('  OTHER ')
+    expect(street.find('input[value="7"]').exists()).toBe(false)
+    expect(street.find('input[value="8"]').exists()).toBe(true)
+    expect(yard.find('input[value="7"]').exists()).toBe(true)
+    await search.setValue('нет совпадений')
+    expect(street.text()).toContain('Ручки не найдены')
+    await search.setValue('')
+    expect(street.get('input[value="7"]').element).toHaveProperty('checked', true)
+  })
+
   it('sorts each catalog independently and keeps the selected handle color below its row', async () => {
     vi.mocked(getAdditionalPens).mockResolvedValueOnce({ items: [
       { materialItemId: 7, marking: 'Бета', price: 2500, mountingType: 'threaded', canUseFrameColor: false, colors: [{ id: 4, name: 'Чёрный' }] },
