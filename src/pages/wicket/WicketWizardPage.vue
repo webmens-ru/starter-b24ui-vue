@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { shallowRef, ref, computed, onMounted, onUnmounted, watch, provide, type Component } from 'vue'
 import { useRoute } from 'vue-router'
+import { ru } from '@bitrix24/b24ui-nuxt/locale'
 import { withoutSummaryBlock } from '../../app/summaryCodes'
 import { parsePositiveDecimalId } from '../../app/positiveDecimalId'
 import { navigateToProductRows } from '../../app/productRowReturnNavigation'
@@ -439,7 +440,7 @@ async function goBack(): Promise<void> {
 </script>
 
 <template>
-  <B24App>
+  <B24App :locale="ru">
     <B24Modal
       v-model:open="showWarningModal"
       title="Внимание"
