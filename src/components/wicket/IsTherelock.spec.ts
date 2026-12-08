@@ -30,6 +30,27 @@ describe('root lock numeric presence', () => {
     calc.isThereLock.value = 1
   })
 
+  it('assigns manufacturer installation when the manufacturer supplies the lock', async () => {
+    const calc = useCalculation()
+    calc.providesLock.value = 'manufacturer'
+    calc.lockInstaller.value = 'customer'
+    const wrapper = mountPresence()
+    await flushPromises()
+    expect(wrapper.find('input[name="lockInstaller"]').exists()).toBe(false)
+
+    await wrapper.findAll('button').find(button => button.text() === 'Далее')!.trigger('click')
+    await flushPromises()
+    expect(saveWicketData).toHaveBeenLastCalledWith(expect.objectContaining({
+      providesLock: 'manufacturer', lockInstaller: 'manufacturer',
+    }))
+    expect(wrapper.emitted('next')).toHaveLength(1)
+
+    await wrapper.get('input[name="providesLock"][value="customer"]').setValue()
+    await flushPromises()
+    expect(wrapper.find('input[name="lockInstaller"][value="customer"]').exists()).toBe(true)
+    wrapper.unmount()
+  })
+
   it('saves a special lock as a customer-priced lock with a separate installation choice', async () => {
     const calc = useCalculation()
     const wrapper = mountPresence()

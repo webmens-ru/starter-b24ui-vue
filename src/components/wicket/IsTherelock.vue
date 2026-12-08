@@ -49,7 +49,7 @@ function syncCalcFields() {
     const usesCustomerLock = showCustomerLockNote.value
     const clearsCatalogLock = usesCustomerLock && (calc.providesLock.value !== 'customer' || calc.specialLockConfiguration.value)
     calc.providesLock.value = usesCustomerLock ? 'customer' : providesLock.value
-    calc.lockInstaller.value = lockInstaller.value
+    calc.lockInstaller.value = usesCustomerLock ? lockInstaller.value : 'manufacturer'
     if (clearsCatalogLock) {
       calc.typeLock.value = ''
       calc.lockSetId.value = null
@@ -84,8 +84,8 @@ function buildBlock() {
   calc.updateOrCreateBlock('lock', params, 'Замок')
 }
 
-async function save() {
-  if (saving.value || !isOptionPresence(presence.value)) return
+async function save(): Promise<boolean> {
+  if (saving.value || !isOptionPresence(presence.value)) return false
   presenceError.value = ''
   const previous = {
     isThereLockName: calc.isThereLockName.value,
@@ -139,7 +139,8 @@ async function save() {
     lockInstaller.value = previous.lockInstaller
     buildBlock()
     console.warn('saveWicketData:', e)
-    return
+    presenceError.value = 'Не удалось сохранить параметры замка. Повторите попытку.'
+    return false
   } finally {
     pendingSelectionSaves.value--
   }
@@ -158,6 +159,7 @@ async function save() {
       console.warn('recalculate:', e)
     }
   }
+  return true
 }
 
 // ─── Монтирование ────────────────────────────────────────────────────────────
@@ -174,6 +176,9 @@ async function validateBeforeLeave(): Promise<boolean> {
   const valid = isOptionPresence(presence.value)
   presenceError.value = valid ? '' : 'Выберите наличие замка'
   if (!valid || saving.value || pendingSelectionSaves.value > 0) return false
+  if (showLockDetails.value && providesLock.value === 'manufacturer' && calc.lockInstaller.value !== 'manufacturer') {
+    return save()
+  }
   if (!showCustomerLockNote.value) return true
 
   const note = customerLockNote.value.trim()
@@ -254,7 +259,7 @@ defineExpose({ validateBeforeLeave })
         </div>
 
         <!-- Кто выполняет врезку -->
-        <div>
+        <div v-if="showCustomerLockNote">
           <div class="option-grid">
             <label v-for="opt in installerOptions" :key="opt.value" class="lock-card">
               <input v-model="lockInstaller" name="lockInstaller" type="radio" :value="opt.value" class="sr-only" :disabled="saving" @change="save" />

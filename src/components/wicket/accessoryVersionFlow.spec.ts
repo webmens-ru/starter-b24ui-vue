@@ -201,7 +201,7 @@ describe('wicket root/accessory version flow', () => {
     await presence.find('input[name="lock-presence"][value="1"]').setValue()
     await vi.waitFor(() => expect(serverLockVersion).toBe(32))
     expect(presence.find('input[name="providesLock"][value="manufacturer"]:checked').exists()).toBe(true)
-    expect(presence.find('input[name="lockInstaller"][value="manufacturer"]:checked').exists()).toBe(true)
+    expect(presence.find('input[name="lockInstaller"]').exists()).toBe(false)
     presence.unmount()
 
     const lockType = mount(LockType, mountOptions())

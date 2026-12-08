@@ -338,7 +338,7 @@ describe('saveWicketData — данные передаются на бэк', () 
     expect(vi.mocked(saveWicketData).mock.calls[vi.mocked(saveWicketData).mock.calls.length - 1]?.[0]).toMatchObject({
       lockSetId: 7,
       providesLock: 'manufacturer',
-      lockInstaller: 'customer',
+      lockInstaller: 'manufacturer',
     })
     expect(calc.getAccessorySelections().lockComponents).toEqual([
       { role: 'lock_component', materialItemId: 701, providedByManufacturer: false, installedByManufacturer: true },
