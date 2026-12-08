@@ -242,6 +242,7 @@ const lockComponentsInstalled = ref<string>('manufacturer')
 const widthProyema      = ref<string>('')
 const heightProyema     = ref<string>('')
 const clearanceProyema  = ref<string>('')
+const openingNote = ref('')
 const sostoyaniyeProyema = ref<string>('Готов')
 
 // Поля шага "Расположение полотна"
@@ -621,6 +622,7 @@ const fieldsFilled = ref<number>(0)
     widthProyema.value = ''
     heightProyema.value = ''
     clearanceProyema.value = ''
+    openingNote.value = ''
     sostoyaniyeProyema.value = 'Готов'
     raspolozheniyePolotna.value = 'vertical'
     shieldType.value = 'noNet'
@@ -1119,6 +1121,7 @@ const fieldsFilled = ref<number>(0)
     applyWicketApiPayloadForModel(modelIdForLoad, apiData, refMap)
     providesPrimer.value = 'manufacturer'
     specialPostsConfiguration.value = hasStolby.value === 0 && (apiData.specialPostsConfiguration === 1 || apiData.specialPostsConfiguration === '1' || apiData.specialPostsConfiguration === true)
+    openingNote.value = typeof apiData.openingNote === 'string' ? apiData.openingNote : ''
     specialPostsNote.value = specialPostsConfiguration.value && typeof apiData.specialPostsNote === 'string' ? apiData.specialPostsNote : ''
     if (specialPostsConfiguration.value) nalichieStolbovName.value = 'Особая конфигурация'
     normalizeFillingPaintingPerformer()
@@ -1322,7 +1325,7 @@ const fieldsFilled = ref<number>(0)
     blocks.push({ blockCode: 'painting', blockName: 'Окраска', params: paintingParams })
 
     // Проем
-    if (widthProyema.value || heightProyema.value || clearanceProyema.value) {
+    if (widthProyema.value || heightProyema.value || clearanceProyema.value || openingNote.value) {
       blocks.push({
         blockCode: 'opening', blockName: 'Проем',
         params: [
@@ -1330,6 +1333,7 @@ const fieldsFilled = ref<number>(0)
           { paramCode: 'height', name: 'Высота', value: heightProyema.value },
           { paramCode: 'clearance', name: 'Просвет', value: clearanceProyema.value },
           { paramCode: 'openingCondition', name: 'Состояние проема', value: sostoyaniyeProyema.value },
+          ...(openingNote.value ? [{ paramCode: 'openingNote', name: 'Примечание', value: openingNote.value }] : []),
         ],
       })
     }
@@ -1460,6 +1464,7 @@ const fieldsFilled = ref<number>(0)
     widthProyema,
     heightProyema,
     clearanceProyema,
+    openingNote,
     sostoyaniyeProyema,
     raspolozheniyePolotna,
     shieldType,

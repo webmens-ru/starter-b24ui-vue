@@ -54,6 +54,7 @@ export interface OpeningOptionsResponse {
 }
 
 export interface WicketSavePayload extends ProductRowContext, ParticipantRoleProperties, FillingGroupProperties, FillingSideCountProperties, Omit<FillingOrientationProperties, 'fillingOrientationCode'>, FrameSubtypeProperties, GrilleSideProperties {
+  openingNote?: string | null
   customerNetNote?: string | null
   customerSidingNote?: string | null
   customerLockNote?: string | null
@@ -599,6 +600,7 @@ export interface WicketStructureProperties {
 
 /** Ответ get-data: данные расчёта + этапы навигации (для режима редактирования). */
 export interface WicketGetDataResponse extends WicketStructureProperties, ParticipantRoleProperties, FillingGroupProperties, FillingSideCountProperties, FillingOrientationProperties, FrameSubtypeProperties, GrilleSideProperties {
+  openingNote?: string | null
   customerNetNote?: string | null
   customerSidingNote?: string | null
   customerLockNote?: string | null

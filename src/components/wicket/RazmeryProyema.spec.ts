@@ -35,6 +35,28 @@ async function fillValidOpening(wrapper: ReturnType<typeof mountComponent>) {
 }
 
 describe('RazmeryProyema', () => {
+  it('restores, saves and clears the opening note independently of geometry', async () => {
+    const calc = useCalculation()
+    calc.loadFromApi({ orderId: 42, productRowId: 7, modelId: '3', widthProyema: '1000',
+      heightProyema: '2000', clearanceProyema: '50', openingNote: 'Существующее примечание' })
+    const wrapper = mountComponent()
+    await flushPromises()
+    const field = wrapper.get<HTMLTextAreaElement>('#opening-note')
+    expect(field.element.value).toBe('Существующее примечание')
+    await field.setValue('  Проверить уровень\nперед монтажом  ')
+    expect(await validateBeforeLeave(wrapper)).toBe(true)
+    const request = vi.mocked(saveWicketData).mock.lastCall?.[0]
+    expect(request?.openingNote).toBe('Проверить уровень\nперед монтажом')
+    expect(calc.fillingNeedsRecalculation.value).toBe(false)
+    expect(calc.data.value.find(block => block.blockCode === 'opening')?.params).toContainEqual(
+      expect.objectContaining({ paramCode: 'openingNote', value: 'Проверить уровень\nперед монтажом' }),
+    )
+    await field.setValue('')
+    expect(await validateBeforeLeave(wrapper)).toBe(true)
+    expect(vi.mocked(saveWicketData).mock.lastCall?.[0].openingNote).toBeNull()
+    wrapper.unmount()
+  })
+
   it('rejects height 1499 before saving and accepts 1500', async () => {
     const wrapper = mountComponent()
     await flushPromises()

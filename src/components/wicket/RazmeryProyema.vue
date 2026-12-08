@@ -27,10 +27,11 @@ const width      = ref<string>('')
 const height     = ref<string>('')
 const clearance  = ref<string>('')
 const sostoyaniye = ref<string>('Готов')
+const note = ref('')
 
 const geometry = () => JSON.stringify([width.value, height.value, clearance.value].map(canonicalGeometryNumber))
 let savedGeometry = JSON.stringify([calc.widthProyema.value, calc.heightProyema.value, calc.clearanceProyema.value].map(canonicalGeometryNumber))
-watch([width, height, clearance, sostoyaniye], () => {
+watch([width, height, clearance, sostoyaniye, note], () => {
   if (!initialized || !isCurrent()) return
   ++editVersion
   if (geometry() !== savedGeometry) calc.markFillingForRecalculation()
@@ -100,6 +101,7 @@ function syncCalcFields() {
   calc.heightProyema.value     = height.value
   calc.clearanceProyema.value  = clearance.value
   calc.sostoyaniyeProyema.value = sostoyaniye.value
+  calc.openingNote.value = note.value.trim()
 }
 
 function buildBlock() {
@@ -108,6 +110,7 @@ function buildBlock() {
     { paramCode: 'height', name: 'Высота',            value: calc.heightProyema.value },
     { paramCode: 'clearance', name: 'Просвет',           value: calc.clearanceProyema.value },
     { paramCode: 'openingCondition', name: 'Состояние проема',  value: calc.sostoyaniyeProyema.value },
+    ...(calc.openingNote.value ? [{ paramCode: 'openingNote', name: 'Примечание', value: calc.openingNote.value }] : []),
   ], 'Проем')
 }
 
@@ -129,11 +132,12 @@ async function save(): Promise<boolean> {
       heightProyema:      calc.heightProyema.value,
       clearanceProyema:   calc.clearanceProyema.value,
       sostoyaniyeProyema: calc.sostoyaniyeProyema.value,
+      openingNote: calc.openingNote.value || null,
       ...(clearLaying ? clearedGeometryLaying : {}),
     })
   } catch (e) {
     console.warn('saveWicketData:', e)
-    if (isCurrent()) saveError.value = 'Не удалось сохранить размеры. Повторите попытку.'
+    if (isCurrent()) saveError.value = 'Не удалось сохранить данные проёма. Повторите попытку.'
     return false
   } finally {
     saving.value = false
@@ -187,6 +191,7 @@ onMounted(async () => {
   if (c != null && c !== '') clearance.value = String(c)
   if (s) sostoyaniye.value = String(s)
 
+  note.value = calc.openingNote.value
   initialized = true
   await save()
 })
@@ -284,6 +289,12 @@ onMounted(async () => {
             @input="errClearance ? validateField('clearance', clearance) : debouncedSave()"
           />
           <span v-if="errClearance" class="text-xs text-red-500">{{ errClearance }}</span>
+        </div>
+        <div class="flex flex-col gap-1">
+          <label class="font-semibold text-sm" for="opening-note">Примечание</label>
+          <textarea id="opening-note" v-model="note" rows="1" maxlength="1000"
+            class="w-full resize-y rounded border border-gray-300 bg-white px-3 py-2"
+            @input="debouncedSave" />
         </div>
       </div>
 

@@ -113,6 +113,7 @@ export function useCalculation() {
       widthProyema: form.widthProyema,
       heightProyema: form.heightProyema,
       clearanceProyema: form.clearanceProyema,
+      openingNote: form.openingNote.trim() || null,
       sostoyaniyeProyema: form.sostoyaniyeProyema,
       lockSetId: form.lockSetId,
       providesLock: form.providesLock || null,
