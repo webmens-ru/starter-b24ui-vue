@@ -25,11 +25,11 @@ it('adds, updates and removes materials of the current wicket using the order ro
   initializeWicketProductRowLockVersion(context, 3)
 
   const parent = {
-    id: 7, name: 'Калитка', isActual: true, status: { code: 'draft' },
+    id: 7, name: 'Калитка', isActual: false, status: { code: 'draft' },
     dealerTotalPrice: 900, retailTotalPrice: 1000, allowedActions: ['product_row.edit_configuration'],
   } as ProductRowSummary
   const material = {
-    ...parent, id: 8, name: 'Петля', parentProductRowId: 7, relationRole: 'wicket_material',
+    ...parent, id: 8, isActual: true, name: 'Петля', parentProductRowId: 7, relationRole: 'wicket_material',
     lockVersion: 1, quantity: 1, dealerTotalPrice: 100, retailTotalPrice: 120,
   } as ProductRowSummary
   const other = { ...material, id: 9, parentProductRowId: 90 }
@@ -64,10 +64,14 @@ it('adds, updates and removes materials of the current wicket using the order ro
     orderId: 42, productRowId: 7, lockVersion: 3, materialItemId: 15,
   }))
   expect(table.props('materials')).toEqual([{ productRow: material, disabled: false }])
-  expect(wrapper.text()).toContain('1 120,00')
+  expect(wrapper.text()).toContain('Сумма дополнительных материалов')
+  expect(wrapper.text()).toContain('100,00 ₽')
+  expect(wrapper.text()).toContain('120,00 ₽')
+  expect(wrapper.text()).not.toContain('1 120,00')
   table.vm.$emit('updateQuantity', material, 2)
   await flushPromises()
   expect(updateProductRow).toHaveBeenCalledWith({ orderId: 42, productRowId: 8, lockVersion: 1, quantity: 2 })
+  expect(wrapper.text()).toContain('240,00 ₽')
   table.vm.$emit('delete', changed)
   await flushPromises()
   expect(deleteProductRow).toHaveBeenCalledWith({ orderId: 42, productRowId: 8, lockVersion: 2 })

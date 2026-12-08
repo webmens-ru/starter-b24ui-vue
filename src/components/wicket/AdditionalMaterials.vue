@@ -34,10 +34,8 @@ const materials = computed(() => children.value.map(productRow => ({
   productRow, disabled: busy.value || loading.value || !!error.value,
 })))
 const totals = computed(() => {
-  const root = parent.value
-  if (!root || children.value.length === 0) return null
-  const rows = [root, ...children.value]
-  if (root.status.code === 'cancelled' || !rows.every(row => row.isActual)) return null
+  const rows = children.value
+  if (rows.length === 0 || !rows.every(row => row.isActual)) return null
   return {
     dealer: formatOrderPrice(compositionPrice(rows, 'dealerTotalPrice')),
     retail: formatOrderPrice(compositionPrice(rows, 'retailTotalPrice')),
@@ -139,8 +137,9 @@ onUnmounted(() => { mounted = false })
     <div v-if="parent" class="rounded-lg bg-white p-3">
       <WicketMaterialsTable :product-row-id="parent.id" :materials="materials" @update-quantity="updateQuantity" @delete="remove" />
       <div v-if="totals && (totals.dealer || totals.retail)" class="mt-3 border-t border-gray-200 pt-3 text-right">
-        <p v-if="totals.dealer">Дилерская цена с материалами <strong>{{ totals.dealer }}</strong></p>
-        <p v-if="totals.retail">Розничная цена с материалами <strong>{{ totals.retail }}</strong></p>
+        <p class="font-semibold">Сумма дополнительных материалов</p>
+        <p v-if="totals.dealer">Дилерская цена <strong>{{ totals.dealer }}</strong></p>
+        <p v-if="totals.retail">Розничная цена <strong>{{ totals.retail }}</strong></p>
       </div>
     </div>
   </div>
