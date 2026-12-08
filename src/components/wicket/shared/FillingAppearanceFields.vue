@@ -19,6 +19,7 @@ const props = withDefaults(defineProps<{
   profnastilId?: string | number | null
   side: FillingSide
   showManufacturer?: boolean
+  fullWidth?: boolean
   disabled?: boolean
 }>(), { showManufacturer: true, disabled: false })
 
@@ -192,7 +193,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div class="appearance-fields" :class="{ single: showManufacturer === false }">
+  <div class="appearance-fields" :class="{ single: showManufacturer === false, 'full-width': fullWidth }">
     <label v-if="showManufacturer !== false" class="appearance-field">
       <span class="font-semibold">Производитель</span>
       <B24SelectMenu
@@ -245,7 +246,8 @@ onBeforeUnmount(() => {
   }
 }
 
-.appearance-fields.single { grid-template-columns: minmax(0, 1fr); max-width: 600px; }
+.appearance-fields.single { grid-template-columns: minmax(0, 1fr); }
+.appearance-fields.single:not(.full-width) { max-width: 600px; }
 
 .appearance-field {
   display: flex;

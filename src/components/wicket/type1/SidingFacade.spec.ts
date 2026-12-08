@@ -202,16 +202,17 @@ describe('SidingFacade', () => {
     wrapper.unmount()
   })
 
-  it('shows appearance fields before the material table after selecting a row', async () => {
+  it('shows the full-width color field directly below the selected row', async () => {
     const wrapper = mountFacade()
     await flushPromises()
 
     await wrapper.get('tbody input[type="checkbox"]').setValue(true)
     await flushPromises()
 
-    const appearance = wrapper.get('.appearance-fields').element
-    const table = wrapper.get('table').element
-    expect(appearance.compareDocumentPosition(table) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    const selected = wrapper.get('tbody tr.selected').element
+    const colorCell = wrapper.get('tbody td[colspan="6"]')
+    expect(colorCell.element.parentElement).toBe(selected.nextElementSibling)
+    expect(colorCell.get('.appearance-fields').classes()).toContain('full-width')
   })
 
   it('combines a product-only siding row with optional facade appearance in the save payload', async () => {
@@ -480,10 +481,12 @@ describe('SidingFacade', () => {
     const wrapper = mountFacade()
     await flushPromises()
 
-    expect(wrapper.get('tbody').text()).toContain('Сохранённое бревно')
-    expect(wrapper.get('tbody').text()).toContain('Сохранённая форма')
-    expect(wrapper.get('tbody').text()).not.toContain('Фасад-Профиль')
-    expect(wrapper.get('tbody').text()).not.toContain('RAL 8017')
+    const selected = wrapper.get('tbody tr.selected')
+    expect(selected.text()).toContain('Сохранённое бревно')
+    expect(selected.text()).toContain('Сохранённая форма')
+    expect(selected.text()).not.toContain('Фасад-Профиль')
+    expect(selected.text()).not.toContain('RAL 8017')
+    expect(wrapper.get('[data-testid="appearance-color"]').element.closest('tr')).toBe(selected.element.nextElementSibling)
     expect(calc.manufacturerFacadeId.value).toBe(3)
     expect(calc.colorFacadeId.value).toBe(8)
   })
@@ -499,7 +502,8 @@ describe('SidingFacade', () => {
     await flushPromises()
 
     const renderedRows = wrapper.findAll('tbody tr')
-    expect(renderedRows).toHaveLength(2)
+    expect(renderedRows).toHaveLength(3)
+    expect(renderedRows[1]!.get('td[colspan="6"]').find('.appearance-fields').exists()).toBe(true)
     expect((renderedRows[0]!.get('input').element as HTMLInputElement).checked).toBe(true)
   })
 })

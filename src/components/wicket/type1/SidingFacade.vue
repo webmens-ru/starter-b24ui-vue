@@ -60,7 +60,7 @@ watch(catalogContext, () => {
 })
 const pagination   = ref<SidingPagination>({ page: 1, pageSize: 100, totalCount: 0, pageCount: 1 })
 const appearanceSave = createFillingAppearanceSaveCoordinator(calc, 'facade')
-const appearanceFields = ref<{ validate: () => boolean } | null>(null)
+const appearanceFields = ref<Array<{ validate: () => boolean }>>([])
 const appearanceSaving = appearanceSave.saving
 const appearanceSaveFailed = appearanceSave.failed
 
@@ -256,7 +256,7 @@ async function validateStep(): Promise<boolean> {
     openModal('Вы не заполнили этот блок!')
     return false
   }
-  return appearanceFields.value?.validate() ?? false
+  return appearanceFields.value[0]?.validate() ?? false
 }
 
 const { validateBeforeLeave, next: onContinue } = createStepLeaveAttempt(
@@ -282,6 +282,10 @@ const columns = [
   { code: 'price', label: 'Цена за м²', value: (row: SidingRow) => numericMaterialValue(row.priceM2) },
 ]
 const { sortColumn, sortDirection, sortedRows, sortBy } = useMaterialTableSort(() => rows.value, columns, () => pagination.value, () => goToPage(1))
+const displayedRows = computed(() => {
+  const selected = selectedRow.value
+  return selected && !sortedRows.value.some(isSelected) ? [selected, ...sortedRows.value] : sortedRows.value
+})
 </script>
 
 <template>
@@ -337,17 +341,6 @@ const { sortColumn, sortDirection, sortedRows, sortBy } = useMaterialTableSort((
       />
     </div>
 
-    <FillingAppearanceFields
-      v-if="selectedRow"
-      ref="appearanceFields"
-      :model-id="calc.modelId.value"
-      material-group="siding"
-      :show-manufacturer="false"
-      :siding-id="selectedRow.id"
-      side="facade"
-      @change="saveAppearance"
-    />
-
     <!-- Таблица -->
     <div class="catalog-table-container">
       <table class="catalog-table">
@@ -364,46 +357,40 @@ const { sortColumn, sortDirection, sortedRows, sortBy } = useMaterialTableSort((
             <td colspan="6" class="text-center py-4 text-gray-400">Загрузка...</td>
           </tr>
 
-          <!-- Сохранённая строка (если не попала в отфильтрованный список) -->
-          <tr
-            v-if="selectedRow && !sortedRows.some(isSelected)"
-            class="selected catalog-table-hoverable"
-          >
-            <td class="text-center">
-              <input
-                type="checkbox"
-                checked
-                class="accent-blue-600"
-                @change="deselectRow"
-              />
-            </td>
-            <td class="font-semibold">{{ selectedRow.material }}</td>
-            <td>{{ selectedRow.sidingFormTitle ?? '—' }}</td>
-            <td>{{ selectedRow.form }}</td>
-            <td>{{ selectedRow.typeOfCoating }}</td>
-            <td class="text-right whitespace-nowrap">{{ formatMaterialPrice(selectedRow.priceM2) }}</td>
-          </tr>
-
-          <tr
-            v-for="row in sortedRows"
-            :key="row.id"
-            class="catalog-table-hoverable"
-            :class="{ selected: isSelected(row) }"
-          >
-            <td class="text-center">
-              <input
-                type="checkbox"
-                :checked="isSelected(row)"
-                class="accent-blue-600"
-                @change="isSelected(row) ? deselectRow() : selectRow(row)"
-              />
-            </td>
-            <td class="font-semibold">{{ row.material }}</td>
-            <td>{{ row.sidingFormTitle ?? '—' }}</td>
-            <td>{{ row.form }}</td>
-            <td>{{ row.typeOfCoating }}</td>
-            <td class="text-right whitespace-nowrap">{{ formatMaterialPrice(row.priceM2) }}</td>
-          </tr>
+          <template v-for="row in displayedRows" :key="row.id">
+            <tr
+              class="catalog-table-hoverable"
+              :class="{ selected: isSelected(row) }"
+            >
+              <td class="text-center">
+                <input
+                  type="checkbox"
+                  :checked="isSelected(row)"
+                  class="accent-blue-600"
+                  @change="isSelected(row) ? deselectRow() : selectRow(row)"
+                />
+              </td>
+              <td class="font-semibold">{{ row.material }}</td>
+              <td>{{ row.sidingFormTitle ?? '—' }}</td>
+              <td>{{ row.form }}</td>
+              <td>{{ row.typeOfCoating }}</td>
+              <td class="text-right whitespace-nowrap">{{ formatMaterialPrice(row.priceM2) }}</td>
+            </tr>
+            <tr v-if="isSelected(row)" class="bg-gray-50">
+              <td :colspan="columns.length">
+                <FillingAppearanceFields
+                  ref="appearanceFields"
+                  :model-id="calc.modelId.value"
+                  material-group="siding"
+                  :show-manufacturer="false"
+                  :siding-id="row.id"
+                  side="facade"
+                  full-width
+                  @change="saveAppearance"
+                />
+              </td>
+            </tr>
+          </template>
 
           <tr v-if="!tableLoading && rows.length === 0 && !selectedRow">
             <td colspan="6" class="text-center py-4 text-gray-400">Нет данных</td>

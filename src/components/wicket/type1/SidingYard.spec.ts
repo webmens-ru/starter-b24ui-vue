@@ -191,16 +191,17 @@ describe('SidingYard', () => {
     wrapper.unmount()
   })
 
-  it('shows appearance fields before the material table after selecting a row', async () => {
+  it('shows the full-width color field directly below the selected row', async () => {
     const wrapper = mountYard()
     await flushPromises()
 
     await wrapper.get('tbody input[type="checkbox"]').setValue(true)
     await flushPromises()
 
-    const appearance = wrapper.get('.appearance-fields').element
-    const table = wrapper.get('table').element
-    expect(appearance.compareDocumentPosition(table) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    const selected = wrapper.get('tbody tr.selected').element
+    const colorCell = wrapper.get('tbody td[colspan="6"]')
+    expect(colorCell.element.parentElement).toBe(selected.nextElementSibling)
+    expect(colorCell.get('.appearance-fields').classes()).toContain('full-width')
   })
 
   it('saves yard product and appearance without changing facade state', async () => {
@@ -434,7 +435,8 @@ describe('SidingYard', () => {
     await flushPromises()
 
     const renderedRows = wrapper.findAll('tbody tr')
-    expect(renderedRows).toHaveLength(2)
+    expect(renderedRows).toHaveLength(3)
+    expect(renderedRows[1]!.get('td[colspan="6"]').find('.appearance-fields').exists()).toBe(true)
     expect((renderedRows[0]!.get('input').element as HTMLInputElement).checked).toBe(true)
   })
 })
