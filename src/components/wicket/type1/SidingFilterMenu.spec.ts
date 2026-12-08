@@ -11,7 +11,7 @@ vi.mock('../../../app/api/wicket', () => ({
 
 it('loads options on open, selects multiple stable IDs and clears them', async () => {
   const B24SelectMenu = defineComponent({
-    props: { items: Array, multiple: Boolean, modelValue: Array, valueKey: String },
+    props: { items: Array, multiple: Boolean, modelValue: Array, valueKey: String, b24ui: Object },
     emits: ['update:open', 'update:modelValue'],
     template: '<div><slot/><slot name="content-top"/></div>',
   })
@@ -21,6 +21,7 @@ it('loads options on open, selects multiple stable IDs and clears them', async (
   })
   const menu = wrapper.getComponent(B24SelectMenu)
   expect(menu.props('multiple')).toBe(true)
+  expect(menu.props('b24ui')?.content).toContain('z-[1100]')
   expect(menu.props('items')).toEqual([])
   menu.vm.$emit('update:open', true)
   await flushPromises()

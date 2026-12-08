@@ -41,7 +41,7 @@ async function loadOptions(open: boolean) {
 <template>
   <B24SelectMenu
     class="w-full"
-    :b24ui="{ root: 'flex-1 min-w-48' }"
+    :b24ui="{ root: 'flex-1 min-w-48', content: 'z-[1100]' }"
     :aria-label="label"
     :items="options"
     :model-value="modelValue"
