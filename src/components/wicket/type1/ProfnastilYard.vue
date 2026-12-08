@@ -298,7 +298,7 @@ onMounted(async () => {
     >
       <template #appearance>
         <FillingAppearanceFields
-          v-if="selectedRow" ref="appearanceFields" :model-id="calc.modelId.value"
+          v-if="selectedRow" ref="appearanceFields" full-width :model-id="calc.modelId.value"
           :profnastil-id="selectedRow.id" :show-manufacturer="false" material-group="profnastil" side="yard" @change="saveAppearance"
         />
       </template>

@@ -118,7 +118,7 @@ it('keeps the independently selected color when choosing a catalog row', async (
   wrapper.unmount()
 })
 
-it('places the color field above the table and persists its independent choice', async () => {
+it('places the full-width color field directly below the restored row and persists its choice', async () => {
   const calc = useCalculation()
   calc.idFacade.value = 100
   const wrapper = mountPage()
@@ -127,7 +127,10 @@ it('places the color field above the table and persists its independent choice',
   expect(appearance.props('showManufacturer')).toBe(false)
   expect(appearance.props('fenceId')).toBe(useCalculation().idFacade.value)
   expect(appearance.props('side')).toBe('facade')
-  expect(wrapper.html().indexOf('appearance-fields')).toBeLessThan(wrapper.html().indexOf('<table'))
+  expect(appearance.props('fullWidth')).toBe(true)
+  const appearanceCell = appearance.element.closest('td')
+  expect(appearanceCell?.getAttribute('colspan')).toBe('5')
+  expect(appearanceCell?.parentElement).toBe(wrapper.get('tbody tr.selected').element.nextElementSibling)
   appearance.vm.$emit('change')
   await flushPromises()
   expect(saveWicketData).toHaveBeenLastCalledWith(expect.objectContaining({ colorFacadeId: 8, colorFacade: 'Сохранённый цвет' }))

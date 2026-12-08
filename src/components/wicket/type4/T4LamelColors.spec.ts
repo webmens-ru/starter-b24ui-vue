@@ -48,6 +48,10 @@ describe.each([['Facade', T4LamelFacade], ['Yard', T4LamelYard]] as const)('Type
     await flushPromises()
     expect(getLamelTable).toHaveBeenCalledWith('4', expect.objectContaining({ materialIds: [12], colors: [] }), 1)
     expect(wrapper.findComponent({ name: 'ColorSelectMenu' }).props('items')).toEqual(palette)
+    const selected = wrapper.get('tbody tr.selected').element
+    const colorCell = wrapper.get('tbody td[colspan="7"]')
+    expect(colorCell.element.parentElement).toBe(selected.nextElementSibling)
+    expect(colorCell.findComponent({ name: 'ColorSelectMenu' }).exists()).toBe(true)
     expect(saveWicketData).not.toHaveBeenCalled()
     wrapper.unmount()
   })

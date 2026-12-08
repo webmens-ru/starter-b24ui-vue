@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import FixedFillingColorRow from '../shared/FixedFillingColorRow.vue'
 import MaterialSortHeader from '../shared/MaterialSortHeader.vue'
 import { loadMaterialTable, numericMaterialValue, useMaterialTableSort } from '../shared/materialTableSort'
 import { ref, reactive, watch, onMounted, computed } from 'vue'
@@ -158,7 +159,7 @@ function deselectRow() {
 }
 
 function isSelected(row: SheetRow) {
-  return selectedRow.value?.id === row.id
+  return selectedRow.value !== null && String(selectedRow.value.id) === String(row.id)
 }
 
 function onContinue() {
@@ -185,6 +186,10 @@ const columns = [
   { code: 'price', label: 'Цена за м²', value: (row: SheetRow) => numericMaterialValue(row.priceM2) },
 ]
 const { sortColumn, sortDirection, sortedRows, sortBy } = useMaterialTableSort(() => rows.value, columns, () => pagination.value, () => goToPage(1))
+const displayedRows = computed(() => {
+  const selected = selectedRow.value
+  return selected && !sortedRows.value.some(isSelected) ? [selected, ...sortedRows.value] : sortedRows.value
+})
 </script>
 
 <template>
@@ -260,43 +265,28 @@ const { sortColumn, sortDirection, sortedRows, sortBy } = useMaterialTableSort((
             <td colspan="8" class="text-center py-4 text-gray-400">Загрузка...</td>
           </tr>
 
-          <tr
-            v-if="selectedRow && !sortedRows.some(row => String(row.id) === String(selectedRow!.id))"
-            class="bg-blue-100"
-          >
-            <td class="border border-gray-300 px-2 py-1 text-center">
-              <input type="checkbox" checked class="accent-blue-600" @change="deselectRow" />
-            </td>
-            <td class="border border-gray-300 px-2 py-1">{{ selectedRow.company }}</td>
-            <td class="border border-gray-300 px-2 py-1">{{ selectedRow.material }}</td>
-            <td class="border border-gray-300 px-2 py-1">{{ selectedRow.thickness }}</td>
-            <td class="border border-gray-300 px-2 py-1">{{ selectedRow.width }}</td>
-            <td class="border border-gray-300 px-2 py-1">{{ selectedRow.typeOfCoating }}</td>
-            <td class="border border-gray-300 px-2 py-1">{{ selectedRow.color }}</td>
-            <td class="border border-gray-300 px-2 py-1">{{ selectedRow.priceM2 ?? '' }}</td>
-          </tr>
-
-          <tr
-            v-for="row in sortedRows"
-            :key="row.id"
-            :class="isSelected(row) ? 'bg-blue-100' : 'hover:bg-gray-50'"
-          >
-            <td class="border border-gray-300 px-2 py-1 text-center">
-              <input
-                type="checkbox"
-                :checked="isSelected(row)"
-                class="accent-blue-600"
-                @change="isSelected(row) ? deselectRow() : selectRow(row)"
-              />
-            </td>
-            <td class="border border-gray-300 px-2 py-1">{{ row.company }}</td>
-            <td class="border border-gray-300 px-2 py-1">{{ row.material }}</td>
-            <td class="border border-gray-300 px-2 py-1">{{ row.thickness }}</td>
-            <td class="border border-gray-300 px-2 py-1">{{ row.width }}</td>
-            <td class="border border-gray-300 px-2 py-1">{{ row.typeOfCoating }}</td>
-            <td class="border border-gray-300 px-2 py-1">{{ row.color }}</td>
-            <td class="border border-gray-300 px-2 py-1">{{ row.priceM2 ?? '' }}</td>
-          </tr>
+          <template v-for="row in displayedRows" :key="row.id">
+            <tr
+              :class="isSelected(row) ? 'bg-blue-100' : 'hover:bg-gray-50'"
+            >
+              <td class="border border-gray-300 px-2 py-1 text-center">
+                <input
+                  type="checkbox"
+                  :checked="isSelected(row)"
+                  class="accent-blue-600"
+                  @change="isSelected(row) ? deselectRow() : selectRow(row)"
+                />
+              </td>
+              <td class="border border-gray-300 px-2 py-1">{{ row.company }}</td>
+              <td class="border border-gray-300 px-2 py-1">{{ row.material }}</td>
+              <td class="border border-gray-300 px-2 py-1">{{ row.thickness }}</td>
+              <td class="border border-gray-300 px-2 py-1">{{ row.width }}</td>
+              <td class="border border-gray-300 px-2 py-1">{{ row.typeOfCoating }}</td>
+              <td class="border border-gray-300 px-2 py-1">{{ row.color }}</td>
+              <td class="border border-gray-300 px-2 py-1">{{ row.priceM2 ?? '' }}</td>
+            </tr>
+            <FixedFillingColorRow v-if="isSelected(row)" :color="row.color" :columns="columns.length" />
+          </template>
 
           <tr v-if="!tableLoading && rows.length === 0 && !selectedRow">
             <td colspan="8" class="text-center py-4 text-gray-400">Нет данных</td>

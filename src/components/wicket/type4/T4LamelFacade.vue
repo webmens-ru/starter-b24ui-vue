@@ -267,6 +267,10 @@ const columns = [
   { code: 'price', label: 'Цена за м²', value: (row: LamelRow) => numericMaterialValue(row.price) },
 ]
 const { sortColumn, sortDirection, sortedRows, sortBy } = useMaterialTableSort(() => rows.value, columns, () => pagination.value, () => goToPage(1))
+const displayedRows = computed(() => {
+  const selected = selectedRow.value
+  return selected && !sortedRows.value.some(isSelected) ? [selected, ...sortedRows.value] : sortedRows.value
+})
 </script>
 
 <template>
@@ -321,12 +325,6 @@ const { sortColumn, sortDirection, sortedRows, sortBy } = useMaterialTableSort((
       />
     </div>
 
-    <div v-if="selectedRow" class="w-full">
-      <label class="block font-semibold mb-2">Цвет ламелей</label>
-      <ColorSelectMenu :model-value="selectedColorId" :items="colorItems" :disabled="savingSelection" placeholder="Выберите цвет" @update:model-value="selectColor" />
-      <p v-if="!selectedColorId && calc.colorFacade.value" class="text-sm text-gray-500">Сохранённый цвет: {{ calc.colorFacade.value }}</p>
-    </div>
-
     <div class="catalog-table-container">
       <table class="catalog-table">
         <thead class="sticky top-0 z-[9]">
@@ -342,43 +340,37 @@ const { sortColumn, sortDirection, sortedRows, sortBy } = useMaterialTableSort((
             <td colspan="7" class="text-center py-4 text-gray-400">Загрузка...</td>
           </tr>
 
-          <tr
-            v-if="selectedRow && !rows.find(r => r.id === selectedRow!.id)"
-            class="selected catalog-table-hoverable"
-          >
-            <td class="text-center">
-              <input type="checkbox" checked :disabled="savingSelection" class="accent-blue-600" @change="deselectRow" />
-            </td>
-            <td>{{ selectedRow.company }}</td>
-            <td class="font-semibold">{{ selectedRow.material }}</td>
-            <td>{{ selectedRow.width }}</td>
-            <td>{{ selectedRow.typeOfCoating }}</td>
-            <td>{{ selectedRow.colorTitles?.join(', ') || selectedRow.color }}</td>
-            <td class="text-right whitespace-nowrap">{{ formatMaterialPrice(selectedRow.price) }}</td>
-          </tr>
-
-          <tr
-            v-for="row in sortedRows"
-            :key="row.id"
-            class="catalog-table-hoverable"
-            :class="{ selected: isSelected(row) }"
-          >
-            <td class="text-center">
-              <input
-                type="checkbox"
-                :checked="isSelected(row)"
-                :disabled="savingSelection"
-                class="accent-blue-600"
-                @change="isSelected(row) ? deselectRow() : selectRow(row)"
-              />
-            </td>
-            <td>{{ row.company }}</td>
-            <td class="font-semibold">{{ row.material }}</td>
-            <td>{{ row.width }}</td>
-            <td>{{ row.typeOfCoating }}</td>
-            <td>{{ row.colorTitles?.join(', ') || row.color }}</td>
-            <td class="text-right whitespace-nowrap">{{ formatMaterialPrice(row.price) }}</td>
-          </tr>
+          <template v-for="row in displayedRows" :key="row.id">
+            <tr
+              class="catalog-table-hoverable"
+              :class="{ selected: isSelected(row) }"
+            >
+              <td class="text-center">
+                <input
+                  type="checkbox"
+                  :checked="isSelected(row)"
+                  :disabled="savingSelection"
+                  class="accent-blue-600"
+                  @change="isSelected(row) ? deselectRow() : selectRow(row)"
+                />
+              </td>
+              <td>{{ row.company }}</td>
+              <td class="font-semibold">{{ row.material }}</td>
+              <td>{{ row.width }}</td>
+              <td>{{ row.typeOfCoating }}</td>
+              <td>{{ row.colorTitles?.join(', ') || row.color }}</td>
+              <td class="text-right whitespace-nowrap">{{ formatMaterialPrice(row.price) }}</td>
+            </tr>
+            <tr v-if="isSelected(row)" class="bg-gray-50">
+              <td :colspan="columns.length">
+                <div class="flex flex-col gap-2">
+                  <label class="font-semibold">Цвет ламелей</label>
+                  <ColorSelectMenu :model-value="selectedColorId" :items="colorItems" :disabled="savingSelection" placeholder="Выберите цвет" @update:model-value="selectColor" />
+                  <p v-if="!selectedColorId && calc.colorFacade.value" class="text-sm text-gray-500">Сохранённый цвет: {{ calc.colorFacade.value }}</p>
+                </div>
+              </td>
+            </tr>
+          </template>
 
           <tr v-if="!tableLoading && rows.length === 0 && !selectedRow">
             <td colspan="7" class="text-center py-4 text-gray-400">Нет данных</td>

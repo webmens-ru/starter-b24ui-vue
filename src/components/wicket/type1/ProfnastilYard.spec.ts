@@ -132,8 +132,10 @@ describe('ProfnastilYard', () => {
 
     await wrapper.get('tbody input[type="checkbox"]').setValue(true)
     await flushPromises()
-    const appearance = wrapper.get('.appearance-fields').element
-    expect(appearance.compareDocumentPosition(wrapper.get('table').element) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    const colorCell = wrapper.get('.appearance-fields').element.closest('td')
+    expect(colorCell?.getAttribute('colspan')).toBe('4')
+    expect(colorCell?.closest('tr')).toBe(wrapper.get('tbody tr.selected').element.nextElementSibling)
+    expect(wrapper.get('.appearance-fields').classes()).toContain('full-width')
 
     expect(wrapper.find('[data-testid="appearance-manufacturer"]').exists()).toBe(false)
     await wrapper.get('[data-testid="appearance-color"]').setValue('9')

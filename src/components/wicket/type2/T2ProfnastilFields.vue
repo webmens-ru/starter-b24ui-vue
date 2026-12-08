@@ -32,7 +32,7 @@ const emit = defineEmits<{
 </script>
 
 <template>
-  <div class="profnastil-fields">
+  <div class="profnastil-fields" :class="{ 'color-only': !showMaterialSelectors }">
     <label v-if="showMaterialSelectors" class="form-field">
       <span class="font-semibold">Тип профиля <span class="text-red-600">*</span></span>
       <B24SelectMenu
@@ -104,6 +104,6 @@ const emit = defineEmits<{
 
 <style scoped>
 .profnastil-fields { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; width: 100%; }
-@media (min-width: 768px) { .profnastil-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (min-width: 768px) { .profnastil-fields:not(.color-only) { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .form-field { display: flex; min-width: 0; flex-direction: column; gap: 6px; }
 </style>

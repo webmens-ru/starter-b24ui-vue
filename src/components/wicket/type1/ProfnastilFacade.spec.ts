@@ -85,6 +85,9 @@ describe('ProfnastilFacade color contract', () => {
     await wrapper.get('tbody input[type="checkbox"]').setValue(true)
     await flushPromises()
     expect(apiMocks.getProfnastilColors).toHaveBeenLastCalledWith('1', 7)
+    const color = wrapper.findComponent(SelectMenuStub).element
+    expect(color.closest('td')?.getAttribute('colspan')).toBe('4')
+    expect(color.closest('tr')).toBe(wrapper.get('tbody tr.selected').element.nextElementSibling)
     apiMocks.saveWicketData.mockClear()
     wrapper.findComponent(SelectMenuStub).vm.$emit('update:modelValue', 999)
     await flushPromises()
@@ -113,6 +116,9 @@ describe('ProfnastilFacade color contract', () => {
 
   it('layers the shared color menu above surrounding content', async () => {
     const wrapper = mountFacade()
+    await flushPromises()
+    expect(wrapper.findComponent(ColorSelectMenu).exists()).toBe(false)
+    await wrapper.get('tbody input[type="checkbox"]').setValue(true)
     await flushPromises()
     expect(wrapper.getComponent(ColorSelectMenu).getComponent(SelectMenuStub).props('b24ui').content).toContain('z-[1100]')
     wrapper.unmount()

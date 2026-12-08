@@ -50,6 +50,10 @@ const columns = [
   { code: 'price', label: 'Цена за пог. м', value: (row: LouverMaterial) => numericMaterialValue(row.price) },
 ]
 const { sortColumn, sortDirection, sortedRows, sortBy } = useMaterialTableSort(() => visibleRows.value, columns)
+const displayedRows = computed(() => {
+  const selected = props.rows.find(row => row.id === props.selectedId)
+  return selected && !visibleRows.value.includes(selected) ? [selected, ...sortedRows.value] : sortedRows.value
+})
 </script>
 
 <template>
@@ -63,7 +67,6 @@ const { sortColumn, sortDirection, sortedRows, sortBy } = useMaterialTableSort((
         </select>
       </label>
     </div>
-    <slot name="appearance" />
     <div class="catalog-table-container" :aria-busy="loading">
       <table class="catalog-table">
         <thead class="sticky top-0 z-[9]">
@@ -77,21 +80,26 @@ const { sortColumn, sortDirection, sortedRows, sortBy } = useMaterialTableSort((
         <tbody>
           <tr v-if="loading"><td colspan="5" class="text-center py-4 text-gray-400" role="status">Загрузка...</td></tr>
           <template v-else>
-            <tr v-for="row in sortedRows" :key="row.id" :data-material-id="row.id"
-              class="catalog-table-hoverable" :class="{ selected: selectedId === row.id }"
-              :tabindex="blocked ? -1 : 0" :aria-selected="selectedId === row.id" :aria-disabled="blocked"
-              @click="toggle(row)" @keydown="onKeydown($event, row)">
-              <td class="text-center">
-                <input type="checkbox" :checked="selectedId === row.id" :disabled="blocked"
-                  :aria-label="`Выбрать материал ${row.manufacturerName} ${row.formName} ${row.marking}`"
-                  class="accent-blue-600" @click.stop @change="toggle(row)" />
-              </td>
-              <td>{{ row.formName }}</td>
-              <td>{{ row.material }}</td>
-              <td>{{ row.typeOfCoating }}</td>
-              <td class="text-right whitespace-nowrap">{{ formatMaterialPrice(row.price) }}</td>
-            </tr>
-            <tr v-if="visibleRows.length === 0"><td colspan="5" class="text-center py-4 text-gray-400" role="status">Нет данных</td></tr>
+            <template v-for="row in displayedRows" :key="row.id">
+              <tr :data-material-id="row.id"
+                class="catalog-table-hoverable" :class="{ selected: selectedId === row.id }"
+                :tabindex="blocked ? -1 : 0" :aria-selected="selectedId === row.id" :aria-disabled="blocked"
+                @click="toggle(row)" @keydown="onKeydown($event, row)">
+                <td class="text-center">
+                  <input type="checkbox" :checked="selectedId === row.id" :disabled="blocked"
+                    :aria-label="`Выбрать материал ${row.manufacturerName} ${row.formName} ${row.marking}`"
+                    class="accent-blue-600" @click.stop @change="toggle(row)" />
+                </td>
+                <td>{{ row.formName }}</td>
+                <td>{{ row.material }}</td>
+                <td>{{ row.typeOfCoating }}</td>
+                <td class="text-right whitespace-nowrap">{{ formatMaterialPrice(row.price) }}</td>
+              </tr>
+              <tr v-if="selectedId === row.id && $slots.appearance" class="bg-gray-50">
+                <td :colspan="columns.length"><slot name="appearance" /></td>
+              </tr>
+            </template>
+            <tr v-if="displayedRows.length === 0"><td colspan="5" class="text-center py-4 text-gray-400" role="status">Нет данных</td></tr>
           </template>
         </tbody>
       </table>

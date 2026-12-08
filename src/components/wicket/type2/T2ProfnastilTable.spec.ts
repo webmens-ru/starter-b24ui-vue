@@ -65,7 +65,7 @@ it.each(['facade', 'yard'] as const)('clears only the repaired %s diagnostic whe
   wrapper.unmount()
 })
 
-it.each(['facade', 'yard'] as const)('places %s appearance fields between filters and the material table', async side => {
+it.each(['facade', 'yard'] as const)('places the %s color field in a full-width row under the selected material', async side => {
   const calc = useCalculation()
   if (side === 'facade') calc.idFacade.value = 17
   else calc.idYard.value = 17
@@ -73,10 +73,9 @@ it.each(['facade', 'yard'] as const)('places %s appearance fields between filter
   await flushPromises()
   expect(wrapper.text()).not.toContain('Производитель')
   const color = wrapper.findAll('label').find(label => label.text().startsWith('Цвет'))!
-  const table = wrapper.get('table').element
-  expect(color.element.compareDocumentPosition(table) & 4).toBe(4)
-  const filter = wrapper.get('filter-dropdown-stub').element
-  expect(filter.compareDocumentPosition(color.element) & 4).toBe(4)
+  expect(color.element.closest('td')?.getAttribute('colspan')).toBe('4')
+  expect(color.element.closest('tr')).toBe(wrapper.get('tbody tr.selected').element.nextElementSibling)
+  expect(color.element.closest('.profnastil-fields')?.classList.contains('color-only')).toBe(true)
   wrapper.unmount()
 })
 

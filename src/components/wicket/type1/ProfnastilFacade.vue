@@ -394,21 +394,23 @@ onMounted(async () => {
       :loading="tableLoading" :filters="filters" :pagination="pagination"
       @update:filters="Object.assign(filters, $event)"
       @select="selectRow" @deselect="deselectRow" @page="goToPage"
-    />
-
-    <div class="flex flex-col gap-2">
-      <label class="font-semibold">Цвет</label>
-      <ColorSelectMenu
-        :model-value="selectedColorId ?? undefined"
-        value-key="id"
-        :items="colorSelectItems"
-        placeholder="Выберите цвет"
-        :disabled="!selectedRow || colorLoading"
-        class="w-full"
-        @update:model-value="chooseColor($event === undefined ? undefined : Number($event))"
-      />
-      <span v-if="colorLoading" class="text-xs text-gray-400">Загрузка цветов...</span>
-    </div>
+    >
+      <template #appearance>
+        <div class="flex flex-col gap-2">
+          <label class="font-semibold">Цвет</label>
+          <ColorSelectMenu
+            :model-value="selectedColorId ?? undefined"
+            value-key="id"
+            :items="colorSelectItems"
+            placeholder="Выберите цвет"
+            :disabled="colorLoading"
+            class="w-full"
+            @update:model-value="chooseColor($event === undefined ? undefined : Number($event))"
+          />
+          <span v-if="colorLoading" class="text-xs text-gray-400">Загрузка цветов...</span>
+        </div>
+      </template>
+    </ProfnastilMaterialTable>
 
     <div
       v-if="appearanceSaveFailed"

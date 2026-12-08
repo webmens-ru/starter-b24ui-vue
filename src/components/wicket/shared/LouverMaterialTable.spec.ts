@@ -5,7 +5,10 @@ import LouverMaterialTable from './LouverMaterialTable.vue'
 
 const first: LouverMaterial = { id: 1, louverTypeId: 2, material: 'Сталь', marking: '100', manufacturerId: 10, manufacturerName: 'Завод', louverFormId: 20, formName: 'Форма', layoutCode: 'classic', installationStep: 90, price: 1250.5, typeOfCoatingId: 30, typeOfCoating: 'Покрытие', colors: [] }
 const second: LouverMaterial = { ...first, id: 2, manufacturerId: 11, louverFormId: 21, typeOfCoatingId: 31 }
-const create = (props = {}) => mount(LouverMaterialTable, { props: { rows: [first, second], selectedId: null, loading: false, ...props } })
+const create = (props = {}, slots = {}) => mount(LouverMaterialTable, {
+  props: { rows: [first, second], selectedId: null, loading: false, ...props },
+  slots,
+})
 
 it('renders five columns and selects by ID through rows and checkboxes', async () => {
   const wrapper = create({ selectedId: 2 })
@@ -72,4 +75,24 @@ it('sorts visible material columns in both directions and keeps selection by ID'
   expect(wrapper.get('th[aria-sort="descending"]').text()).toContain('Цена')
   await wrapper.get('[data-material-sort="formName"]').trigger('click')
   expect(wrapper.get('th[aria-sort="ascending"]').text()).toContain('Форма')
+})
+
+it('keeps the color below the selected material across sorting and filtering', async () => {
+  const wrapper = create({ selectedId: 1 }, { appearance: '<label>Цвет <input type="text"></label>' })
+  const assertColorRow = () => {
+    const row = wrapper.get('tbody tr[data-material-id="1"]').element
+    const cell = wrapper.get('tbody td[colspan="5"]')
+    expect(cell.element.parentElement).toBe(row.nextElementSibling)
+    expect(cell.text()).toContain('Цвет')
+    expect(wrapper.findAll('tbody input[type="text"]')).toHaveLength(1)
+  }
+
+  assertColorRow()
+  await wrapper.get('[data-material-sort="price"]').trigger('click')
+  assertColorRow()
+  await wrapper.get('select').setValue('11')
+  assertColorRow()
+  expect(wrapper.findAll('tbody tr[data-material-id]').map(row => row.attributes('data-material-id'))).toEqual(['1', '2'])
+  await wrapper.setProps({ selectedId: null })
+  expect(wrapper.find('tbody input[type="text"]').exists()).toBe(false)
 })

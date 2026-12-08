@@ -39,7 +39,6 @@ describe('filling thickness presentation contract', () => {
     expect(template).toMatch(/label="Толщина листа"[\s\S]*?data-key="thickness"[\s\S]*?v-model="filters\.thickness"/)
     expect(source).toMatch(/label: 'Толщина листа', value: .*numericMaterialValue\(row\.thickness\)/)
     expect(template).toContain('<MaterialSortHeader')
-    expect(template).toContain('{{ selectedRow.thickness }}')
     expect(template).toContain('{{ row.thickness }}')
     expect(template).toContain(`colspan="${columnCount}"`)
   })

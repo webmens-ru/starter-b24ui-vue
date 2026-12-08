@@ -43,6 +43,10 @@ const columns = [
   { code: 'price', label: 'Цена за пог. м', value: (row: FenceRow) => numericMaterialValue(row.price) },
 ]
 const { sortColumn, sortDirection, sortedRows, sortBy } = useMaterialTableSort(() => props.rows, columns, () => props.pagination, () => goToPage(1))
+const displayedRows = computed(() => {
+  const selected = props.selectedRow
+  return selected && !sortedRows.value.some(isSelected) ? [selected, ...sortedRows.value] : sortedRows.value
+})
 </script>
 
 <template>
@@ -67,7 +71,7 @@ const { sortColumn, sortDirection, sortedRows, sortBy } = useMaterialTableSort((
     <p v-if="selectionLocked" data-testid="locked-yard-material" class="font-semibold">
       Штакетник как на фасаде: {{ selectedRow?.material }}<template v-if="selectedRow?.typeOfCoating"> · {{ selectedRow.typeOfCoating }}</template>.
     </p>
-    <slot name="appearance" />
+    <slot v-if="selectionLocked" name="appearance" />
 
     <div v-if="!selectionLocked" class="catalog-table-container">
       <table class="catalog-table">
@@ -84,41 +88,32 @@ const { sortColumn, sortDirection, sortedRows, sortBy } = useMaterialTableSort((
             <td colspan="5" class="text-center py-4 text-gray-400">Загрузка...</td>
           </tr>
 
-          <tr
-            v-if="selectedRow && !sortedRows.some(isSelected)"
-            class="selected catalog-table-hoverable"
-            @click="deselectRow"
-          >
-            <td class="text-center">
-              <input type="checkbox" @click.stop checked class="accent-blue-600" @change="deselectRow" />
-            </td>
-            <td>{{ selectedRow.fenceFormName }}</td>
-            <td class="font-semibold">{{ selectedRow.profileMarking ?? selectedRow.material ?? '—' }}</td>
-            <td>{{ selectedRow.typeOfCoating }}</td>
-            <td class="text-right whitespace-nowrap">{{ formatMaterialPrice(selectedRow.price) }}</td>
-          </tr>
-
-          <tr
-            v-for="row in sortedRows"
-            :key="row.id"
-            class="catalog-table-hoverable"
-            :class="{ selected: isSelected(row) }"
-            @click="isSelected(row) ? deselectRow() : selectRow(row)"
-          >
-            <td class="text-center">
-              <input
-                type="checkbox"
-                @click.stop
-                :checked="isSelected(row)"
-                class="accent-blue-600"
-                @change="isSelected(row) ? deselectRow() : selectRow(row)"
-              />
-            </td>
-            <td>{{ row.fenceFormName }}</td>
-            <td class="font-semibold">{{ row.profileMarking ?? row.material ?? '—' }}</td>
-            <td>{{ row.typeOfCoating }}</td>
-            <td class="text-right whitespace-nowrap">{{ formatMaterialPrice(row.price) }}</td>
-          </tr>
+          <template v-for="row in displayedRows" :key="String(row.id)">
+            <tr
+              class="catalog-table-hoverable"
+              :class="{ selected: isSelected(row) }"
+              @click="isSelected(row) ? deselectRow() : selectRow(row)"
+            >
+              <td class="text-center">
+                <input
+                  type="checkbox"
+                  @click.stop
+                  :checked="isSelected(row)"
+                  class="accent-blue-600"
+                  @change="isSelected(row) ? deselectRow() : selectRow(row)"
+                />
+              </td>
+              <td>{{ row.fenceFormName }}</td>
+              <td class="font-semibold">{{ row.profileMarking ?? row.material ?? '—' }}</td>
+              <td>{{ row.typeOfCoating }}</td>
+              <td class="text-right whitespace-nowrap">{{ formatMaterialPrice(row.price) }}</td>
+            </tr>
+            <tr v-if="isSelected(row) && $slots.appearance" class="bg-gray-50">
+              <td :colspan="columns.length">
+                <slot name="appearance" />
+              </td>
+            </tr>
+          </template>
 
           <tr v-if="!loading && rows.length === 0 && !selectedRow">
             <td colspan="5" class="text-center py-4 text-gray-400">Нет данных</td>

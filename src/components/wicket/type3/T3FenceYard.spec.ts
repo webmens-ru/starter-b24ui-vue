@@ -78,7 +78,7 @@ it('uses profile metadata independently of captions and clears a previous overla
   wrapper.unmount()
 })
 
-it('places the color field above the table and persists its independent choice', async () => {
+it('places the full-width color field directly below the restored row and persists its choice', async () => {
   const calc = useCalculation()
   calc.idYard.value = 100
   calc.thicknessYard.value = '100'
@@ -88,7 +88,10 @@ it('places the color field above the table and persists its independent choice',
   expect(appearance.props('showManufacturer')).toBe(false)
   expect(appearance.props('fenceId')).toBe(useCalculation().idYard.value)
   expect(appearance.props('side')).toBe('yard')
-  expect(wrapper.html().indexOf('appearance-fields')).toBeLessThan(wrapper.html().indexOf('<table'))
+  expect(appearance.props('fullWidth')).toBe(true)
+  const appearanceCell = appearance.element.closest('td')
+  expect(appearanceCell?.getAttribute('colspan')).toBe('5')
+  expect(appearanceCell?.parentElement).toBe(wrapper.get('tbody tr.selected').element.nextElementSibling)
   appearance.vm.$emit('change')
   await flushPromises()
   expect(saveWicketData).toHaveBeenLastCalledWith(expect.objectContaining({ colorYardId: 8, colorYard: 'Сохранённый цвет' }))
@@ -132,8 +135,12 @@ it('locks the exact facade material for a double-sided gap while keeping appeara
   expect(c.idYard.value).toBe(2)
   expect(c.colorYardId.value).toBe(8)
   expect(w.find('table').exists()).toBe(false)
-  expect(w.get('[data-testid="locked-yard-material"]').text()).toContain('Материал фасада')
-  expect(w.getComponent(FillingAppearanceFields).props('disabled')).toBe(false)
+  const material = w.get('[data-testid="locked-yard-material"]')
+  const appearance = w.getComponent(FillingAppearanceFields)
+  expect(material.text()).toContain('Материал фасада')
+  expect(material.element.nextElementSibling?.contains(appearance.element)).toBe(true)
+  expect(appearance.props('fullWidth')).toBe(true)
+  expect(appearance.props('disabled')).toBe(false)
   await w.get('#fence-edge-yard').setValue('8')
   await flushPromises()
   expect(c.fenceEdgeYardId.value).toBe(8)

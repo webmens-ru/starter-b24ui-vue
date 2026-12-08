@@ -310,22 +310,22 @@ onMounted(async () => {
       @select="selectRow" @deselect="deselectRow" @page="goToPage"
     >
       <template #appearance>
-        <div v-if="selectedRow" class="grid grid-cols-1 md:grid-cols-2 gap-6 items-start">
+        <div v-if="selectedRow" class="flex flex-col gap-3">
           <FillingAppearanceFields
-            v-if="selectedRow"
             ref="appearanceFields"
             :model-id="calc.modelId.value"
             material-group="fence"
             :fence-id="selectedRow.id"
             side="facade"
             :show-manufacturer="false"
+            full-width
             :disabled="saving || edgeSaving"
             @change="saveAppearance"
           />
-        <T3FenceEdge
-          v-if="!saving" :key="String(selectedRow.id)" ref="edgeFields"
-          side="facade" embedded :disabled="saving" @busy="edgeSaving = $event"
-        />
+          <T3FenceEdge
+            v-if="!saving" :key="String(selectedRow.id)" ref="edgeFields"
+            side="facade" embedded :disabled="saving" @busy="edgeSaving = $event"
+          />
         </div>
       </template>
     </FenceMaterialTable>
