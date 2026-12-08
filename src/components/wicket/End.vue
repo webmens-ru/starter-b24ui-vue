@@ -274,7 +274,7 @@ onUnmounted(() => {
         <B24Button
           label="К заказу"
           color="air-secondary"
-          class="justify-self-end"
+          :class="props.orderButtonTarget ? 'w-full justify-center' : 'justify-self-end'"
           :disabled="!canOpenProductRows"
           @click="goToProductRows"
         />
@@ -301,6 +301,7 @@ onUnmounted(() => {
         <B24Button
           color="primary"
           size="lg"
+          :class="{ 'w-full justify-center': props.calculateButtonTarget }"
           :loading="calculating"
           :disabled="loadingSavedPrice"
           @click="handleCalculate"
