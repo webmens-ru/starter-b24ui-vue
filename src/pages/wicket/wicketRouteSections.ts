@@ -174,6 +174,7 @@ export function standardTailSections(): WicketRouteSection[] {
     lockSection(),
     penSection(),
     coverStripSection(),
+    section('page_additional_materials', 'Дополнительные материалы', 'additional-materials', []),
     calculateSection(),
   ]
 }

@@ -27,6 +27,7 @@ declare const window: Window & {
 }
 
 import WicketMenu from '../../components/WicketMenu.vue'
+import AdditionalMaterials from '../../components/wicket/AdditionalMaterials.vue'
 import PricePanel from '../../components/PricePanel.vue'
 import DrawingPanel from '../../components/DrawingPanel.vue'
 import CalculateTable from '../../components/CalculateTable.vue'
@@ -316,7 +317,7 @@ function switchTo(page: string) {
     showWarningModal.value = true
     return
   }
-  const component = props.stepComponents[page]
+  const component = page === 'page_additional_materials' ? AdditionalMaterials : props.stepComponents[page]
   if (component) {
     currentComponent.value = component
     setActivePage(page)

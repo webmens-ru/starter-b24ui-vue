@@ -837,9 +837,10 @@ const fieldsFilled = ref<number>(0)
           'page_lock_type',
           'page10',
           'page_cover_strip',
+          'page_additional_materials',
           'page12',
         ]
-      : ['page7', 'page5', 'page3', 'page2', 'page_painting', 'page_priming', 'page9', 'page10', 'page_cover_strip', 'page12']
+      : ['page7', 'page5', 'page3', 'page2', 'page_painting', 'page_priming', 'page9', 'page10', 'page_cover_strip', 'page_additional_materials', 'page12']
     const visited: string[] = []
     let active = 'page7'
 
@@ -889,6 +890,9 @@ const fieldsFilled = ref<number>(0)
           break
         case 'page_cover_strip':
           completed = !coverStripError(coverStripDrafts.value)
+          break
+        case 'page_additional_materials':
+          completed = true
           break
         case 'page12':
           completed = notEmpty(priceRetail.value)

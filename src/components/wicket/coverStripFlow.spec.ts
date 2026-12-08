@@ -29,7 +29,7 @@ it('round trips four repeated independently colored pieces and clears on old loa
 it('inserts shared step and validates its drafts', () => {
   const state = { modelId: '1', fillSide: 0, materialFacadeGlob: null, materialYardGlob: null, isThereLock: 0, providesLock: 'manufacturer', availableSections: [], coverStripDrafts: [{ materialItemId: null, parameters: [] }] }
   expect(type1Route.next('page10', state)).toBe('page_cover_strip')
-  expect(type1Route.prev('page12', state)).toBe('page_cover_strip')
+  expect(type1Route.prev('page12', state)).toBe('page_additional_materials')
   expect(type1Route.validations(state).get('page_cover_strip')?.valid).toBe(false)
   expect(WICKET_PROGRESS_STEP_ORDER.indexOf('page_cover_strip')).toBe(WICKET_PROGRESS_STEP_ORDER.indexOf('page_pen_catalog') + 1)
 })

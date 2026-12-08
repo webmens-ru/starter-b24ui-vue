@@ -297,6 +297,7 @@ describe('wicketFormStore accessory composition', () => {
       'page9',
       'page10',
       'page_cover_strip',
+      'page_additional_materials',
       'page12',
       'page_lock_type',
     ])

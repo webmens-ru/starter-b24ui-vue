@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import axios from 'axios'
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
+import { compositionPrice } from '../../components/order/orderPrice'
 import { useRoute } from 'vue-router'
 
 import {
@@ -96,11 +97,6 @@ const groupedProductRows = computed<GroupedProductRows>(() => {
   }
   return { roots, groups }
 })
-
-function compositionPrice(rows: ProductRowSummary[], field: 'dealerTotalPrice' | 'retailTotalPrice'): number | null {
-  if (rows.some(row => row[field] === null)) return null
-  return rows.reduce((total, row) => total + Math.round((row[field] ?? 0) * 100), 0) / 100
-}
 
 function presentationProductRow(productRow: ProductRowSummary): ProductRowSummary {
   if (productRow.parentProductRowId === null && productRow.rowKind === 'product') return productRow

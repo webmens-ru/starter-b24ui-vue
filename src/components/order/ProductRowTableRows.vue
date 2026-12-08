@@ -2,6 +2,7 @@
 import { computed, ref, watch } from 'vue'
 
 import type { ProductRowAllowedAction, ProductRowSummary } from '../../app/api/productRows'
+import WicketMaterialsTable from './WicketMaterialsTable.vue'
 import ProductRowActionsMenu from './ProductRowActionsMenu.vue'
 import { formatOrderPrice } from './orderPrice'
 
@@ -49,21 +50,6 @@ const materialsOpen = ref(false)
 watch(() => props.materials?.length ?? 0, (count, previous) => {
   if (count > previous) materialsOpen.value = true
 })
-const editingMaterialId = ref<number | null>(null)
-const materialQuantity = ref<number | string>('')
-
-function editMaterial(material: ProductRowSummary): void {
-  editingMaterialId.value = material.id
-  materialQuantity.value = material.quantity
-}
-
-function saveMaterialQuantity(material: ProductRowSummary): void {
-  const next = Number(materialQuantity.value)
-  if (!Number.isInteger(next) || next <= 0) return
-  editingMaterialId.value = null
-  if (next !== material.quantity) emit('updateQuantity', material, next)
-}
-
 const quantity = ref(props.productRow.quantity)
 const adjustmentType = ref(props.productRow.adjustmentType ?? 'none')
 const adjustmentValue = ref(props.productRow.adjustmentValue ?? 0)
@@ -320,83 +306,9 @@ function emitDeadline(): void {
     </div>
 
     <div v-if="materialsOpen && materials" :id="`product-row-materials-${productRow.id}`" class="border-t border-gray-100 px-5 pb-3">
-      <p v-if="!materials.length" class="py-3 text-sm text-gray-500">Материалы ещё не добавлены.</p>
-      <table v-else :aria-label="`Материалы товарной позиции ${productRow.id}`" class="materials-table w-full table-fixed text-left text-sm [overflow-wrap:anywhere]">
-        <colgroup>
-          <col class="w-[40%]">
-          <col class="w-[12%]">
-          <col class="w-[20%]">
-          <col class="w-[20%]">
-          <col class="w-[8%] min-w-12">
-        </colgroup>
-        <thead class="bg-gray-50 text-gray-600">
-          <tr>
-            <th scope="col" class="px-2 py-2">Материал</th>
-            <th scope="col" class="px-2 py-2 text-right">Количество</th>
-            <th scope="col" class="px-2 py-2 text-right">Цена за единицу</th>
-            <th scope="col" class="px-2 py-2 text-right">Сумма</th>
-            <th scope="col" class="px-2 py-2 text-right">Действия</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr
-            v-for="{ productRow: material, disabled: materialDisabled } in materials"
-            :key="material.id"
-            :data-product-row="material.id"
-            data-product-row-depth="1"
-            class="border-t border-gray-100 align-top [overflow-wrap:anywhere]"
-          >
-            <th scope="row" class="px-2 py-2 font-medium">
-              {{ material.name }}<span v-if="material.article" class="text-gray-500"> · {{ material.article }}</span>
-            </th>
-            <td class="px-2 py-2 text-right tabular-nums">
-              <form v-if="editingMaterialId === material.id" class="inline-flex flex-wrap justify-end gap-1" @submit.prevent="saveMaterialQuantity(material)">
-                <input
-                  v-model.number="materialQuantity"
-                  type="number"
-                  min="1"
-                  step="1"
-                  required
-                  :aria-label="`Количество материала ${material.id}`"
-                  :disabled="materialDisabled"
-                  class="w-16 rounded border border-gray-300 px-2 py-1 text-right"
-                >
-                <button type="submit" class="text-blue-700" :disabled="materialDisabled">Сохранить</button>
-                <button type="button" class="text-gray-600" @click="editingMaterialId = null">Отмена</button>
-              </form>
-              <template v-else>
-                {{ material.quantity }}<span v-if="material.unit?.symbol"> {{ material.unit.symbol }}</span>
-              </template>
-            </td>
-            <td class="px-2 py-2 text-right tabular-nums">
-              <template v-if="material.isActual">
-                <div>{{ formatOrderPrice(material.finalDealerUnitPrice) ?? 'Недоступно' }}</div>
-                <div v-if="material.finalRetailUnitPrice !== null" class="text-xs text-gray-500">Розница: {{ formatOrderPrice(material.finalRetailUnitPrice) }}</div>
-              </template>
-              <span v-else>Требуется расчёт</span>
-            </td>
-            <td class="px-2 py-2 text-right tabular-nums">
-              <template v-if="material.isActual">
-                <div>{{ formatOrderPrice(material.dealerTotalPrice) ?? 'Недоступно' }}</div>
-                <div v-if="material.retailTotalPrice !== null" class="text-xs text-gray-500">Розница: {{ formatOrderPrice(material.retailTotalPrice) }}</div>
-              </template>
-              <span v-else>Требуется расчёт</span>
-            </td>
-            <td class="px-2 py-2 text-right">
-              <ProductRowActionsMenu
-                v-if="material.allowedActions.includes('product_row.change_quantity') || material.allowedActions.includes('product_row.delete')"
-                :product-row="{ ...material, allowedActions: material.allowedActions.filter(action => action === 'product_row.delete') }"
-                :edit-material-quantity="material.allowedActions.includes('product_row.change_quantity')"
-                :disabled="materialDisabled"
-                :can-move-up="false"
-                :can-move-down="false"
-                @edit="editMaterial(material)"
-                @delete="emit('delete', material)"
-              />
-            </td>
-          </tr>
-        </tbody>
-      </table>
+      <WicketMaterialsTable :product-row-id="productRow.id" :materials="materials"
+        @update-quantity="(material, quantity) => emit('updateQuantity', material, quantity)"
+        @delete="material => emit('delete', material)" />
     </div>
 
     <div v-if="detailsOpen" :id="`product-row-details-${productRow.id}`" data-product-row-details class="bg-gray-50 px-5 py-5">
@@ -473,16 +385,6 @@ function emitDeadline(): void {
 }
 
 @media (max-width: 767px) {
-  .materials-table th,
-  .materials-table td {
-    padding-inline: .25rem;
-    font-size: .75rem;
-  }
-
-  .materials-table col:last-child {
-    width: 3rem;
-  }
-
   .product-row-grid {
     grid-template-columns: minmax(0, 1fr);
   }

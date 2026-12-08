@@ -10,6 +10,7 @@ export const WICKET_PROGRESS_STEP_ORDER = [
   'page10',
   'page_pen_catalog',
   'page_cover_strip',
+  'page_additional_materials',
   'page12',
 ] as const
 
