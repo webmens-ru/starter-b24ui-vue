@@ -222,7 +222,7 @@ async function onNalichieChange() {
   if (!isCurrent()) return
   ++editVersion
   calc.postsPresenceProblem.value = null
-  if (postsChoice.value !== 'special') specialPostsNote.value = ''
+  specialPostsNote.value = ''
   syncPostFields()
   await save()
 }
@@ -290,7 +290,7 @@ async function onSortamentChange() {
 function syncPostFields() {
   calc.hasStolby.value = effectivePosts.value
   calc.specialPostsConfiguration.value = postsChoice.value === 'special'
-  calc.specialPostsNote.value = calc.specialPostsConfiguration.value ? specialPostsNote.value.trim() : ''
+  calc.specialPostsNote.value = effectivePosts.value === 0 ? specialPostsNote.value.trim() : ''
   calc.nalichieStolbovName.value = postsChoice.value === 'special' ? 'Особая конфигурация'
     : postsChoice.value === 1 ? 'Со столбами' : postsChoice.value === 0 ? 'Без столбов' : ''
 
@@ -553,13 +553,13 @@ onMounted(async () => {
             </div>
           </label>
         </div>
-        <div v-if="postsChoice === 'special'" class="w-full space-y-2">
+        <div v-if="effectivePosts === 0" class="w-full space-y-2">
           <label for="specialPostsNote" class="block text-sm font-semibold">Примечание</label>
           <textarea
             id="specialPostsNote"
-            placeholder="Опишите расположение столбов, размеры или способ крепления"
+            :placeholder="postsChoice === 'special' ? 'Опишите расположение столбов, размеры или способ крепления' : 'Укажите, к чему и как крепить калитку'"
             v-model="specialPostsNote"
-            rows="5"
+            :rows="postsChoice === 'special' ? 5 : 3"
             maxlength="1000"
             class="block w-full rounded border border-gray-300 bg-white px-3 py-2"
           />

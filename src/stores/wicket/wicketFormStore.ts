@@ -1120,7 +1120,7 @@ const fieldsFilled = ref<number>(0)
     providesPrimer.value = 'manufacturer'
     specialPostsConfiguration.value = hasStolby.value === 0 && (apiData.specialPostsConfiguration === 1 || apiData.specialPostsConfiguration === '1' || apiData.specialPostsConfiguration === true)
     openingNote.value = typeof apiData.openingNote === 'string' ? apiData.openingNote : ''
-    specialPostsNote.value = specialPostsConfiguration.value && typeof apiData.specialPostsNote === 'string' ? apiData.specialPostsNote : ''
+    specialPostsNote.value = hasStolby.value === 0 && typeof apiData.specialPostsNote === 'string' ? apiData.specialPostsNote : ''
     if (specialPostsConfiguration.value) nalichieStolbovName.value = 'Особая конфигурация'
     normalizeFillingPaintingPerformer()
     if (fillSide.value === 0) clearFilling()

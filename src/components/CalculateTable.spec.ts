@@ -17,9 +17,10 @@ const specialLockConfiguration = ref(false)
 const customerFillingNote = ref('')
 const customerNetNote = ref('')
 const specialPostsNote = ref('')
+const specialPostsConfiguration = ref(false)
 
 vi.mock('../composables/useCalculation', () => ({
-  useCalculation: () => ({ data, number, model, priceDealer, priceRetail, customerLockNote, specialLockConfiguration, customerFillingNote, customerNetNote, specialPostsNote }),
+  useCalculation: () => ({ data, number, model, priceDealer, priceRetail, customerLockNote, specialLockConfiguration, customerFillingNote, customerNetNote, specialPostsNote, specialPostsConfiguration }),
 }))
 
 import CalculateTable from './CalculateTable.vue'

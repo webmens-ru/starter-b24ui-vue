@@ -88,9 +88,30 @@ describe('StolbVariantOtkritiya navigation', () => {
     }))
     await wrapper.get('input[type="radio"][value="0"]').setValue()
     await flushPromises()
-    expect(wrapper.find('textarea#specialPostsNote').exists()).toBe(false)
+    expect(wrapper.get('textarea#specialPostsNote').element).toHaveProperty('value', '')
     expect(saveWicketData).toHaveBeenLastCalledWith(expect.objectContaining({
       hasStolby: 0, specialPostsConfiguration: 0, specialPostsNote: null,
+    }))
+    wrapper.unmount()
+  })
+
+  it('restores and saves a note for the regular no-posts option', async () => {
+    const calc = useCalculation()
+    calc.loadFromApi({
+      modelId: '1', hasStolby: 0, specialPostsConfiguration: 0,
+      specialPostsNote: 'Крепление к стене', openingOptionId: 819,
+      peremichkaPolozheniyeId: 1733, jumperPlacement: 'none',
+    })
+    calc.orderId.value = 42
+    calc.productRowId.value = 7
+    const wrapper = mountComponent()
+    await flushPromises()
+    const note = wrapper.get('textarea#specialPostsNote')
+    expect(note.element).toHaveProperty('value', 'Крепление к стене')
+    await note.setValue('Крепление к стене с закладными')
+    expect(await validateBeforeLeave(wrapper)).toBe(true)
+    expect(saveWicketData).toHaveBeenLastCalledWith(expect.objectContaining({
+      hasStolby: 0, specialPostsConfiguration: 0, specialPostsNote: 'Крепление к стене с закладными',
     }))
     wrapper.unmount()
   })
