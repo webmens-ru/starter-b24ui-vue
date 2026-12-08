@@ -7,7 +7,10 @@ import { deleteCalculation, finalCalculate, saveWicketData, fetchSavedOrderPrice
 import { WICKET_ROUTE_KEY } from '../../pages/wicket/wicketRoute'
 import { navigateToProductRows } from '../../app/productRowReturnNavigation'
 
-const props = defineProps<{ orderButtonTarget?: HTMLElement | null }>()
+const props = defineProps<{
+  orderButtonTarget?: HTMLElement | null
+  calculateButtonTarget?: HTMLElement | null
+}>()
 
 const emit = defineEmits<{
   (e: 'back'): void
@@ -294,15 +297,17 @@ onUnmounted(() => {
         Не сохранять расчёт
       </B24Button>
 
-      <B24Button
-        color="primary"
-        size="lg"
-        :loading="calculating"
-        :disabled="loadingSavedPrice"
-        @click="handleCalculate"
-      >
-        Рассчитать
-      </B24Button>
+      <Teleport :to="props.calculateButtonTarget ?? 'body'" :disabled="!props.calculateButtonTarget">
+        <B24Button
+          color="primary"
+          size="lg"
+          :loading="calculating"
+          :disabled="loadingSavedPrice"
+          @click="handleCalculate"
+        >
+          Рассчитать
+        </B24Button>
+      </Teleport>
     </div>
 
     <!-- Результат расчёта -->

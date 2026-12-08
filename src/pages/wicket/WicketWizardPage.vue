@@ -224,6 +224,10 @@ watch(routeContextKey, () => {
 const showWarningModal = ref(false)
 const showSummary = ref(windowWidth.value >= 1024)
 const orderButtonTarget = ref<HTMLElement | null>(null)
+const calculateButtonTarget = ref<HTMLElement | null>(null)
+const finalStepActions = computed(() => activePage.value === 'page12' && showSummary.value
+  ? { orderButtonTarget: orderButtonTarget.value, calculateButtonTarget: calculateButtonTarget.value }
+  : {})
 const menuCollapsed = ref(false)
 const menuOpen = ref(false)
 
@@ -590,7 +594,7 @@ async function goBack(): Promise<void> {
           v-if="!loadPending && currentComponent"
           :is="currentComponent"
           ref="activeStepRef"
-          v-bind="activePage === 'page12' ? { orderButtonTarget: showSummary ? orderButtonTarget : null } : {}"
+          v-bind="finalStepActions"
           @next="goNext"
           @back="goBack"
           @recover="recoverLouverLayout"
@@ -626,6 +630,8 @@ async function goBack(): Promise<void> {
           <div v-if="!loadPending && activePage === 'page12'" ref="orderButtonTarget"
             class="flex justify-center border-b border-gray-200 px-3 py-2" />
           <PricePanel />
+          <div v-if="!loadPending && activePage === 'page12'" ref="calculateButtonTarget"
+            class="flex justify-center border-b border-gray-200 px-3 py-2" />
           <DrawingPanel />
           <CalculateTable
             :block-order="summaryBlockOrder"

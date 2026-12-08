@@ -178,6 +178,27 @@ describe('End order composition navigation', () => {
     target.remove()
   })
 
+  it('calculates from the summary and restores the button when the summary is hidden', async () => {
+    const target = document.createElement('div')
+    document.body.append(target)
+    const wrapper = mount(End, {
+      props: { calculateButtonTarget: target },
+      global: { stubs: { B24Button: ButtonStub, B24Modal: ModalStub, Transition: false } },
+    })
+    await flushPromises()
+    expect(wrapper.findAll('button').some(button => button.text() === 'Рассчитать')).toBe(false)
+    expect(target.textContent?.trim()).toBe('Рассчитать')
+    target.querySelector('button')!.click()
+    await flushPromises()
+    expect(mocks.finalCalculate).toHaveBeenCalledTimes(1)
+
+    await wrapper.setProps({ calculateButtonTarget: null })
+    expect(wrapper.findAll('button').some(button => button.text() === 'Рассчитать')).toBe(true)
+    expect(target.textContent).toBe('')
+    wrapper.unmount()
+    target.remove()
+  })
+
   it('deletes through the serialized wicket calculation API and returns to the order composition', async () => {
     const wrapper = mount(End, {
       global: { stubs: { B24Button: ButtonStub, B24Modal: ModalStub, Transition: false } },
