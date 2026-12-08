@@ -42,6 +42,33 @@ it('saves repeated pieces with independent colors, resets changed material, and 
   expect(useCalculation().coverStripDrafts.value[0]?.parameters[0]?.colorId).toBeNull()
   await click(wrapper, 'Не требуется'); expect(vi.mocked(saveWicketData).mock.lastCall?.[0].coverStrips).toEqual([])
 })
+it('edits independent one-line notes on identical pieces and clears only the edited note', async () => {
+  const calc = useCalculation()
+  const piece = { materialItemId: 11, parameters: [{ attributeId: 5, colorId: 4 }] }
+  calc.loadFromApi({ orderId: 1, productRowId: 2, modelId: '1', coverStrips: [
+    { ...piece, note: 'Слева' }, { ...piece, note: 'Справа' },
+  ], orders: [{ blockCode: 'coverStrips', blockName: 'Нащельники', params: [
+    { paramCode: 'coverStrip1', name: 'Нащельник 1', value: 'Первый' },
+    { paramCode: 'coverStripNote1', name: 'Примечание к нащельнику 1', value: 'Слева' },
+    { paramCode: 'coverStrip2', name: 'Нащельник 2', value: 'Второй' },
+    { paramCode: 'coverStripNote2', name: 'Примечание к нащельнику 2', value: 'Справа' },
+  ] }] })
+  expect(calc.coverStripDescriptions.value).toEqual(['Первый', 'Второй'])
+  const wrapper = await setup()
+  const notes = wrapper.findAll<HTMLTextAreaElement>('textarea[data-note]')
+  expect(notes.map(note => note.attributes('rows'))).toEqual(['1', '1'])
+  expect(notes.map(note => note.element.value)).toEqual(['Слева', 'Справа'])
+  await notes[0]!.setValue('  Над проёмом  ')
+  await flushPromises()
+  expect(vi.mocked(saveWicketData).mock.lastCall?.[0].coverStrips?.map(row => row.note)).toEqual(['Над проёмом', 'Справа'])
+  expect(calc.data.value.find(block => block.blockCode === 'coverStrips')?.params).toContainEqual(
+    expect.objectContaining({ paramCode: 'coverStripNote1', value: 'Над проёмом' }),
+  )
+  await wrapper.findAll('textarea[data-note]')[1]!.setValue('')
+  await flushPromises()
+  expect(vi.mocked(saveWicketData).mock.lastCall?.[0].coverStrips?.map(row => row.note)).toEqual(['Над проёмом', null])
+})
+
 it('restores saved list and friendly summary when autosave fails', async () => {
   const calc = useCalculation(); calc.loadFromApi({ orderId: 1, productRowId: 2, modelId: '1', coverStrips: [{ materialItemId: 10, parameters: [{ attributeId: 5, colorId: 2 }] }] })
   const wrapper = await setup(); vi.mocked(saveWicketData).mockRejectedValueOnce(new Error('SQL SELECT secret'))

@@ -668,6 +668,7 @@ export interface CoverStripFrameColor {
 }
 
 export interface CoverStripSelection {
+  note?: string | null
   frameColorToken?: string | null
   requiresColorConfirmation?: boolean
   materialItemId: number

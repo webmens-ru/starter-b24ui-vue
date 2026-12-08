@@ -1,6 +1,6 @@
 import type { FacadeButtTrim, FacadeButtTrimCode, FacadeButtTrimSide } from '../../app/api/wicket.types'
 import { appendAdditionalPenSideSummary, type AdditionalPenMode } from '../../components/wicket/additionalPenModes'
-import { coverStripError, parseCoverStripSelections, type CoverStripDraft } from '../../components/wicket/coverStripState'
+import { coverStripError, coverStripSummaryParams, parseCoverStripSelections, type CoverStripDraft } from '../../components/wicket/coverStripState'
 import { onWicketConfigurationMutation } from '../../app/api/wicketConfigurationMutation'
 import type { ProductRowContext, WicketRootMutationResponse, CoverStripSelection, CoverStripFrameColor } from '../../app/api/wicket.types'
 import { isPaintingComplete } from './wicketStepProgress'
@@ -932,7 +932,10 @@ const fieldsFilled = ref<number>(0)
     coverStrips.value = parseCoverStripSelections(apiData.coverStrips ?? [])
     coverStripDrafts.value = coverStrips.value.map(row => ({ ...row, parameters: row.parameters.map(p => ({ ...p })) }))
     const summary = normalizeSummaryBlocks(apiData.coverStripSummary && typeof apiData.coverStripSummary === 'object' ? [apiData.coverStripSummary as CalcBlock] : Array.isArray(apiData.orders) ? apiData.orders : Array.isArray(apiData.data) ? apiData.data : [])
-    coverStripDescriptions.value = summary.find(block => block.blockCode === 'coverStrips')?.params.map(param => String(param.value)) ?? []
+    const coverStripParams = summary.find(block => block.blockCode === 'coverStrips')?.params ?? []
+    coverStripDescriptions.value = coverStrips.value.map((row, index) =>
+      String(coverStripParams.find(param => param.paramCode === `coverStrip${index + 1}`)?.value ?? `Нащельник #${row.materialItemId}`),
+    )
     materialSelectionProblems.value = []
     const wizard = useWicketWizardStore()
     const w = storeToRefs(wizard)
@@ -1372,7 +1375,7 @@ const fieldsFilled = ref<number>(0)
       })
     }
 
-    if (coverStrips.value.length) blocks.push({ blockCode: 'coverStrips', blockName: 'Нащельники', params: coverStrips.value.map((row, index) => ({ paramCode: `coverStrip${index + 1}`, name: `Нащельник ${index + 1}`, value: coverStripDescriptions.value[index] ?? `Нащельник #${row.materialItemId}` })) })
+    if (coverStrips.value.length) blocks.push({ blockCode: 'coverStrips', blockName: 'Нащельники', params: coverStripSummaryParams(coverStrips.value, coverStripDescriptions.value) })
     data.value = blocks
     document.dispatchEvent(new Event('dataUpdated'))
   }

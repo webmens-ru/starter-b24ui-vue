@@ -5,7 +5,7 @@ import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { getCoverStrips, recalculate, saveWicketData } from '../../app/api/wicket'
 import type { CoverStripCatalogItem, CoverStripSelection } from '../../app/api/wicket.types'
 import { useCalculation } from '../../composables/useCalculation'
-import { coverStripError, coverStripStructureError, coverStripParameters, coverStripWire, isCoverStripAvailable, newCoverStripDraft } from './coverStripState'
+import { COVER_STRIP_NOTE_MAX_LENGTH, coverStripError, coverStripSummaryParams, coverStripStructureError, coverStripParameters, coverStripWire, isCoverStripAvailable, newCoverStripDraft } from './coverStripState'
 import { createStepLeaveAttempt } from './stepLeaveAttempt'
 
 const emit = defineEmits<{ next: []; back: [] }>()
@@ -61,7 +61,7 @@ function syncSummary() {
     calc.data.value = calc.data.value.filter(block => block.blockCode !== 'coverStrips')
     return
   }
-  calc.updateOrCreateBlock('coverStrips', calc.coverStripDescriptions.value.map((value, index) => ({ paramCode: `coverStrip${index + 1}`, name: `Нащельник ${index + 1}`, value })), 'Нащельники')
+  calc.updateOrCreateBlock('coverStrips', coverStripSummaryParams(calc.coverStrips.value, calc.coverStripDescriptions.value), 'Нащельники')
 }
 function save(): Promise<boolean> {
   const operation = queue.then(async () => {
@@ -72,7 +72,7 @@ function save(): Promise<boolean> {
     const wire = coverStripWire(rows.value)
     const labels = descriptions()
     const attemptedRevision = revision
-    const attemptedRows = clone(rows.value as CoverStripSelection[])
+    const attemptedRows = wire.map((row, index) => ({ ...rows.value[index], ...row }))
     const applyResponse = calc.beginCoverStripMutation()
     let saved = false
     try {
@@ -127,7 +127,11 @@ function materialChanged(index: number, value: unknown) {
   const id = Number(value)
   if (rows.value[index]?.materialItemId === id) return
   const item = itemFor(id)
-  rows.value[index] = item ? newCoverStripDraft(item) : { materialItemId: null, parameters: [] }
+  const note = rows.value[index]?.note
+  rows.value[index] = {
+    ...(item ? newCoverStripDraft(item) : { materialItemId: null, parameters: [] }),
+    ...(note === undefined ? {} : { note }),
+  }
   if (item) acceptCurrentFrame(index)
   changed()
 }
@@ -220,6 +224,12 @@ onMounted(async () => {
               />
             </div>
           </div>
+          <label class="flex flex-col gap-2">
+            <span class="font-semibold">Примечание</span>
+            <textarea v-model="row.note" data-note :name="`cover-strip-note-${index + 1}`"
+              rows="1" :maxlength="COVER_STRIP_NOTE_MAX_LENGTH" class="w-full resize-y rounded border border-gray-300 bg-white px-3 py-2"
+              @input="revision++" @change="changed" />
+          </label>
         </section>
       </div>
     </template>

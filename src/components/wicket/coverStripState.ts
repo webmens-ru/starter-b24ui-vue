@@ -1,6 +1,9 @@
 import type { CoverStripCatalogItem, CoverStripSelection } from '../../app/api/wicket.types'
 
+export const COVER_STRIP_NOTE_MAX_LENGTH = 1000
+
 export interface CoverStripDraft {
+  note?: string | null
   frameColorToken?: string | null
   requiresColorConfirmation?: boolean
   materialItemId: number | null
@@ -14,6 +17,7 @@ export function coverStripError(rows: readonly CoverStripDraft[]): string {
 export function coverStripStructureError(rows: readonly CoverStripDraft[]): string {
   if (rows.length > 4) return 'Можно выбрать не более четырёх нащельников.'
   for (const row of rows) {
+    if (row.note != null && (typeof row.note !== 'string' || Array.from(row.note.trim()).length > COVER_STRIP_NOTE_MAX_LENGTH)) return 'Примечание к нащельнику должно содержать не более 1000 символов.'
     if (!positiveId(row.materialItemId)) return 'Выберите материал каждого нащельника.'
     if (row.unavailable) return 'Сохранённый нащельник или цвет недоступен. Замените выбор.'
     if (!row.parameters.length || row.parameters.some(p => !positiveId(p.attributeId) || !positiveId(p.colorId))) return 'Выберите цвет каждого нащельника.'
@@ -24,7 +28,12 @@ export function coverStripStructureError(rows: readonly CoverStripDraft[]): stri
 export function coverStripWire(rows: readonly CoverStripDraft[]): CoverStripSelection[] {
   const error = coverStripStructureError(rows)
   if (error) throw new TypeError(error)
-  return rows.map(row => ({ ...(row.frameColorToken === undefined ? {} : { frameColorToken: row.frameColorToken }), materialItemId: row.materialItemId!, parameters: row.parameters.map(p => ({ attributeId: p.attributeId, colorId: p.colorId! })) }))
+  return rows.map(row => ({
+    ...(row.note === undefined ? {} : { note: row.note?.trim() || null }),
+    ...(row.frameColorToken === undefined ? {} : { frameColorToken: row.frameColorToken }),
+    materialItemId: row.materialItemId!,
+    parameters: row.parameters.map(p => ({ attributeId: p.attributeId, colorId: p.colorId! })),
+  }))
 }
 export function parseCoverStripSelections(value: unknown): CoverStripSelection[] {
   if (!Array.isArray(value)) throw new TypeError('Проверьте выбранные нащельники.')
@@ -32,7 +41,7 @@ export function parseCoverStripSelections(value: unknown): CoverStripSelection[]
     if (row === null || typeof row !== 'object' || !Array.isArray(row.parameters)) throw new TypeError('Проверьте выбранные нащельники.')
     if (row.frameColorToken !== undefined && row.frameColorToken !== null && (typeof row.frameColorToken !== 'string' || !/^[a-f0-9]{64}$/.test(row.frameColorToken))) throw new TypeError('Проверьте подтверждение цвета нащельника.')
     if (row.requiresColorConfirmation !== undefined && typeof row.requiresColorConfirmation !== 'boolean') throw new TypeError('Проверьте подтверждение цвета нащельника.')
-    return { ...(row.frameColorToken === undefined ? {} : { frameColorToken: row.frameColorToken }), ...(row.requiresColorConfirmation === undefined ? {} : { requiresColorConfirmation: row.requiresColorConfirmation }), materialItemId: row.materialItemId, parameters: row.parameters.map((p: unknown) => {
+    return { ...(row.note === undefined ? {} : { note: row.note }), ...(row.frameColorToken === undefined ? {} : { frameColorToken: row.frameColorToken }), ...(row.requiresColorConfirmation === undefined ? {} : { requiresColorConfirmation: row.requiresColorConfirmation }), materialItemId: row.materialItemId, parameters: row.parameters.map((p: unknown) => {
       if (p === null || typeof p !== 'object') throw new TypeError('Проверьте цвет нащельника.')
       const param = p as Record<string, unknown>
       return { attributeId: param.attributeId, colorId: param.colorId }
@@ -40,6 +49,16 @@ export function parseCoverStripSelections(value: unknown): CoverStripSelection[]
   })
   coverStripWire(rows)
   return rows as CoverStripSelection[]
+}
+export function coverStripSummaryParams(rows: readonly CoverStripSelection[], descriptions: readonly string[]) {
+  return rows.flatMap((row, index) => {
+    const number = index + 1
+    const note = row.note?.trim()
+    return [
+      { paramCode: `coverStrip${number}`, name: `Нащельник ${number}`, value: descriptions[index] ?? `Нащельник #${row.materialItemId}` },
+      ...(note ? [{ paramCode: `coverStripNote${number}`, name: `Примечание к нащельнику ${number}`, value: note }] : []),
+    ]
+  })
 }
 export function coverStripParameters(item: CoverStripCatalogItem) {
   return item.orderParameters.filter(p => p.code === 'color' && p.dataType === 'color')
