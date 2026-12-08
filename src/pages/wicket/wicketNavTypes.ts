@@ -1,4 +1,5 @@
 import type { CoverStripDraft } from '../../components/wicket/coverStripState'
+import type { AdditionalPenMode } from '../../components/wicket/additionalPenModes'
 /**
  * Общее состояние для ветвления маршрутов всех типов калиток.
  */
@@ -14,6 +15,10 @@ export interface WicketSharedNavState {
   isThereLock: number | null
   providesLock: string
   availableSections: string[]
+  additionalPenStreetMode?: AdditionalPenMode | null
+  additionalPenYardMode?: AdditionalPenMode | null
+  additionalPenStreetMaterialItemId?: number | null
+  additionalPenYardMaterialItemId?: number | null
   layingFacadeCode?: 'butt' | 'gap' | null
   facadeButtTrimCode?: 'none' | 'both' | 'single' | null
   yardButtTrimCode?: 'none' | 'both' | 'single' | null

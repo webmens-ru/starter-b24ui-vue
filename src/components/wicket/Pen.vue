@@ -7,6 +7,7 @@ import { useCalculation } from '../../composables/useCalculation'
 import { getAdditionalPens, saveWicketData, recalculate } from '../../app/api/wicket'
 import ImageViewer from './ImageViewer.vue'
 import { createStepLeaveAttempt } from './stepLeaveAttempt'
+import { ADDITIONAL_PEN_MODES, additionalPenModeHasNote, appendAdditionalPenSideSummary, type AdditionalPenMode } from './additionalPenModes'
 
 interface PenItem {
   materialItemId: number
@@ -17,22 +18,36 @@ interface PenItem {
   colors: { id: number; name: string; label?: string }[]
   imageUrls?: string[]
 }
+const props = defineProps<{ configuration?: boolean }>()
 const emit = defineEmits<{ (e: 'next'): void; (e: 'back'): void }>()
 const calc = useCalculation()
 const penItems = ref<PenItem[]>([])
 const showPrices = computed(() => penItems.value.some(pen => pen.price !== undefined))
-const loading = ref(true)
+const loading = ref(!props.configuration)
 const loadFailed = ref(false)
 const error = ref('')
 const configured = calc.additionalPenSidesConfigured.value === 1
 const legacyPending = !configured && (calc.additionalPenId.value != null || calc.additionalPenMaterialItemId.value != null || calc.isTherePen.value === 1 || calc.isTherePen.value === null)
 const sides = reactive([
-  { code: 'street', label: 'Ручка с улицы', id: configured ? calc.additionalPenStreetMaterialItemId.value : null, colorId: configured ? calc.additionalPenStreetColorId.value : null, touched: false, needsMapping: configured && calc.additionalPenStreetId.value != null && calc.additionalPenStreetMaterialItemId.value == null },
-  { code: 'yard', label: 'Ручка со двора', id: configured ? calc.additionalPenYardMaterialItemId.value : null, colorId: configured ? calc.additionalPenYardColorId.value : null, touched: false, needsMapping: configured && calc.additionalPenYardId.value != null && calc.additionalPenYardMaterialItemId.value == null },
+  { code: 'street' as const, label: 'Ручка с улицы', id: configured ? calc.additionalPenStreetMaterialItemId.value : null, colorId: configured ? calc.additionalPenStreetColorId.value : null, mode: calc.additionalPenStreetMode.value, note: calc.additionalPenStreetNote.value, touched: false, needsMapping: configured && calc.additionalPenStreetId.value != null && calc.additionalPenStreetMaterialItemId.value == null },
+  { code: 'yard' as const, label: 'Ручка со двора', id: configured ? calc.additionalPenYardMaterialItemId.value : null, colorId: configured ? calc.additionalPenYardColorId.value : null, mode: calc.additionalPenYardMode.value, note: calc.additionalPenYardNote.value, touched: false, needsMapping: configured && calc.additionalPenYardId.value != null && calc.additionalPenYardMaterialItemId.value == null },
 ])
-const sidePens = computed(() => sides.map(side => penItems.value.find(pen => pen.materialItemId === side.id)))
+if (props.configuration) {
+  for (const side of sides) {
+    side.mode ??= side.id != null || side.needsMapping ? 'standard' : 'none'
+  }
+}
+function usesCatalog(side: typeof sides[number]): boolean {
+  return side.mode === null || side.mode === 'standard'
+}
+const sidePens = computed(() => sides.map(side => penItems.value.find(pen => usesCatalog(side) && pen.materialItemId === side.id)))
 const fixedColors = computed(() => sidePens.value.map(soleCatalogColor))
-const hasPens = computed(() => sides.some(side => side.id != null))
+const hasPens = computed(() => sides.some(side => side.mode === null ? side.id != null : side.mode !== 'none'))
+const incompleteCatalog = computed(() => sides.some(side => side.mode === 'standard' && side.id == null))
+const provided = computed(() => {
+  const hasManufacturer = sides.some(side => side.mode === 'standard' || side.mode === 'custom' || side.mode === null && side.id != null)
+  return hasManufacturer ? 'manufacturer' : hasPens.value ? 'customer' : ''
+})
 const legacyDescription = computed(() => {
   const pen = penItems.value.find(item => item.materialItemId === calc.additionalPenMaterialItemId.value)
   const color = pen?.colors.find(item => item.id === calc.penColorId.value)?.name
@@ -42,9 +57,12 @@ const legacyDescription = computed(() => {
 const legacyResolved = computed(() => !legacyPending || hasPens.value || sides.every(side => side.touched))
 
 function validationError(): string {
-  if (loading.value || loadFailed.value) return 'Не удалось загрузить справочник ручек'
   if (!legacyResolved.value) return 'Выберите сторону для ранее выбранной ручки или укажите «Не требуется» с обеих сторон'
+  if (props.configuration) return ''
+  if (loading.value || loadFailed.value) return 'Не удалось загрузить справочник ручек'
+  if (incompleteCatalog.value) return 'Выберите стандартную ручку из каталога'
   for (const side of sides) {
+    if (!usesCatalog(side)) continue
     if (side.needsMapping && !side.touched) return 'Выберите доступную модель ручки заново или укажите «Не требуется»'
     if (side.id == null) continue
     const pen = penItems.value.find(item => item.materialItemId === side.id)
@@ -59,7 +77,7 @@ function syncFields() {
   calc.additionalPenSidesConfigured.value = 1
   calc.isTherePen.value = hasPens.value ? 1 : 0
   calc.isTherePenName.value = hasPens.value ? 'Будет' : 'Не будет'
-  calc.penProvided.value = hasPens.value ? 'manufacturer' : ''
+  calc.penProvided.value = provided.value
   calc.penInstalled.value = hasPens.value ? 'manufacturer' : ''
   calc.additionalPenId.value = null
   calc.additionalPenMaterialItemId.value = null
@@ -69,27 +87,35 @@ function syncFields() {
   calc.additionalPenColor.value = ''
   calc.additionalPenMarking.value = ''
   calc.penColor.value = ''
-  const params = []
-  for (const side of sides) {
-    const pen = penItems.value.find(item => item.materialItemId === side.id)
-    const colorId = pen?.mountingType === 'threaded' ? side.colorId : null
+  const params: Parameters<typeof appendAdditionalPenSideSummary>[0] = []
+  for (const [index, side] of sides.entries()) {
+    const id = usesCatalog(side) ? side.id : null
+    const pen = sidePens.value[index]
+    const note = additionalPenModeHasNote(side.mode) ? side.note.trim() : ''
+    const colorId = (pen?.mountingType === 'threaded' || (props.configuration && id != null)) ? side.colorId : null
     const color = pen?.colors.find(item => item.id === colorId)
-    const colorName = !pen ? '' : (color?.name ?? 'Цвет каркаса')
+    const previousMarking = side.code === 'street' ? calc.additionalPenStreetMarking.value : calc.additionalPenYardMarking.value
+    const previousColor = side.code === 'street' ? calc.additionalPenStreetColorName.value : calc.additionalPenYardColorName.value
+    const marking = pen?.marking ?? (id != null && props.configuration ? previousMarking : '')
+    const colorName = pen ? color?.name ?? 'Цвет каркаса' : (id != null && props.configuration ? previousColor : '')
     if (side.code === 'street') {
-      calc.additionalPenStreetMaterialItemId.value = side.id
+      calc.additionalPenStreetMode.value = side.mode
+      calc.additionalPenStreetNote.value = note
+      calc.additionalPenStreetMaterialItemId.value = id
       calc.additionalPenStreetColorId.value = colorId
-      calc.additionalPenStreetMarking.value = pen?.marking ?? ''
+      calc.additionalPenStreetMarking.value = marking
       calc.additionalPenStreetColorName.value = colorName
     } else {
-      calc.additionalPenYardMaterialItemId.value = side.id
+      calc.additionalPenYardMode.value = side.mode
+      calc.additionalPenYardNote.value = note
+      calc.additionalPenYardMaterialItemId.value = id
       calc.additionalPenYardColorId.value = colorId
-      calc.additionalPenYardMarking.value = pen?.marking ?? ''
+      calc.additionalPenYardMarking.value = marking
       calc.additionalPenYardColorName.value = colorName
     }
-    params.push({ paramCode: `${side.code}PenModel`, name: side.label, value: pen?.marking ?? 'Не требуется' })
-    if (pen) params.push({ paramCode: `${side.code}PenColor`, name: `Цвет: ${side.label}`, value: colorName })
+    appendAdditionalPenSideSummary(params, { side: side.code, mode: side.mode, id, marking, color: colorName, note })
   }
-  if (hasPens.value) {
+  if (hasPens.value && sides.every(side => side.mode === null)) {
     params.push({ paramCode: 'penProvider', name: 'Ручку предоставляет', value: participantRoleLabel('provide', 'manufacturer') })
     params.push({ paramCode: 'penInstaller', name: 'Ручку устанавливает', value: participantRoleLabel('install', 'manufacturer') })
   }
@@ -105,6 +131,10 @@ function capturePersistedSelection(): () => void {
     captureRef(calc.additionalPenStreetMaterialItemId),
     captureRef(calc.additionalPenYardMaterialItemId),
     captureRef(calc.additionalPenSidesConfigured),
+    captureRef(calc.additionalPenStreetMode),
+    captureRef(calc.additionalPenYardMode),
+    captureRef(calc.additionalPenStreetNote),
+    captureRef(calc.additionalPenYardNote),
     captureRef(calc.additionalPenStreetId),
     captureRef(calc.additionalPenStreetColorId),
     captureRef(calc.additionalPenYardId),
@@ -146,6 +176,10 @@ function save(): Promise<boolean> {
     try {
       await saveWicketData({ ...calc.getBaseSavePayload(),
         additionalPenSidesConfigured: 1,
+        additionalPenStreetMode: calc.additionalPenStreetMode.value,
+        additionalPenYardMode: calc.additionalPenYardMode.value,
+        additionalPenStreetNote: calc.additionalPenStreetNote.value || null,
+        additionalPenYardNote: calc.additionalPenYardNote.value || null,
         additionalPenStreetMaterialItemId: calc.additionalPenStreetMaterialItemId.value,
         additionalPenStreetColorId: calc.additionalPenStreetColorId.value,
         additionalPenYardMaterialItemId: calc.additionalPenYardMaterialItemId.value,
@@ -155,7 +189,7 @@ function save(): Promise<boolean> {
         penInstalled: calc.penInstalled.value || null,
         additionalPenMaterialItemId: null, penColorId: null })
       persisted = true
-      if (calc.priceRetail.value) {
+      if (calc.priceRetail.value && !incompleteCatalog.value) {
         const result = await recalculate({ orderId: Number(calc.number.value), productRowId: calc.getCurrentProductRowContext().productRowId, productType: calc.productType.value, model: calc.model.value, modelId: calc.modelId.value })
         calc.updatePriceBlock(result.priceDealer, result.priceRetail)
       }
@@ -175,7 +209,7 @@ function save(): Promise<boolean> {
 function changed() {
   revision++
   error.value = ''
-  if (!validationError()) void save()
+  if (!props.configuration && !validationError()) void save()
 }
 function soleCatalogColor(pen?: PenItem) {
   return pen?.mountingType === 'threaded' && !pen.canUseFrameColor && pen.colors.length === 1
@@ -183,6 +217,12 @@ function soleCatalogColor(pen?: PenItem) {
     : undefined
 }
 
+function selectMode(index: number, mode: AdditionalPenMode) {
+  const side = sides[index]!
+  side.mode = mode
+  side.touched = true
+  changed()
+}
 function selectPen(index: number, id: number | null) {
   const side = sides[index]!
   side.touched = true
@@ -216,10 +256,13 @@ async function validateAndSave(): Promise<boolean> {
   } while (currentRevision !== revision)
   return true
 }
-const { validateBeforeLeave, next: continueToNext } = createStepLeaveAttempt(validateAndSave, () => emit('next'))
-defineExpose({ validateBeforeLeave })
+const { validateBeforeLeave: checkSelection, next: continueToNext } = createStepLeaveAttempt(validateAndSave, () => emit('next'))
+defineExpose({
+  validateBeforeLeave: (direction?: 'back' | 'forward') => direction === 'back' ? true : checkSelection(),
+})
 onMounted(async () => {
-  calc.setActivePage('page10')
+  calc.setActivePage(props.configuration ? 'page10' : 'page_pen_catalog')
+  if (props.configuration) return
   try {
     penItems.value = (await getAdditionalPens(calc.modelId.value)).items
     sides.forEach((side, index) => {
@@ -236,15 +279,36 @@ onMounted(async () => {
   <div class="flex flex-col gap-6">
     <div class="sticky-header-fill sticky top-0 z-10 pb-2 bg-gray-50 border-b border-gray-200 flex items-center justify-between flex-wrap gap-2">
       <B24Button label="Назад" color="air-secondary" @click="emit('back')" />
-      <span class="text-2xl font-bold flex-1 text-center">Дополнительные ручки</span>
+      <span class="text-2xl font-bold flex-1 text-center">{{ configuration ? 'Дополнительные ручки' : 'Выбор дополнительных ручек' }}</span>
       <B24Button label="Далее" color="air-secondary" @click="continueToNext" />
     </div>
     <p v-if="legacyPending && !legacyResolved" role="status">Ранее выбрана одна ручка без указания стороны: {{ legacyDescription }}. Выберите сторону или укажите «Не требуется» с обеих сторон.</p>
     <p v-if="error" class="text-sm text-red-600" role="alert">{{ error }}</p>
-    <p v-if="loading">Загрузка...</p>
+    <template v-if="configuration">
+      <section v-for="(side, index) in sides" :key="side.code" class="flex flex-col gap-3">
+        <h2 class="text-lg font-semibold">{{ side.label }}</h2>
+        <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4" role="group" :aria-label="side.label">
+          <button v-for="option in ADDITIONAL_PEN_MODES" :key="option.value" type="button"
+            :data-testid="`pen-mode-${side.code}-${option.value}`"
+            :aria-pressed="side.mode === option.value"
+            class="rounded-xl border-2 px-4 py-4 font-semibold"
+            :class="side.mode === option.value ? 'border-blue-500 bg-blue-50' : 'border-gray-200 bg-white'"
+            @click="selectMode(index, option.value)">
+            {{ option.label }}
+          </button>
+        </div>
+        <label v-if="additionalPenModeHasNote(side.mode)" class="flex flex-col gap-2">
+          <span class="font-semibold">Примечание</span>
+          <textarea v-model="side.note" rows="4" maxlength="1000" :name="`${side.code}-pen-note`"
+            class="w-full rounded border border-gray-300 bg-white px-3 py-2" @input="changed" />
+        </label>
+      </section>
+    </template>
+    <p v-else-if="loading">Загрузка...</p>
     <p v-else-if="loadFailed" role="alert">Не удалось загрузить справочник ручек. Повторите открытие шага.</p>
     <template v-else>
-      <section v-for="(side, index) in sides" :key="side.code" class="flex flex-col gap-3">
+      <template v-for="(side, index) in sides" :key="side.code">
+      <section v-if="usesCatalog(side)" class="flex flex-col gap-3">
         <h2 class="text-lg font-semibold">{{ side.label }}</h2>
         <div class="catalog-table-container pen-table-scroll" tabindex="0" role="region" :aria-label="side.label">
           <table class="catalog-table pen-table">
@@ -257,7 +321,7 @@ onMounted(async () => {
               </tr>
             </thead>
             <tbody>
-              <tr :class="{ selected: side.id == null && (!legacyPending || side.touched) && (!side.needsMapping || side.touched) }">
+              <tr v-if="side.mode === null" :class="{ selected: side.id == null && (!legacyPending || side.touched) && (!side.needsMapping || side.touched) }">
                 <td class="catalog-table-choice">
                   <input :name="`${side.code}-pen`" type="checkbox" value="none" aria-label="Не требуется"
                     :checked="side.id == null && (!legacyPending || side.touched) && (!side.needsMapping || side.touched)"
@@ -289,7 +353,7 @@ onMounted(async () => {
                       Цвет ручки: {{ fixedColors[index]?.label ?? fixedColors[index]?.name }}
                     </p>
                     <label v-else-if="pen.mountingType === 'threaded'
-                      && (pen.colors.length ?? 0) > (pen.canUseFrameColor ? 0 : 1)" class="flex flex-col gap-2">
+                      && pen.colors.length > (pen.canUseFrameColor ? 0 : 1)" class="flex flex-col gap-2">
                       <span class="font-semibold">Цвет ручки</span>
                       <select :name="`${side.code}-pen-color`" :value="side.colorId ?? ''"
                         :required="!pen.canUseFrameColor" class="w-full rounded border border-gray-300 bg-white p-2"
@@ -312,6 +376,7 @@ onMounted(async () => {
           </table>
         </div>
       </section>
+      </template>
     </template>
   </div>
 </template>

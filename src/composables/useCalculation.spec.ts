@@ -32,6 +32,21 @@ describe('useCalculation', () => {
     expect(calc.lockPenMaterialItemId.value).toBeNull()
   })
 
+  it('submits the selected modes and notes only for the modes that support notes', () => {
+    calc.loadFromApi({
+      additionalPenSidesConfigured: 1,
+      additionalPenStreetMode: 'standard', additionalPenStreetMaterialItemId: 7, additionalPenStreetColorId: 91,
+      additionalPenYardMode: 'customer', additionalPenYardNote: '  Привезут к монтажу  ',
+    })
+    calc.additionalPenStreetNote.value = 'Примечание от предыдущего варианта'
+    expect(calc.getFullSavePayload()).toMatchObject({
+      additionalPenStreetMode: 'standard', additionalPenStreetMaterialItemId: 7, additionalPenStreetColorId: 91,
+      additionalPenStreetNote: null, additionalPenYardMode: 'customer', additionalPenYardNote: 'Привезут к монтажу',
+    })
+    calc.additionalPenYardNote.value = ' '
+    expect(calc.getFullSavePayload().additionalPenYardNote).toBeNull()
+  })
+
   it('keeps preview separate from saved color and clears it when resetting or loading another selection', () => {
     calc.colorShieldHex.value = '#315c2b'
     calc.colorShieldPreviewHex.value = ''

@@ -9,6 +9,7 @@ export const WICKET_PROGRESS_STEP_ORDER = [
   'page_priming',
   'page9',
   'page10',
+  'page_pen_catalog',
   'page_cover_strip',
   'page12',
 ] as const
@@ -51,6 +52,7 @@ export function visitedPagesUpTo(active: string, apiVisited: string[]): string[]
   active = normalizeWizardPage(active)
   const set = new Set(apiVisited.map(normalizeWizardPage))
   for (const page of WICKET_PROGRESS_STEP_ORDER) {
+    if (page === 'page_pen_catalog' && page !== active && !set.has(page)) continue
     set.add(page)
     if (page === active) break
   }

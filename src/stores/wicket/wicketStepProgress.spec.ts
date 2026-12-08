@@ -7,6 +7,11 @@ describe('wicketStepProgress', () => {
     expect(laterWizardStep('page_priming', 'page9')).toBe('page9')
     expect(visitedPagesUpTo('page_priming', [])).toEqual(['page7', 'page5', 'page3', 'page6', 'page2', 'page_painting', 'page_priming'])
   })
+  it('keeps the catalog as an optional internal additional-handle step', () => {
+    expect(laterWizardStep('page10', 'page_pen_catalog')).toBe('page_pen_catalog')
+    expect(visitedPagesUpTo('page_cover_strip', ['page10'])).not.toContain('page_pen_catalog')
+    expect(visitedPagesUpTo('page_pen_catalog', ['page10']).slice(-2)).toEqual(['page10', 'page_pen_catalog'])
+  })
   it('maps legacy manufacturing progress to opening without unlocking subsequent steps', () => {
     expect(visitedPagesUpTo('page1', ['page1'])).toEqual(['page7'])
     expect(laterWizardStep('page1', 'page7')).toBe('page7')

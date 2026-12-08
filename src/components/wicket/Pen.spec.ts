@@ -23,8 +23,9 @@ const SelectStub = defineComponent({
   template: '<div data-testid="color-select" />',
 })
 
-function mountPen() {
+function mountPen(configuration = false) {
   return mount(Pen, {
+    props: { configuration },
     global: {
       stubs: { B24Button: defineComponent({ props: ['label'], template: '<button>{{ label }}</button>' }), B24SelectMenu: SelectStub, SelectMenu: SelectStub, ImageViewer: true },
     },
@@ -60,6 +61,57 @@ describe('independent additional pens', () => {
       { materialItemId: 8, marking: 'Other', canUseFrameColor: false, colors: [{ id: 4, name: 'Цвет каркаса' }] },
     ] })
   })
+  it('saves side modes and notes before loading a catalog for only the standard side', async () => {
+    const configuration = mountPen(true)
+    await flushPromises()
+    expect(getAdditionalPens).not.toHaveBeenCalled()
+    expect(configuration.find('table').exists()).toBe(false)
+    await configuration.get('[data-testid="pen-mode-street-standard"]').trigger('click')
+    await configuration.get('[data-testid="pen-mode-yard-customer"]').trigger('click')
+    expect(configuration.find('textarea[name="street-pen-note"]').exists()).toBe(false)
+    await configuration.get('textarea[name="yard-pen-note"]').setValue('Ручку привезёт заказчик')
+    await getNextButton(configuration).trigger('click')
+    await flushPromises()
+    expect(configuration.emitted('next')).toHaveLength(1)
+    expect(saveWicketData).toHaveBeenLastCalledWith(expect.objectContaining({
+      additionalPenStreetMode: 'standard', additionalPenStreetMaterialItemId: null,
+      additionalPenYardMode: 'customer', additionalPenYardNote: 'Ручку привезёт заказчик',
+      additionalPenYardMaterialItemId: null, isTherePen: 1,
+    }))
+    configuration.unmount()
+
+    const catalog = mountPen()
+    await flushPromises()
+    expect(catalog.findAll('table')).toHaveLength(1)
+    expect(catalog.find('input[name="yard-pen"]').exists()).toBe(false)
+    expect(await validateBeforeLeave(catalog)).toBe(false)
+    await catalog.get('input[name="street-pen"][value="7"]').setValue(true)
+    await flushPromises()
+    expect(await validateBeforeLeave(catalog)).toBe(true)
+    expect(saveWicketData).toHaveBeenLastCalledWith(expect.objectContaining({
+      additionalPenStreetMode: 'standard', additionalPenStreetMaterialItemId: 7,
+      additionalPenYardMode: 'customer', additionalPenYardNote: 'Ручку привезёт заказчик',
+    }))
+  })
+
+  it('restores a custom note and clears former catalog selection when the side changes mode', async () => {
+    const calc = useCalculation()
+    calc.loadFromApi({
+      additionalPenSidesConfigured: 1,
+      additionalPenStreetMode: 'standard', additionalPenStreetMaterialItemId: 7,
+      additionalPenYardMode: 'custom', additionalPenYardNote: 'По эскизу',
+    })
+    const wrapper = mountPen(true)
+    expect(wrapper.get('textarea[name="yard-pen-note"]').element).toHaveProperty('value', 'По эскизу')
+    await wrapper.get('[data-testid="pen-mode-street-none"]').trigger('click')
+    expect(await validateBeforeLeave(wrapper)).toBe(true)
+    expect(getAdditionalPens).not.toHaveBeenCalled()
+    expect(saveWicketData).toHaveBeenLastCalledWith(expect.objectContaining({
+      additionalPenStreetMode: 'none', additionalPenStreetMaterialItemId: null,
+      additionalPenYardMode: 'custom', additionalPenYardNote: 'По эскизу', isTherePen: 1,
+    }))
+  })
+
   it('shows the item price on both sides, including an explicit zero price', async () => {
     vi.mocked(getAdditionalPens).mockResolvedValueOnce({ items: [
       { materialItemId: 7, marking: 'Ручка', price: 1250.5, canUseFrameColor: true, colors: [] },

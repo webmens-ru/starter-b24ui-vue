@@ -59,7 +59,8 @@ filling.validate = state => {
 }
 export const type3Route: WicketRouteDefinition = {
   ...baseRoute,
-  canNavigate: (_from, to, state) => {
+  canNavigate: (from, to, state) => {
+    if (baseRoute.canNavigate?.(from, to, state) === false) return false
     const targetIndex = baseRoute.sections.findIndex(section => section.pages.includes(to))
     return targetIndex <= baseRoute.sections.indexOf(filling) || filling.validate(state).valid
   },

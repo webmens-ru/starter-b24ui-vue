@@ -18,6 +18,7 @@ import {
 import type { ProductRowContext } from '../../app/api/productRows'
 import { WICKET_CALCULATION_KEY, type WicketCalculationApi } from './wicketCalculationInjection'
 import type { WicketSharedNavState } from './wicketNavTypes'
+import { needsStandardPenCatalog, needsStandardPenSelection } from './penNavigationState'
 import { WICKET_ROUTE_KEY, type WicketMenuItem, type WicketRouteDefinition } from './wicketRoute'
 import type { WicketStepNavigationGuard } from './wicketStepNavigationGuard'
 
@@ -158,8 +159,15 @@ async function initCalculation(): Promise<void> {
     calc.orderId.value = context.orderId
     calc.productRowId.value = context.productRowId
     calc.modelId.value = context.modelId
-    const restoredPage = calc.activePage.value === 'page12' && coverStripError(calc.coverStripDrafts.value)
+    let restoredPage = calc.activePage.value === 'page12' && coverStripError(calc.coverStripDrafts.value)
       ? 'page_cover_strip' : calc.activePage.value
+    const navState = getNavState()
+    const penSection = props.route.sections.findIndex(section => section.pages.includes('page_pen_catalog'))
+    if (penSection >= 0) {
+      const restoredSection = props.route.sections.findIndex(section => section.pages.includes(restoredPage))
+      if (restoredPage === 'page_pen_catalog' && !needsStandardPenCatalog(navState)) restoredPage = 'page10'
+      else if (restoredSection > penSection && needsStandardPenSelection(navState)) restoredPage = 'page_pen_catalog'
+    }
     switchTo(['3', '6'].includes(String(calc.modelId.value)) && calc.fillingNeedsRecalculation.value
       && props.route.canNavigate?.('page2', restoredPage, getNavState()) === false ? 'page2' : restoredPage)
   } catch (e: unknown) {
@@ -222,40 +230,7 @@ watch(isMobile, (mobile) => {
   showSummary.value = !mobile
 })
 
-const sectionState = computed(() => ({
-  lamelConcaveSideSelectable: calc.lamelConcaveSideSelectable.value,
-  hasFenceEdges: String(calc.modelId.value) === '3' && calc.fenceEdgeOptions.value.some(edge => Number(calc.raspolozheniyePolotna.value === 'horizontal' ? edge.isHorizontal : edge.isVertical) === 1),
-  fillingNeedsRecalculation: ['3', '6'].includes(String(calc.modelId.value)) && calc.fillingNeedsRecalculation.value,
-  coverStripDrafts: calc.coverStripDrafts.value,
-  modelId: String(calc.modelId.value ?? ''),
-  materialFacadeGlob: calc.materialFacadeGlob.value,
-  fillSide: calc.fillSide.value,
-  raspolozheniyePolotna: calc.raspolozheniyePolotna.value,
-  shieldType: calc.shieldType.value,
-  grilleLocation: calc.grilleLocation.value,
-  materialYardGlob: calc.materialYardGlob.value,
-  isThereLock: calc.isThereLock.value,
-  providesLock: calc.providesLock.value,
-  availableSections: calc.availableSections.value,
-  layingFacadeCode: calc.layingFacadeCode.value,
-  layingYardCode: calc.layingYardCode.value,
-  gapName: calc.gapName.value,
-  gapYardMm: calc.gapYardMm.value,
-  facadeButtTrimCode: calc.facadeButtTrimCode.value,
-  yardButtTrimCode: calc.yardButtTrimCode.value,
-  facadeButtTrimSide: calc.facadeButtTrimSide.value,
-  yardButtTrimSide: calc.yardButtTrimSide.value,
-  facadeButtTrim: calc.facadeButtTrim.value,
-  yardButtTrim: calc.yardButtTrim.value,
-  yardTrimCode: calc.yardTrimCode.value,
-  thicknessFacade: calc.thicknessFacade.value,
-  thicknessYard: calc.thicknessYard.value,
-  idFacade: calc.idFacade.value,
-  idYard: calc.idYard.value,
-  lockSetId: calc.lockSetId.value,
-  widthProyema: calc.widthProyema.value,
-  heightProyema: calc.heightProyema.value,
-}))
+const sectionState = computed(getNavState)
 
 const sectionValidations = computed(() =>
   props.route.validations(sectionState.value),
@@ -293,6 +268,10 @@ function getNavState(): WicketSharedNavState {
     isThereLock: calc.isThereLock.value,
     providesLock: calc.providesLock.value,
     availableSections: calc.availableSections.value,
+    additionalPenStreetMode: calc.additionalPenStreetMode.value,
+    additionalPenYardMode: calc.additionalPenYardMode.value,
+    additionalPenStreetMaterialItemId: calc.additionalPenStreetMaterialItemId.value,
+    additionalPenYardMaterialItemId: calc.additionalPenYardMaterialItemId.value,
     layingFacadeCode: calc.layingFacadeCode.value,
     layingYardCode: calc.layingYardCode.value,
     gapName: calc.gapName.value,
@@ -365,7 +344,16 @@ async function onMenuSelect(item: WicketMenuItem): Promise<void> {
     showWarningModal.value = true
     return
   }
-  await runGuardedNavigation(() => switchTo(item.page), props.route.sections.findIndex(section => section.pages.includes(item.page)) < props.route.sections.findIndex(section => section.pages.includes(activePage.value)) ? 'back' : 'forward')
+  const isReturnToPenConfiguration = activePage.value === 'page_pen_catalog' && item.page === 'page10'
+  const isEarlierSection = props.route.sections.findIndex(section => section.pages.includes(item.page))
+    < props.route.sections.findIndex(section => section.pages.includes(activePage.value))
+  await runGuardedNavigation(() => {
+    if (props.route.canNavigate?.(activePage.value, item.page, sectionState.value) === false) {
+      showWarningModal.value = true
+      return
+    }
+    switchTo(item.page)
+  }, isReturnToPenConfiguration || isEarlierSection ? 'back' : 'forward')
   if (mounted) menuOpen.value = false
 }
 

@@ -5,6 +5,7 @@ import { isFillingOrientation } from '../../app/fillingOrientations'
 import { isFrameSubtypeCode } from '../../app/frameSubtypes'
 import { isGrilleSide } from '../../app/grilleSides'
 import { isOptionPresence } from '../../app/optionPresence'
+import { needsStandardPenCatalog, needsStandardPenSelection } from './penNavigationState'
 import type { WicketSharedNavState } from './wicketNavTypes'
 
 const ok = () => ({ valid: true, errors: [] })
@@ -151,7 +152,18 @@ export function lockSection(): WicketRouteSection {
 }
 
 export function penSection(): WicketRouteSection {
-  return section('page10', 'Дополнительная ручка', 'pen', ['additionalPen'])
+  const result = section('page10', 'Дополнительная ручка', 'pen', ['additionalPen'], ['page10', 'page_pen_catalog'])
+  result.next = (from, state) => {
+    if (from === 'page10' && needsStandardPenCatalog(state)) return 'page_pen_catalog'
+    if (from === 'page_pen_catalog' && needsStandardPenSelection(state)) return 'page_pen_catalog'
+    return undefined
+  }
+  result.prev = from => from === 'page_pen_catalog' ? 'page10' : undefined
+  result.last = state => needsStandardPenCatalog(state) ? 'page_pen_catalog' : 'page10'
+  result.validate = state => needsStandardPenSelection(state)
+    ? { valid: false, errors: ['Выберите стандартную ручку'] }
+    : ok()
+  return result
 }
 
 export function coverStripSection(): WicketRouteSection {

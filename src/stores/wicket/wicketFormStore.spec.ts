@@ -484,6 +484,34 @@ describe('canonical painting selection', () => {
 })
 
  describe('two pen summaries', () => {
+  it('restores per-side modes and notes without displaying a shared supplier', () => {
+    setActivePinia(createPinia())
+    const store = useWicketFormStore()
+    store.loadFromApi({
+      additionalPenSidesConfigured: 1, isTherePen: 1,
+      additionalPenStreetMode: 'custom', additionalPenStreetNote: 'По эскизу заказчика',
+      additionalPenYardMode: 'customer', additionalPenYardNote: 'Привезут к монтажу',
+      penProvidedCode: 'manufacturer', penInstalledCode: 'manufacturer',
+    })
+    expect(store.additionalPenStreetMode).toBe('custom')
+    expect(store.additionalPenYardMode).toBe('customer')
+    expect(store.additionalPenStreetNote).toBe('По эскизу заказчика')
+    expect(store.additionalPenYardNote).toBe('Привезут к монтажу')
+    const params = store.data.find(block => block.blockCode === 'additionalPen')!.params
+    expect(params.map(({ paramCode, value }) => ({ paramCode, value }))).toEqual([
+      { paramCode: 'presence', value: 'Будет' },
+      { paramCode: 'streetPenMode', value: 'Ручка изготовителя нестандартная' },
+      { paramCode: 'streetPenNote', value: 'По эскизу заказчика' },
+      { paramCode: 'yardPenMode', value: 'Ручка заказчика' },
+      { paramCode: 'yardPenNote', value: 'Привезут к монтажу' },
+    ])
+    store.loadFromApi({ additionalPenSidesConfigured: 1, additionalPenYardMode: 'standard', additionalPenYardNote: 'Устаревший текст' })
+    expect(store.additionalPenStreetMode).toBeNull()
+    expect(store.additionalPenStreetNote).toBe('')
+    expect(store.additionalPenYardNote).toBe('')
+    store.resetFormFields()
+    expect(store.additionalPenYardMode).toBeNull()
+  })
   it.each([0, 1])('restores stable side codes with presence %s', isTherePen => {
     setActivePinia(createPinia())
     const store = useWicketFormStore()

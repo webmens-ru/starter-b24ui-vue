@@ -31,7 +31,7 @@ it('inserts shared step and validates its drafts', () => {
   expect(type1Route.next('page10', state)).toBe('page_cover_strip')
   expect(type1Route.prev('page12', state)).toBe('page_cover_strip')
   expect(type1Route.validations(state).get('page_cover_strip')?.valid).toBe(false)
-  expect(WICKET_PROGRESS_STEP_ORDER.indexOf('page_cover_strip')).toBe(WICKET_PROGRESS_STEP_ORDER.indexOf('page10') + 1)
+  expect(WICKET_PROGRESS_STEP_ORDER.indexOf('page_cover_strip')).toBe(WICKET_PROGRESS_STEP_ORDER.indexOf('page_pen_catalog') + 1)
 })
 it('rejects fifth or malformed wire piece and preserves omitted vs explicit empty', () => {
   const base = { orderId: 1, productRowId: 2, modelId: '1' }

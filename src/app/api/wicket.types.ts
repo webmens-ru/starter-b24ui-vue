@@ -7,6 +7,7 @@ import type { FillingSideCount } from '../fillingSideCounts'
 import type { FillingOrientation } from '../fillingOrientations'
 import type { FrameSubtypeCode } from '../frameSubtypes'
 import type { GrilleSide } from '../grilleSides'
+import type { AdditionalPenMode } from '../../components/wicket/additionalPenModes'
 
 export interface GrilleSideProperties { grilleSideCode?: GrilleSide | null }
 export interface GrilleSideProblem { code: 'missing' | 'invalid'; message: string }
@@ -94,6 +95,10 @@ export interface WicketSavePayload extends ProductRowContext, ParticipantRolePro
   additionalPenStreetMaterialItemId?: number | null
   additionalPenYardMaterialItemId?: number | null
   additionalPenSidesConfigured?: number
+  additionalPenStreetMode?: AdditionalPenMode | null
+  additionalPenYardMode?: AdditionalPenMode | null
+  additionalPenStreetNote?: string | null
+  additionalPenYardNote?: string | null
   additionalPenStreetId?: number | null
   additionalPenStreetColorId?: number | null
   additionalPenYardId?: number | null
@@ -619,6 +624,10 @@ export interface WicketGetDataResponse extends WicketStructureProperties, Partic
   additionalPenStreetMaterialItemId?: number | null
   additionalPenYardMaterialItemId?: number | null
   additionalPenSidesConfigured?: number
+  additionalPenStreetMode?: AdditionalPenMode | null
+  additionalPenYardMode?: AdditionalPenMode | null
+  additionalPenStreetNote?: string | null
+  additionalPenYardNote?: string | null
   additionalPenStreetId?: number | null
   additionalPenStreetColorId?: number | null
   additionalPenYardId?: number | null

@@ -1,3 +1,4 @@
+import { additionalPenModeHasNote, parseAdditionalPenMode } from '../../components/wicket/additionalPenModes'
 import { parseFacadeButtTrim } from '../../app/api/fenceGapOptions'
 import { parseOpeningSelection } from '../../components/wicket/openingOrientation'
 import { parseJumperSelection, parsePostsSelection } from '../../app/api/jumperProperties'
@@ -179,6 +180,14 @@ export function applyWicketApiFieldMappings(
   apiData: Record<string, unknown>,
   refMap: Record<string, RefLike>,
 ): void {
+  for (const side of ['Street', 'Yard'] as const) {
+    const modeKey = `additionalPen${side}Mode`
+    const noteKey = `additionalPen${side}Note`
+    const mode = parseAdditionalPenMode(apiData[modeKey])
+    const note = apiData[noteKey]
+    if (refMap[modeKey]) refMap[modeKey].value = mode
+    if (refMap[noteKey]) refMap[noteKey].value = additionalPenModeHasNote(mode) && typeof note === 'string' ? note : ''
+  }
   if (refMap.lamelConcaveSide) refMap.lamelConcaveSide.value = apiData.lamelConcaveSide === 'yard' ? 'yard' : 'street'
   if (refMap.lamelConcaveSideSelectable) refMap.lamelConcaveSideSelectable.value = apiData.lamelConcaveSideSelectable === true
   for (const key of ['lamelWorkingWidthFacade', 'lamelWorkingWidthYard']) {
@@ -269,6 +278,8 @@ export function applyWicketApiFieldMappings(
     if (['yardButtTrimCode', 'yardButtTrimSide', 'yardButtTrim', 'yardTrimCode', 'facadeButtTrimCode', 'facadeButtTrimSide', 'facadeButtTrim'].includes(key)) continue
     if (['paintId', 'paintColorId', 'colorShieldId', 'paintSelection', 'paintSelectionUnavailable'].includes(key)) continue
     if (key === 'isTherePen' || key === 'isTherePenName') continue
+    if (key === 'additionalPenStreetMode' || key === 'additionalPenYardMode'
+      || key === 'additionalPenStreetNote' || key === 'additionalPenYardNote') continue
     if (key === 'grilleLocation' || key === 'grilleSideCode' || key === 'grilleSideProblem') continue
     if (key === 'shieldType' || key === 'frameSubtypeCode' || key === 'frameSubtypeProblem') continue
     if (key === 'raspolozheniyePolotna' || key === 'fillingOrientationCode' || key === 'fillingOrientationProblem') continue

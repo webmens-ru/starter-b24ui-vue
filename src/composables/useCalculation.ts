@@ -1,3 +1,4 @@
+import { additionalPenModeHasNote } from '../components/wicket/additionalPenModes'
 import { coverStripError, coverStripWire } from '../components/wicket/coverStripState'
 import { storeToRefs } from 'pinia'
 import { computed } from 'vue'
@@ -128,6 +129,10 @@ export function useCalculation() {
       additionalPenStreetMaterialItemId: form.additionalPenStreetMaterialItemId,
       additionalPenYardMaterialItemId: form.additionalPenYardMaterialItemId,
       additionalPenSidesConfigured: form.additionalPenSidesConfigured,
+      additionalPenStreetMode: form.additionalPenStreetMode,
+      additionalPenYardMode: form.additionalPenYardMode,
+      additionalPenStreetNote: additionalPenModeHasNote(form.additionalPenStreetMode) ? form.additionalPenStreetNote.trim() || null : null,
+      additionalPenYardNote: additionalPenModeHasNote(form.additionalPenYardMode) ? form.additionalPenYardNote.trim() || null : null,
       additionalPenStreetId: form.additionalPenStreetId,
       additionalPenStreetColorId: form.additionalPenStreetColorId,
       additionalPenYardId: form.additionalPenYardId,

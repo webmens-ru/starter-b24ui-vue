@@ -1,4 +1,5 @@
 import type { FacadeButtTrim, FacadeButtTrimCode, FacadeButtTrimSide } from '../../app/api/wicket.types'
+import { appendAdditionalPenSideSummary, type AdditionalPenMode } from '../../components/wicket/additionalPenModes'
 import { coverStripError, parseCoverStripSelections, type CoverStripDraft } from '../../components/wicket/coverStripState'
 import { onWicketConfigurationMutation } from '../../app/api/wicketConfigurationMutation'
 import type { ProductRowContext, WicketRootMutationResponse, CoverStripSelection, CoverStripFrameColor } from '../../app/api/wicket.types'
@@ -166,6 +167,10 @@ const additionalPenMaterialItemId = ref<number | null>(null)
 const additionalPenStreetMaterialItemId = ref<number | null>(null)
 const additionalPenYardMaterialItemId = ref<number | null>(null)
 const additionalPenSidesConfigured = ref<number>(0)
+const additionalPenStreetMode = ref<AdditionalPenMode | null>(null)
+const additionalPenYardMode = ref<AdditionalPenMode | null>(null)
+const additionalPenStreetNote = ref('')
+const additionalPenYardNote = ref('')
 const additionalPenStreetId = ref<number | null>(null)
 const additionalPenStreetColorId = ref<number | null>(null)
 const additionalPenYardId = ref<number | null>(null)
@@ -579,6 +584,10 @@ const fieldsFilled = ref<number>(0)
     additionalPenStreetMaterialItemId.value = null
     additionalPenYardMaterialItemId.value = null
     additionalPenSidesConfigured.value = 0
+    additionalPenStreetMode.value = null
+    additionalPenYardMode.value = null
+    additionalPenStreetNote.value = ''
+    additionalPenYardNote.value = ''
     additionalPenStreetId.value = null
     additionalPenStreetColorId.value = null
     additionalPenYardId.value = null
@@ -976,6 +985,10 @@ const fieldsFilled = ref<number>(0)
       additionalPenStreetMaterialItemId,
       additionalPenYardMaterialItemId,
       additionalPenSidesConfigured,
+      additionalPenStreetMode,
+      additionalPenYardMode,
+      additionalPenStreetNote,
+      additionalPenYardNote,
       additionalPenStreetId,
       additionalPenStreetColorId,
       additionalPenYardId,
@@ -1325,7 +1338,8 @@ const fieldsFilled = ref<number>(0)
     const penParams: CalcBlock['params'] = [
       { paramCode: 'presence', name: 'Дополнительная ручка', value: optionPresenceLabel(isTherePen.value, 'optional') },
     ]
-    if (isTherePen.value === 1) {
+    const explicitPenModes = additionalPenStreetMode.value !== null || additionalPenYardMode.value !== null
+    if (isTherePen.value === 1 && !explicitPenModes) {
       penParams.push({ paramCode: 'penProvider', name: 'Ручку предоставляет', value: participantRoleLabel('provide', penProvided.value) })
       penParams.push({ paramCode: 'penInstaller', name: 'Ручку устанавливает', value: participantRoleLabel('install', penInstalled.value) })
       if (additionalPenSidesConfigured.value !== 1 && penProvided.value === 'manufacturer') {
@@ -1336,10 +1350,14 @@ const fieldsFilled = ref<number>(0)
       }
     }
     if (additionalPenSidesConfigured.value === 1) {
-      penParams.push({ paramCode: 'streetPenModel', name: 'Ручка с улицы', value: (additionalPenStreetMaterialItemId.value ?? additionalPenStreetId.value) == null ? 'Не требуется' : additionalPenStreetMarking.value })
-      if ((additionalPenStreetMaterialItemId.value ?? additionalPenStreetId.value) != null) penParams.push({ paramCode: 'streetPenColor', name: 'Цвет ручки с улицы', value: additionalPenStreetColorName.value })
-      penParams.push({ paramCode: 'yardPenModel', name: 'Ручка со двора', value: (additionalPenYardMaterialItemId.value ?? additionalPenYardId.value) == null ? 'Не требуется' : additionalPenYardMarking.value })
-      if ((additionalPenYardMaterialItemId.value ?? additionalPenYardId.value) != null) penParams.push({ paramCode: 'yardPenColor', name: 'Цвет ручки со двора', value: additionalPenYardColorName.value })
+      appendAdditionalPenSideSummary(penParams, {
+        side: 'street', mode: additionalPenStreetMode.value, id: additionalPenStreetMaterialItemId.value ?? additionalPenStreetId.value,
+        marking: additionalPenStreetMarking.value, color: additionalPenStreetColorName.value, note: additionalPenStreetNote.value,
+      })
+      appendAdditionalPenSideSummary(penParams, {
+        side: 'yard', mode: additionalPenYardMode.value, id: additionalPenYardMaterialItemId.value ?? additionalPenYardId.value,
+        marking: additionalPenYardMarking.value, color: additionalPenYardColorName.value, note: additionalPenYardNote.value,
+      })
     }
     blocks.push({ blockCode: 'additionalPen', blockName: 'Дополнительная ручка', params: penParams })
 
@@ -1409,6 +1427,10 @@ const fieldsFilled = ref<number>(0)
     additionalPenStreetMaterialItemId,
     additionalPenYardMaterialItemId,
     additionalPenSidesConfigured,
+    additionalPenStreetMode,
+    additionalPenYardMode,
+    additionalPenStreetNote,
+    additionalPenYardNote,
     additionalPenStreetId,
     additionalPenStreetColorId,
     additionalPenYardId,

@@ -14,6 +14,7 @@ import IsTherelock from '../../components/wicket/IsTherelock.vue'
 import LockType from '../../components/wicket/LockType.vue'
 import CoverStrip from '../../components/wicket/CoverStrip.vue'
 import Pen from '../../components/wicket/Pen.vue'
+import PenConfiguration from '../../components/wicket/PenConfiguration.vue'
 import End from '../../components/wicket/End.vue'
 import { type10Route } from './type10Route'
 
@@ -28,7 +29,8 @@ const stepComponents: Record<string, Component> = {
   page7: RazmeryProyema,
   page9: IsTherelock,
   page_lock_type: LockType,
-  page10: Pen,
+  page10: PenConfiguration,
+  page_pen_catalog: Pen,
   page_cover_strip: CoverStrip,
   page12: End,
 }
