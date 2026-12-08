@@ -127,6 +127,36 @@ describe('independent additional pens', () => {
     wrapper.unmount()
   })
 
+  it('sorts each catalog independently and keeps the selected handle color below its row', async () => {
+    vi.mocked(getAdditionalPens).mockResolvedValueOnce({ items: [
+      { materialItemId: 7, marking: 'Бета', price: 2500, mountingType: 'threaded', canUseFrameColor: false, colors: [{ id: 4, name: 'Чёрный' }] },
+      { materialItemId: 8, marking: 'Альфа', price: 650, canUseFrameColor: true, colors: [] },
+      { materialItemId: 9, marking: 'Гамма', price: 1800, canUseFrameColor: true, colors: [] },
+    ] })
+    const calc = useCalculation()
+    calc.additionalPenStreetMode.value = 'standard'
+    calc.additionalPenYardMode.value = 'standard'
+    const wrapper = mountPen()
+    await flushPromises()
+    const street = wrapper.get('section:has(input[name="street-pen"])')
+    const yard = wrapper.get('section:has(input[name="yard-pen"])')
+    const order = (side: typeof street) => side.findAll('input[type="checkbox"]').map(input => input.attributes('value'))
+    await street.get('input[value="7"]').setValue(true)
+    expect(order(street)).toEqual(['7', '9', '8'])
+
+    await street.get('[data-material-sort="price"]').trigger('click')
+    expect(order(street)).toEqual(['8', '9', '7'])
+    expect(order(yard)).toEqual(['7', '9', '8'])
+    expect(street.get('input[value="7"]').element.closest('tr')?.nextElementSibling?.textContent).toContain('Чёрный')
+
+    const name = street.get('[data-material-sort="marking"]')
+    await name.trigger('click')
+    expect(order(street)).toEqual(['8', '7', '9'])
+    await name.trigger('click')
+    expect(order(street)).toEqual(['9', '7', '8'])
+    expect(name.element.closest('th')?.getAttribute('aria-sort')).toBe('descending')
+  })
+
   it('shows compact photo tables and places the color control immediately below the selected handle', async () => {
     vi.mocked(getAdditionalPens).mockResolvedValueOnce({ items: [
       { materialItemId: 7, marking: 'Ручка', mountingType: 'threaded', canUseFrameColor: true, colors: [{ id: 4, name: 'Чёрный' }], imageUrls: ['/pen.jpg'] },

@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import './shared/catalogTable.css'
 import { formatMaterialPrice } from './shared/materialPrice'
+import MaterialSortHeader from './shared/MaterialSortHeader.vue'
+import { numericMaterialValue, useMaterialTableSort } from './shared/materialTableSort'
 import { computed, onMounted, reactive, ref } from 'vue'
 import { participantRoleLabel } from '../../app/participantRoles'
 import { useCalculation } from '../../composables/useCalculation'
@@ -22,6 +24,14 @@ const props = defineProps<{ configuration?: boolean }>()
 const emit = defineEmits<{ (e: 'next'): void; (e: 'back'): void }>()
 const calc = useCalculation()
 const penItems = ref<PenItem[]>([])
+const sortColumns = [
+  { code: 'marking', label: 'Ручка', value: (pen: PenItem) => pen.marking },
+  { code: 'price', label: 'Цена', value: (pen: PenItem) => numericMaterialValue(pen.price) },
+]
+const catalogSort = {
+  street: useMaterialTableSort(() => penItems.value, sortColumns),
+  yard: useMaterialTableSort(() => penItems.value, sortColumns),
+}
 const showPrices = computed(() => penItems.value.some(pen => pen.price !== undefined))
 const loading = ref(!props.configuration)
 const loadFailed = ref(false)
@@ -316,8 +326,12 @@ onMounted(async () => {
               <tr>
                 <th scope="col" class="catalog-table-choice">Выбрать</th>
                 <th scope="col" class="pen-photo">Фото</th>
-                <th scope="col">Ручка</th>
-                <th v-if="showPrices" scope="col" class="pen-price text-right">Цена</th>
+                <MaterialSortHeader code="marking" label="Ручка"
+                  :direction="catalogSort[side.code].sortColumn.value === 'marking' ? catalogSort[side.code].sortDirection.value : undefined"
+                  @sort="catalogSort[side.code].sortBy" />
+                <MaterialSortHeader v-if="showPrices" code="price" label="Цена" class="pen-price text-right"
+                  :direction="catalogSort[side.code].sortColumn.value === 'price' ? catalogSort[side.code].sortDirection.value : undefined"
+                  @sort="catalogSort[side.code].sortBy" />
               </tr>
             </thead>
             <tbody>
@@ -331,7 +345,7 @@ onMounted(async () => {
                 <td>Не требуется</td>
                 <td v-if="showPrices" class="text-right">—</td>
               </tr>
-              <template v-for="pen in penItems" :key="pen.materialItemId">
+              <template v-for="pen in catalogSort[side.code].sortedRows.value" :key="pen.materialItemId">
                 <tr class="catalog-table-hoverable"
                   :class="{ selected: side.id === pen.materialItemId }">
                   <td class="catalog-table-choice">
