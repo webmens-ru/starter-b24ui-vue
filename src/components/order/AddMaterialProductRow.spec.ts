@@ -15,6 +15,19 @@ vi.mock('../../app/api/wicket', () => ({
   getStandaloneMaterialItems: mocks.getStandaloneMaterialItems,
 }))
 
+const SelectMenu = {
+  props: ['items', 'modelValue', 'valueKey', 'searchInput', 'disabled', 'loading'],
+  emits: ['update:modelValue'],
+  template: `<select :disabled="disabled" :value="modelValue" @change="$emit('update:modelValue', Number($event.target.value))">
+    <option value="">Выберите материал</option>
+    <option v-for="item in items" :key="item.id" :value="item.id">{{ item.label }}</option>
+  </select>`,
+}
+
+function mountForm(props: InstanceType<typeof AddMaterialProductRow>['$props']) {
+  return mount(AddMaterialProductRow, { props, global: { stubs: { B24SelectMenu: SelectMenu, SelectMenu } } })
+}
+
 describe('AddMaterialProductRow', () => {
   beforeEach(() => {
     vi.resetAllMocks()
@@ -44,7 +57,7 @@ describe('AddMaterialProductRow', () => {
   })
 
   it('loads standalone catalog items without wicket-model applicability requests', async () => {
-    const wrapper = mount(AddMaterialProductRow, { props: { orderId: 42 } })
+    const wrapper = mountForm({ orderId: 42 })
     await flushPromises()
     await wrapper.get('[aria-label="Тип материала"]').setValue('lock_component')
     await flushPromises()
@@ -79,18 +92,22 @@ describe('AddMaterialProductRow', () => {
         attributes: {}, imageUrls: [], documents: [],
       },
     ])
-    const wrapper = mount(AddMaterialProductRow, { props: { orderId: 42 } })
+    const wrapper = mountForm({ orderId: 42 })
     await flushPromises()
     expect(wrapper.text()).not.toContain('Архивный материал')
     await wrapper.get('[aria-label="Тип материала"]').setValue('lock_component')
     await flushPromises()
-    await wrapper.get('[aria-label="Поиск материала"]').setValue('standalone')
-    expect(wrapper.text()).toContain('Замок для standalone-продажи')
-    expect(wrapper.text()).not.toContain('Замок из каталога')
+    expect(wrapper.find('[aria-label="Поиск материала"]').exists()).toBe(false)
+    const menu = wrapper.getComponent(SelectMenu)
+    expect(menu.props('searchInput')).toEqual({ placeholder: 'Поиск по названию или артикулу' })
+    expect(menu.props('valueKey')).toBe('id')
+    expect(menu.props('items')).toEqual([
+      { id: 101, label: 'Замок из каталога · NEW-LOCK' },
+      { id: 102, label: 'Замок для standalone-продажи · STANDALONE-LOCK' },
+    ])
     expect(mocks.getStandaloneMaterialItems).toHaveBeenCalledTimes(1)
     expect(mocks.getStandaloneMaterialItems).toHaveBeenCalledWith('lock_component')
     expect(mocks.getMaterialItems).not.toHaveBeenCalled()
-    await wrapper.get('[aria-label="Поиск материала"]').setValue('')
     await wrapper.get('[aria-label="Материал"]').setValue('101')
     await wrapper.get('[aria-label="Количество материала"]').setValue('3')
     await wrapper.get('[aria-label="Добавить материал в заказ"]').trigger('click')
@@ -102,7 +119,7 @@ describe('AddMaterialProductRow', () => {
   })
 
   it('emits a root installation for a customer-owned material without creating goods', async () => {
-    const wrapper = mount(AddMaterialProductRow, { props: { orderId: 42 } })
+    const wrapper = mountForm({ orderId: 42 })
     await flushPromises()
     await wrapper.get('[aria-label="Тип материала"]').setValue('lock_component')
     await flushPromises()
@@ -126,7 +143,7 @@ describe('AddMaterialProductRow', () => {
       { id: 1, code: 'lock_component', name: 'Комплектующие замка' },
       { id: 2, code: 'other', name: 'Другое' },
     ])
-    const wrapper = mount(AddMaterialProductRow, { props: { orderId: 42 } })
+    const wrapper = mountForm({ orderId: 42 })
     await flushPromises()
     await wrapper.get('[aria-label="Тип материала"]').setValue('lock_component')
     await flushPromises()
@@ -147,7 +164,7 @@ describe('AddMaterialProductRow', () => {
       orderParameters: [{ attributeId: 7, code: 'finish', name: 'Оттенок', dataType: 'color', required: true,
         values: Array.from({ length: 30 }, (_, index) => ({ id: index + 1, label: `Цвет ${index + 1}` })) }],
     }])
-    const wrapper = mount(AddMaterialProductRow, { props: { orderId: 42 } })
+    const wrapper = mountForm({ orderId: 42 })
     await flushPromises()
     await wrapper.get('[aria-label="Тип материала"]').setValue('lock_component')
     await flushPromises()
@@ -170,7 +187,7 @@ describe('AddMaterialProductRow', () => {
       ] },
       { id: 105, name: 'Второй', orderParameters: [{ attributeId: 8, code: 'coat', name: 'Покрытие', dataType: 'coating', required: true, values: [] }] },
     ])
-    const wrapper = mount(AddMaterialProductRow, { props: { orderId: 42 } })
+    const wrapper = mountForm({ orderId: 42 })
     await flushPromises()
     await wrapper.get('[aria-label="Тип материала"]').setValue('lock_component')
     await flushPromises()
@@ -191,7 +208,7 @@ describe('AddMaterialProductRow', () => {
         { id: 201, name: 'A', orderParameters: [{ attributeId: 7, code: 'finish', name: 'Цвет', dataType: 'color', required: true, values: [{ id: 1, label: 'A' }, { id: 2, label: 'B' }] }] },
         { id: 202, name: 'B', orderParameters: [{ attributeId: 7, code: 'finish', name: 'Переименовано', dataType: 'color', required: true, values: [{ id: 1, label: 'C' }, { id: 2, label: 'D' }] }] },
       ])
-    const wrapper = mount(AddMaterialProductRow, { props: { orderId: 42 } })
+    const wrapper = mountForm({ orderId: 42 })
     await flushPromises()
     await wrapper.get('[aria-label="Тип материала"]').setValue('lock_component')
     await wrapper.get('[aria-label="Тип материала"]').setValue('other')
@@ -210,12 +227,12 @@ describe('AddMaterialProductRow', () => {
 
   it('clears loading state when a pending type is deselected', async () => {
     mocks.getStandaloneMaterialItems.mockReturnValue(new Promise(() => {}))
-    const wrapper = mount(AddMaterialProductRow, { props: { orderId: 42 } })
+    const wrapper = mountForm({ orderId: 42 })
     await flushPromises()
     await wrapper.get('[aria-label="Тип материала"]').setValue('lock_component')
-    expect(wrapper.get('[aria-label="Поиск материала"]').attributes('disabled')).toBeDefined()
+    expect(wrapper.getComponent(SelectMenu).props('loading')).toBe(true)
     await wrapper.get('[aria-label="Тип материала"]').setValue('')
-    expect(wrapper.get('[aria-label="Поиск материала"]').attributes('disabled')).toBeUndefined()
+    expect(wrapper.getComponent(SelectMenu).props('loading')).toBe(false)
     expect(wrapper.find('[data-material-parameter]').exists()).toBe(false)
   })
 

@@ -22,12 +22,11 @@ const emit = defineEmits<{
 const types = ref<MaterialTypeDto[]>([])
 const items = ref<MaterialItemDto[]>([])
 const selectedTypeCode = ref('')
-const selectedMaterialItemId = ref<number | null>(null)
+const selectedMaterialItemId = ref<number>()
 const parameterValues = ref<Record<number, number | null>>({})
 const quantity = ref(1)
 const customerOwned = ref(false)
 const withInstallation = ref(false)
-const query = ref('')
 const loadingTypes = ref(false)
 const loadingItems = ref(false)
 const errorMessage = ref<string | null>(null)
@@ -44,11 +43,10 @@ const activeTypes = computed(() => types.value.filter(type => (
   type as MaterialTypeDto & { isActive?: boolean }
 ).isActive !== false))
 
-const filteredItems = computed(() => {
-  const normalized = query.value.trim().toLocaleLowerCase('ru-RU')
-  if (normalized === '') return items.value
-  return items.value.filter(item => `${item.name} ${item.article}`.toLocaleLowerCase('ru-RU').includes(normalized))
-})
+const materialOptions = computed(() => items.value.map(item => ({
+  id: item.id,
+  label: item.article ? `${item.name} · ${item.article}` : item.name,
+})))
 
 const selectedItem = computed(() => items.value.find(item => item.id === selectedMaterialItemId.value) ?? null)
 const orderParameters = computed(() => selectedItem.value?.orderParameters ?? [])
@@ -80,7 +78,7 @@ async function loadTypes(): Promise<void> {
 async function loadItems(typeCode: string): Promise<void> {
   const loadId = ++latestItemsLoad
   items.value = []
-  selectedMaterialItemId.value = null
+  selectedMaterialItemId.value = undefined
   if (typeCode === '') {
     loadingItems.value = false
     return
@@ -150,15 +148,26 @@ onMounted(() => { void loadTypes() })
           <option v-for="type in activeTypes" :key="type.id" :value="type.code">{{ type.name }}</option>
         </select>
       </label>
-      <label class="text-sm text-gray-700">Поиск
-        <input v-model="query" type="search" aria-label="Поиск материала" :disabled="disabled || loadingItems" class="mt-1 block w-full rounded border border-gray-300 px-3 py-2">
-      </label>
-      <label class="text-sm text-gray-700">Материал
-        <select v-model.number="selectedMaterialItemId" aria-label="Материал" :disabled="disabled || loadingItems || selectedTypeCode === ''" class="mt-1 block w-full rounded border border-gray-300 px-3 py-2">
-          <option :value="null">Выберите материал</option>
-          <option v-for="item in filteredItems" :key="item.id" :value="item.id">{{ item.name }}<template v-if="item.article"> · {{ item.article }}</template></option>
-        </select>
-      </label>
+      <div class="space-y-1">
+        <label for="additional-material-select" class="block text-sm text-gray-700">Материал</label>
+        <B24SelectMenu
+          id="additional-material-select"
+          :key="selectedTypeCode"
+          v-model="selectedMaterialItemId"
+          :items="materialOptions"
+          value-key="id"
+          aria-label="Материал"
+          placeholder="Выберите материал"
+          :search-input="{ placeholder: 'Поиск по названию или артикулу' }"
+          :content="{ align: 'start' }"
+          :b24ui="{ content: 'z-[1100] w-[var(--reka-combobox-trigger-width)]', viewport: 'w-full' }"
+          :loading="loadingItems"
+          :disabled="disabled || loadingItems || !selectedTypeCode"
+          class="w-full"
+        >
+          <template #empty>Материалы не найдены</template>
+        </B24SelectMenu>
+      </div>
       <p v-for="parameter in unavailableParameters" :key="parameter.attributeId" role="alert" class="text-sm text-red-700">
         Для обязательного свойства «{{ parameter.name }}» нет доступных значений. Материал нельзя добавить.
       </p>
