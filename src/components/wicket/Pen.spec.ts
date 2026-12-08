@@ -163,7 +163,7 @@ describe('independent additional pens', () => {
     ] })
     const wrapper = mountPen()
     await flushPromises()
-    expect(wrapper.findAll('.pen-table-scroll table')).toHaveLength(2)
+    expect(wrapper.findAll('.catalog-table-container table')).toHaveLength(2)
     expect(wrapper.findAll('image-viewer-stub[compact="true"]')).toHaveLength(2)
     expect(wrapper.findAll('input[type="checkbox"]')).toHaveLength(4)
     for (const side of ['street', 'yard']) {

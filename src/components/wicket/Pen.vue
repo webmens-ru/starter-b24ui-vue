@@ -320,7 +320,7 @@ onMounted(async () => {
       <template v-for="(side, index) in sides" :key="side.code">
       <section v-if="usesCatalog(side)" class="flex flex-col gap-3">
         <h2 class="text-lg font-semibold">{{ side.label }}</h2>
-        <div class="catalog-table-container pen-table-scroll" tabindex="0" role="region" :aria-label="side.label">
+        <div class="catalog-table-container" tabindex="0" role="region" :aria-label="side.label">
           <table class="catalog-table pen-table">
             <thead>
               <tr>
@@ -396,16 +396,9 @@ onMounted(async () => {
 </template>
 
 <style scoped>
-.pen-table-scroll {
-  --pen-row-height: 88px;
-  --pen-header-height: 44px;
-  max-height: calc(var(--pen-header-height) + 5 * var(--pen-row-height) + 2px);
-  overflow: auto;
-}
 .pen-table { min-width: 360px; table-layout: fixed; }
-.pen-table thead { position: sticky; top: 0; z-index: 1; }
-.pen-table th { height: var(--pen-header-height); padding: 6px 12px; }
-.pen-table td { height: var(--pen-row-height); padding: 6px 12px; }
+.pen-table th { height: 44px; padding: 6px 12px; }
+.pen-table td { height: 88px; padding: 6px 12px; }
 .pen-table .pen-color-cell { height: auto; padding: 8px 12px; }
 .pen-photo { width: 100px; }
 .pen-price { width: 120px; }
