@@ -41,7 +41,12 @@ async function loadOptions(open: boolean) {
 <template>
   <B24SelectMenu
     class="w-full"
-    :b24ui="{ root: 'flex-1 min-w-48', content: 'z-[1100]' }"
+    :b24ui="{
+      root: 'flex-1 min-w-48',
+      content: 'z-[1100] w-[var(--reka-combobox-trigger-width)]',
+      viewport: 'w-full',
+    }"
+    :content="{ align: 'start' }"
     :aria-label="label"
     :items="options"
     :model-value="modelValue"

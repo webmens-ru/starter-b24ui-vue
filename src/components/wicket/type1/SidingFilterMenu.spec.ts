@@ -22,6 +22,8 @@ it('loads options on open, selects multiple stable IDs and clears them', async (
   const menu = wrapper.getComponent(B24SelectMenu)
   expect(menu.props('multiple')).toBe(true)
   expect(menu.props('b24ui')?.content).toContain('z-[1100]')
+  expect(menu.props('b24ui')?.content).toContain('w-[var(--reka-combobox-trigger-width)]')
+  expect(menu.props('b24ui')?.viewport).toBe('w-full')
   expect(menu.props('items')).toEqual([])
   menu.vm.$emit('update:open', true)
   await flushPromises()
