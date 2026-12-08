@@ -245,7 +245,7 @@ const sectionValidations = computed(() =>
 const activeMenuPage = computed(() => props.route.sections.find(section => section.pages.includes(activePage.value))?.menu.page ?? activePage.value)
 
 const menuItems = computed(() =>
-  props.route.menu(sectionState.value),
+  props.route.menu(sectionState.value).filter(item => item.page !== 'page12'),
 )
 
 const summaryBlockOrder = computed(() =>

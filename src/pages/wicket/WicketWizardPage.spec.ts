@@ -451,6 +451,17 @@ describe('WicketWizardPage mobile summary', () => {
     wrapper.unmount()
   })
 
+  it('keeps the final calculation page out of the steps menu', async () => {
+    const wrapper = mountPage()
+    await flushPromises()
+    await wrapper.setProps({ route: type1Route })
+
+    const items = wrapper.findComponent(WicketMenu).props('menuItems')
+    expect(items.map(item => item.page)).toContain('page_cover_strip')
+    expect(items.map(item => item.page)).not.toContain('page12')
+    wrapper.unmount()
+  })
+
   it('starts below the application header', () => {
     expect(page).toContain(
       "['fixed top-[50px] bottom-0 right-0 z-50 w-80 shadow-xl transition-transform duration-200'",
