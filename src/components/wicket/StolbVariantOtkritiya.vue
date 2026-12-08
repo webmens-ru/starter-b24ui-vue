@@ -557,7 +557,7 @@ onMounted(async () => {
           <label for="specialPostsNote" class="block text-sm font-semibold">Примечание</label>
           <textarea
             id="specialPostsNote"
-            :placeholder="postsChoice === 'special' ? 'Опишите расположение столбов, размеры или способ крепления' : 'Укажите, к чему и как крепить калитку'"
+            :placeholder="postsChoice === 'special' ? 'Укажите размеры, профиль и особенности изготовления нестандартных столбов' : 'Укажите, к чему и как крепить калитку'"
             v-model="specialPostsNote"
             :rows="postsChoice === 'special' ? 5 : 3"
             maxlength="1000"
