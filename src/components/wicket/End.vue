@@ -7,6 +7,8 @@ import { deleteCalculation, finalCalculate, saveWicketData, fetchSavedOrderPrice
 import { WICKET_ROUTE_KEY } from '../../pages/wicket/wicketRoute'
 import { navigateToProductRows } from '../../app/productRowReturnNavigation'
 
+const props = defineProps<{ orderButtonTarget?: HTMLElement | null }>()
+
 const emit = defineEmits<{
   (e: 'back'): void
 }>()
@@ -262,16 +264,18 @@ onUnmounted(() => {
       </template>
     </B24Modal>
 
-    <!-- Заголовок + кнопка Назад -->
-    <div class="sticky-header-fill sticky top-0 z-10 pb-2 bg-gray-50 border-b border-gray-200 flex items-center justify-between flex-wrap gap-2">
-      <B24Button label="Назад" color="air-secondary" @click="emit('back')" />
-      <span class="text-2xl font-bold flex-1 text-center">Рассчитать</span>
-      <B24Button
-        label="К заказу"
-        color="air-secondary"
-        :disabled="!canOpenProductRows"
-        @click="goToProductRows"
-      />
+    <div class="sticky-header-fill sticky top-0 z-10 grid grid-cols-[1fr_auto_1fr] items-center gap-2 border-b border-gray-200 bg-gray-50 pb-2">
+      <B24Button label="Назад" color="air-secondary" class="justify-self-start" @click="emit('back')" />
+      <h2 class="text-center text-2xl font-bold">Рассчитать</h2>
+      <Teleport :to="props.orderButtonTarget ?? 'body'" :disabled="!props.orderButtonTarget">
+        <B24Button
+          label="К заказу"
+          color="air-secondary"
+          class="justify-self-end"
+          :disabled="!canOpenProductRows"
+          @click="goToProductRows"
+        />
+      </Teleport>
     </div>
 
     <!-- Сообщение -->

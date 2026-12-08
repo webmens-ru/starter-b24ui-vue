@@ -157,6 +157,27 @@ describe('End order composition navigation', () => {
     expect(mocks.navigateToProductRows).toHaveBeenCalledTimes(1)
   })
 
+  it('renders the order button in the summary when its target is available', async () => {
+    const target = document.createElement('div')
+    document.body.append(target)
+    const wrapper = mount(End, {
+      props: { orderButtonTarget: target },
+      global: { stubs: { B24Button: ButtonStub, B24Modal: ModalStub, Transition: false } },
+    })
+    await flushPromises()
+
+    expect(wrapper.text()).not.toContain('К заказу')
+    expect(target.textContent).toContain('К заказу')
+    target.querySelector('button')!.click()
+    expect(mocks.navigateToProductRows).toHaveBeenCalledTimes(1)
+
+    await wrapper.setProps({ orderButtonTarget: null })
+    expect(wrapper.text()).toContain('К заказу')
+    expect(target.textContent).toBe('')
+    wrapper.unmount()
+    target.remove()
+  })
+
   it('deletes through the serialized wicket calculation API and returns to the order composition', async () => {
     const wrapper = mount(End, {
       global: { stubs: { B24Button: ButtonStub, B24Modal: ModalStub, Transition: false } },
