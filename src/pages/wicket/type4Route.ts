@@ -11,7 +11,7 @@ export const type4Route = defineWicketRoute([
   {
     menu: { page: 'page2_lamel_concave_side', label: 'Установка ламелей', url: 'lamel-concave-side' },
     pages: ['page2_lamel_concave_side'],
-    visible: state => state.fillSide !== 0 && state.lamelConcaveSideSelectable === true,
+    visible: state => state.fillSide !== 0 && state.providesMaterial !== 'customer' && state.lamelConcaveSideSelectable === true,
     validate: () => ({ valid: true, errors: [] }),
   },
   ...standardTailSections(),

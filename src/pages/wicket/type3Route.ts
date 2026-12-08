@@ -43,7 +43,7 @@ const filling = baseRoute.sections.find(section => section.menu.page === 'page2'
 const validateMaterials = filling.validate
 filling.validate = state => {
   const materials = validateMaterials(state)
-  if (!materials.valid || state.fillSide === 0) return materials
+  if (!materials.valid || state.fillSide === 0 || state.providesMaterial === 'customer') return materials
   const validGap = (mode: unknown, gap: number | null | undefined) =>
     gap != null && Number.isInteger(gap) && (mode === 'butt' ? gap === 0 : (mode === 'gap' || mode == null) && gap >= 10 && gap <= 99)
   if (!validGap(state.layingFacadeCode, state.gapName)) return { valid: false, errors: ['Не выбран способ укладки фасада и зазор'] }

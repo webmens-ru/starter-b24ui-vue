@@ -484,6 +484,19 @@ describe('canonical painting selection', () => {
 })
 
  describe('two pen summaries', () => {
+  it('restores a customer-supplied filling at the provider step instead of the saved catalog page', () => {
+    const store = useWicketFormStore()
+    const wizard = useWicketWizardStore()
+    store.loadFromApi({
+      modelId: '4', fillSide: 1, providesMaterialCode: 'customer',
+      activePage: 'page2_facade_lamel', visitedPages: ['page7', 'page2', 'page2_facade_lamel'],
+      customerSidingNote: 'Ламели заказчика',
+    })
+    expect(wizard.activePage).toBe('page2')
+    expect(wizard.visitedPages).not.toContain('page2_facade_lamel')
+    expect(store.customerFillingNote).toBe('Ламели заказчика')
+  })
+
   it('restores per-side modes and notes without displaying a shared supplier', () => {
     setActivePinia(createPinia())
     const store = useWicketFormStore()

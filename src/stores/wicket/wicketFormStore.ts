@@ -854,6 +854,7 @@ const fieldsFilled = ref<number>(0)
 
     for (const pageId of stepOrder) {
       if (fillSide.value === 0 && (pageId === 'page6' || pageId.startsWith('page2_'))) continue
+      if (providesMaterial.value === 'customer' && pageId.startsWith('page2_')) continue
       let completed = false
       switch (pageId) {
         case 'page2':
@@ -1186,6 +1187,7 @@ const fieldsFilled = ref<number>(0)
 
     if (fillSide.value === 0 && active === 'page6') active = 'page2'
     if (fillSide.value === 0 && active.startsWith('page2_')) active = 'page_painting'
+    if (providesMaterial.value === 'customer' && active.startsWith('page2_')) active = 'page2'
     if (active === 'page2_lamel_concave_side' && !lamelConcaveSideSelectable.value) active = 'page2_facade_lamel'
     const shouldStartFromFirstPage = modelIdForLoad === '2' && !replacementPage
     w.activePage.value = shouldStartFromFirstPage ? 'page7' : active
@@ -1195,6 +1197,7 @@ const fieldsFilled = ref<number>(0)
         : computedProgress.visitedPages
 
     if (fillSide.value === 0) w.visitedPages.value = w.visitedPages.value.filter(page => page !== 'page6' && !page.startsWith('page2_'))
+    else if (providesMaterial.value === 'customer') w.visitedPages.value = w.visitedPages.value.filter(page => !page.startsWith('page2_'))
 
     // Восстанавливаем блоки сводки из загруженных данных
     rebuildSummaryBlocks()

@@ -162,14 +162,15 @@ async function initCalculation(): Promise<void> {
     let restoredPage = calc.activePage.value === 'page12' && coverStripError(calc.coverStripDrafts.value)
       ? 'page_cover_strip' : calc.activePage.value
     const navState = getNavState()
+    if (navState.providesMaterial === 'customer' && restoredPage.startsWith('page2_')) restoredPage = 'page2'
     const penSection = props.route.sections.findIndex(section => section.pages.includes('page_pen_catalog'))
     if (penSection >= 0) {
       const restoredSection = props.route.sections.findIndex(section => section.pages.includes(restoredPage))
       if (restoredPage === 'page_pen_catalog' && !needsStandardPenCatalog(navState)) restoredPage = 'page10'
       else if (restoredSection > penSection && needsStandardPenSelection(navState)) restoredPage = 'page_pen_catalog'
     }
-    switchTo(['3', '6'].includes(String(calc.modelId.value)) && calc.fillingNeedsRecalculation.value
-      && props.route.canNavigate?.('page2', restoredPage, getNavState()) === false ? 'page2' : restoredPage)
+    switchTo(navState.fillingNeedsRecalculation
+      && props.route.canNavigate?.('page2', restoredPage, navState) === false ? 'page2' : restoredPage)
   } catch (e: unknown) {
     if (!isCurrentInitialization(generation)) return
     loadError.value = 'Ошибка загрузки расчёта'
@@ -252,11 +253,15 @@ const incompletePages = computed(() =>
     .map(([page]) => page),
 )
 
+const requiresFillingRecalculation = computed(() => ['3', '6'].includes(String(calc.modelId.value))
+  && calc.providesMaterial.value !== 'customer' && calc.fillingNeedsRecalculation.value)
+
 function getNavState(): WicketSharedNavState {
   return {
     lamelConcaveSideSelectable: calc.lamelConcaveSideSelectable.value,
     hasFenceEdges: String(calc.modelId.value) === '3' && calc.fenceEdgeOptions.value.some(edge => Number(calc.raspolozheniyePolotna.value === 'horizontal' ? edge.isHorizontal : edge.isVertical) === 1),
-    fillingNeedsRecalculation: ['3', '6'].includes(String(calc.modelId.value)) && calc.fillingNeedsRecalculation.value,
+    fillingNeedsRecalculation: requiresFillingRecalculation.value,
+    providesMaterial: calc.providesMaterial.value,
     coverStripDrafts: calc.coverStripDrafts.value,
     modelId: String(calc.modelId.value ?? ''),
     materialFacadeGlob: calc.materialFacadeGlob.value,
@@ -389,7 +394,7 @@ async function goNext() {
   if (next) {
     const previousPage = activePage.value
     const filling = props.route.sections.find(section => section.pages.includes('page2'))
-    if (String(calc.modelId.value) === '3' && calc.fillingNeedsRecalculation.value && filling?.pages.includes(previousPage) && !filling.pages.includes(next)) {
+    if (String(calc.modelId.value) === '3' && requiresFillingRecalculation.value && filling?.pages.includes(previousPage) && !filling.pages.includes(next)) {
       if (!filling.validate({ ...sectionState.value, fillingNeedsRecalculation: false }).valid) {
         showWarningModal.value = true
         return
@@ -537,7 +542,7 @@ async function goBack(): Promise<void> {
             :visited-pages="visitedPages"
             :is-page-accessible="isPageAccessible"
             :incomplete-pages="incompletePages"
-            :filling-needs-recalculation="['3', '6'].includes(String(calc.modelId.value)) && calc.fillingNeedsRecalculation.value"
+            :filling-needs-recalculation="requiresFillingRecalculation"
             :collapsed="isMobile || menuCollapsed"
             @select="onMenuSelect"
           />
@@ -569,7 +574,7 @@ async function goBack(): Promise<void> {
               :visited-pages="visitedPages"
               :is-page-accessible="isPageAccessible"
               :incomplete-pages="incompletePages"
-              :filling-needs-recalculation="['3', '6'].includes(String(calc.modelId.value)) && calc.fillingNeedsRecalculation.value"
+              :filling-needs-recalculation="requiresFillingRecalculation"
               :collapsed="false"
               @select="onMenuSelect"
             />

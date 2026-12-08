@@ -54,13 +54,15 @@ export function fillingSection(
     if (state.fillSide === 0) return undefined
     if (!isFillingSideCount(state.fillSide)) return 'page2'
     if (state.raspolozheniyePolotna !== undefined && !isFillingOrientation(state.raspolozheniyePolotna)) return 'page6'
+    if (state.providesMaterial === 'customer') return undefined
     return next(from, state)
   }
-  result.prev = prev
-  result.last = state => state.fillSide === 0 ? 'page2' : isFillingSideCount(state.fillSide) ? last(state) : 'page2'
+  result.prev = (from, state) => state.providesMaterial === 'customer' && from !== 'page2' ? 'page2' : prev(from, state)
+  result.last = state => state.fillSide !== 0 && state.providesMaterial !== 'customer' && isFillingSideCount(state.fillSide) ? last(state) : 'page2'
   result.validate = state => {
-    if (['3', '6'].includes(state.modelId) && state.fillingNeedsRecalculation) return { valid: false, errors: ['Требуется пересчёт'] }
+    if (state.providesMaterial !== 'customer' && ['3', '6'].includes(state.modelId) && state.fillingNeedsRecalculation) return { valid: false, errors: ['Требуется пересчёт'] }
     if (!isFillingSideCount(state.fillSide)) return { valid: false, errors: ['Не выбрано количество сторон заполнения'] }
+    if (state.providesMaterial === 'customer') return ok()
     if (state.fillSide === 0) return ok()
     const hasFacade = state.idFacade != null && String(state.idFacade).trim() !== ''
     const needsYard = state.fillSide === 2

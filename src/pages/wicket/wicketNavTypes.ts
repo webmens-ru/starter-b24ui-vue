@@ -9,6 +9,7 @@ export interface WicketSharedNavState {
   fillingNeedsRecalculation?: boolean
   coverStripDrafts?: CoverStripDraft[]
   modelId: string
+  providesMaterial?: string | null
   materialFacadeGlob: string | null
   fillSide: number | null | ''
   materialYardGlob: string | null
