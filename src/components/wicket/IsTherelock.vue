@@ -243,6 +243,7 @@ defineExpose({ validateBeforeLeave })
           <label for="customerLockNote" class="block text-sm font-semibold">Примечание</label>
           <textarea
             id="customerLockNote"
+            :placeholder="providesLock === 'special' ? 'Опишите особую конфигурацию замка и требования к монтажу' : 'Укажите модель замка заказчика и особенности установки'"
             v-model="customerLockNote"
             :disabled="saving"
             rows="5"

@@ -854,6 +854,7 @@ onMounted(async () => {
         <label for="customerNetNote" class="block text-sm font-semibold">Примечание</label>
         <textarea
           id="customerNetNote"
+          placeholder="Укажите размер ячейки, толщину проволоки или особенности сетки заказчика"
           v-model="customerNetNote"
           rows="5"
           maxlength="1000"

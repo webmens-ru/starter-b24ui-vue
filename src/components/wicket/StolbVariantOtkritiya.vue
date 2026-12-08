@@ -557,6 +557,7 @@ onMounted(async () => {
           <label for="specialPostsNote" class="block text-sm font-semibold">Примечание</label>
           <textarea
             id="specialPostsNote"
+            placeholder="Опишите расположение столбов, размеры или способ крепления"
             v-model="specialPostsNote"
             rows="5"
             maxlength="1000"

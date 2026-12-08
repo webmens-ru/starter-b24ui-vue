@@ -293,6 +293,7 @@ onMounted(async () => {
         <div class="flex flex-col gap-1">
           <label class="font-semibold text-sm" for="opening-note">Примечание</label>
           <textarea id="opening-note" v-model="note" rows="1" maxlength="1000"
+            placeholder="Укажите особенности проёма, например уклон или неровности"
             class="w-full resize-y rounded border border-gray-300 bg-white px-3 py-2"
             @input="debouncedSave" />
         </div>

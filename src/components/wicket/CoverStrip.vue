@@ -227,7 +227,8 @@ onMounted(async () => {
           <label class="flex flex-col gap-2">
             <span class="font-semibold">Примечание</span>
             <textarea v-model="row.note" data-note :name="`cover-strip-note-${index + 1}`"
-              rows="1" :maxlength="COVER_STRIP_NOTE_MAX_LENGTH" class="w-full resize-y rounded border border-gray-300 bg-white px-3 py-2"
+              rows="1" :maxlength="COVER_STRIP_NOTE_MAX_LENGTH"
+              placeholder="Укажите особенности установки этого нащельника" class="w-full resize-y rounded border border-gray-300 bg-white px-3 py-2"
               @input="revision++" @change="changed" />
           </label>
         </section>

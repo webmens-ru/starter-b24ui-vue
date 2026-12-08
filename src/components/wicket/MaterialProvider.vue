@@ -70,6 +70,7 @@ const choice = computed({
       <label for="customerFillingNote" class="block text-sm font-semibold">Примечание</label>
       <textarea
         id="customerFillingNote"
+        placeholder="Укажите материал заказчика, его размеры или требования к монтажу"
         v-model="calc.customerFillingNote.value"
         rows="5"
         maxlength="1000"
