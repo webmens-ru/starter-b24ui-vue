@@ -33,7 +33,7 @@ it.each(['facade', 'yard'] as const)('uses the shared table for %s and saves mat
   const calc = useCalculation()
   if (side === 'facade') calc.idYard.value = 99
   else calc.idFacade.value = 99
-  const wrapper = mount(T2ProfnastilForm, { props: { side, tableMode: true }, global: { stubs: { B24SelectMenu: Select, SelectMenu: Select, FilterDropdown: true } } })
+  const wrapper = mount(T2ProfnastilForm, { props: { side, tableMode: true }, global: { stubs: { B24SelectMenu: Select, SelectMenu: Select, MaterialFilterMenu: true } } })
   await flushPromises()
   expect(wrapper.findComponent(ProfnastilMaterialTable).exists()).toBe(true)
   expect(wrapper.text()).toContain('Другой профиль')
@@ -54,7 +54,7 @@ it.each(['facade', 'yard'] as const)('clears only the repaired %s diagnostic whe
     { side: 'facade', reason: 'missing', message: 'Старый фасад недоступен' },
     { side: 'yard', reason: 'missing', message: 'Старый двор недоступен' },
   ]
-  const wrapper = mount(T2ProfnastilForm, { props: { side, tableMode: true }, global: { stubs: { B24SelectMenu: Select, SelectMenu: Select, FilterDropdown: true } } })
+  const wrapper = mount(T2ProfnastilForm, { props: { side, tableMode: true }, global: { stubs: { B24SelectMenu: Select, SelectMenu: Select, MaterialFilterMenu: true } } })
   await flushPromises()
   await wrapper.get('tbody input').setValue(true)
   await flushPromises()
@@ -69,7 +69,7 @@ it.each(['facade', 'yard'] as const)('places the %s color field in a full-width 
   const calc = useCalculation()
   if (side === 'facade') calc.idFacade.value = 17
   else calc.idYard.value = 17
-  const wrapper = mount(T2ProfnastilForm, { props: { side, tableMode: true }, global: { stubs: { B24SelectMenu: Select, SelectMenu: Select, FilterDropdown: true } } })
+  const wrapper = mount(T2ProfnastilForm, { props: { side, tableMode: true }, global: { stubs: { B24SelectMenu: Select, SelectMenu: Select, MaterialFilterMenu: true } } })
   await flushPromises()
   expect(wrapper.text()).not.toContain('Производитель')
   const color = wrapper.findAll('label').find(label => label.text().startsWith('Цвет'))!
@@ -82,7 +82,7 @@ it.each(['facade', 'yard'] as const)('places the %s color field in a full-width 
 it.each(['facade', 'yard'] as const)('reports an empty %s palette only after loading it', async side => {
   const wrapper = mount(T2ProfnastilForm, {
     props: { side, tableMode: true },
-    global: { stubs: { B24SelectMenu: Select, SelectMenu: Select, FilterDropdown: true } },
+    global: { stubs: { B24SelectMenu: Select, SelectMenu: Select, MaterialFilterMenu: true } },
   })
   await flushPromises()
   let finishPalette!: (result: { colors: [] }) => void

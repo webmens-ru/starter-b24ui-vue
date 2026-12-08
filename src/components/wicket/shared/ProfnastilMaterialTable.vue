@@ -5,7 +5,7 @@ import './catalogTable.css'
 import { formatMaterialPrice } from './materialPrice'
 import { computed } from 'vue'
 import type { ProfnastilRow, SidingPagination } from '../../../app/api/wicket'
-import FilterDropdown from '../type1/FilterDropdown.vue'
+import MaterialFilterMenu from './MaterialFilterMenu.vue'
 import { wicketProfnastilFilterDataUrl } from './wicketMaterialApiPaths'
 
 type Filters = { profnastilForm?: string[]; materials: string[]; typeOfCoating: string[] }
@@ -53,16 +53,16 @@ const displayedRows = computed(() => {
 
 <template>
   <div class="flex flex-col gap-3">
-    <div class="flex gap-2 flex-wrap bg-gray-50 py-2 px-1 rounded border border-gray-200">
-      <FilterDropdown label="Форма" :url="profnastilFilterDataUrl" data-key="profnastilForm"
+    <div :key="profnastilFilterDataUrl" class="flex gap-2 flex-wrap bg-gray-50 py-2 px-1 rounded border border-gray-200">
+      <MaterialFilterMenu label="Форма" :url="profnastilFilterDataUrl" data-key="profnastilForm"
         :model-value="filters.profnastilForm ?? []" @update:model-value="updateFilter('profnastilForm', $event)" />
-      <FilterDropdown
+      <MaterialFilterMenu
         label="Тип"
         :url="profnastilFilterDataUrl"
         data-key="material"
         :model-value="filters.materials" @update:model-value="updateFilter('materials', $event)"
       />
-      <FilterDropdown
+      <MaterialFilterMenu
         label="Тип покрытия"
         :url="profnastilFilterDataUrl"
         data-key="typeOfCoating"

@@ -10,7 +10,7 @@ it('selects by material ID when display names are identical and preserves the sa
     modelId: '2', rows: [row], selectedRow: saved, loading: false,
     filters: { materials: [], typeOfCoating: [] },
     pagination: { page: 1, pageSize: 100, pageCount: 1, totalCount: 1 },
-  }, global: { stubs: ['FilterDropdown'] } })
+  }, global: { stubs: ['MaterialFilterMenu'] } })
   expect(wrapper.findAll('tbody tr')).toHaveLength(2)
   expect(wrapper.findAll('thead th')).toHaveLength(4)
   expect(wrapper.find('thead').text()).toContain('Тип покрытия')
@@ -33,14 +33,14 @@ it('passes model-specific filter URLs and emits coating IDs without using captio
     modelId: '2', rows: [], selectedRow: null, loading: false,
     filters: { materials: [], typeOfCoating: [] },
     pagination: { page: 1, pageSize: 100, pageCount: 1, totalCount: 0 },
-  }, global: { stubs: ['FilterDropdown'] } })
-  const filters = wrapper.findAllComponents({ name: 'FilterDropdown' })
+  }, global: { stubs: ['MaterialFilterMenu'] } })
+  const filters = wrapper.findAllComponents({ name: 'MaterialFilterMenu' })
   expect(filters[0]!.props('dataKey')).toBe('profnastilForm')
   expect(filters[2]!.props('url')).toContain('/type2/')
-  filters[2]!.vm.$emit('update:modelValue', ['707'])
-  expect(wrapper.emitted('update:filters')?.[0]).toEqual([{ materials: [], typeOfCoating: ['707'] }])
+  filters[2]!.vm.$emit('update:modelValue', ['707', '708'])
+  expect(wrapper.emitted('update:filters')?.[0]).toEqual([{ materials: [], typeOfCoating: ['707', '708'] }])
   await wrapper.setProps({ modelId: '1' })
-  expect(filters[2]!.props('url')).toContain('/type1/')
+  expect(wrapper.findAllComponents({ name: 'MaterialFilterMenu' })[2]!.props('url')).toContain('/type1/')
 })
 
 it('spans all four columns for loading and empty states', async () => {
@@ -48,7 +48,7 @@ it('spans all four columns for loading and empty states', async () => {
     modelId: '1', rows: [], selectedRow: null, loading: true,
     filters: { materials: [], typeOfCoating: [] },
     pagination: { page: 1, pageSize: 100, pageCount: 1, totalCount: 0 },
-  }, global: { stubs: ['FilterDropdown'] } })
+  }, global: { stubs: ['MaterialFilterMenu'] } })
   expect(wrapper.get('tbody td').attributes('colspan')).toBe('4')
   await wrapper.setProps({ loading: false })
   expect(wrapper.get('tbody td').attributes('colspan')).toBe('4')
@@ -62,7 +62,7 @@ it('sorts the full filtered catalog before paginating and toggles numeric, text 
     modelId: '2', rows: [low, high], selectedRow: null, loading: false,
     filters: { materials: [], typeOfCoating: [] },
     pagination: { page: 1, pageSize: 1, pageCount: 2, totalCount: 2 },
-  }, global: { stubs: ['FilterDropdown'] } })
+  }, global: { stubs: ['MaterialFilterMenu'] } })
   expect(wrapper.findAll('tbody tr')).toHaveLength(1)
   expect(wrapper.get('tbody').text()).toContain('С-10')
   await wrapper.setProps({ pagination: { page: 2, pageSize: 1, pageCount: 2, totalCount: 2 } })

@@ -39,7 +39,7 @@ function mountFacade() {
         B24Modal: true,
         B24SelectMenu: SelectMenuStub,
         SelectMenu: SelectMenuStub,
-        FilterDropdown: true,
+        MaterialFilterMenu: true,
       },
     },
   })

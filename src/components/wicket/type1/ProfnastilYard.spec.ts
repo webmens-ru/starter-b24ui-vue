@@ -33,8 +33,8 @@ const SelectMenuStub = defineComponent({
   `,
 })
 
-const FilterDropdownStub = defineComponent({
-  name: 'FilterDropdown',
+const MaterialFilterMenuStub = defineComponent({
+  name: 'MaterialFilterMenu',
   props: ['label'],
   template: '<button class="filter-stub">{{ label }}</button>',
 })
@@ -61,7 +61,7 @@ function mountYard() {
         Button: ButtonStub,
         B24SelectMenu: SelectMenuStub,
         SelectMenu: SelectMenuStub,
-        FilterDropdown: FilterDropdownStub,
+        MaterialFilterMenu: MaterialFilterMenuStub,
       },
     },
   })

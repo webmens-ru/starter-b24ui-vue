@@ -1,7 +1,7 @@
 import { flushPromises, mount } from '@vue/test-utils'
 import { defineComponent } from 'vue'
 import { expect, it, vi } from 'vitest'
-import SidingFilterMenu from './SidingFilterMenu.vue'
+import MaterialFilterMenu from './MaterialFilterMenu.vue'
 
 vi.mock('../../../app/api/wicket', () => ({
   getFilterOptions: vi.fn(async () => ({
@@ -15,7 +15,7 @@ it('loads options on open, selects multiple stable IDs and clears them', async (
     emits: ['update:open', 'update:modelValue'],
     template: '<div><slot/><slot name="content-top"/></div>',
   })
-  const wrapper = mount(SidingFilterMenu, {
+  const wrapper = mount(MaterialFilterMenu, {
     props: { label: 'Форма сайдинга', url: '/api/filter', dataKey: 'sidingForm', modelValue: [] },
     global: { stubs: { B24SelectMenu, SelectMenu: B24SelectMenu } },
   })
