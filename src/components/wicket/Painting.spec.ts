@@ -492,10 +492,10 @@ describe('separate paint and color', () => {
   expect(await w.vm.validateBeforeLeave()).toBe(true)
   w.unmount()
  })
- it('keeps saved primer and provider after a rejected second-step save and retries the draft', async () => {
+ it('keeps saved primer after a rejected second-step save and retries the draft', async () => {
   const response = catalog(); response.colorShield[0]!.primers = [{ id: 51, name: 'Грунт А' }, { id: 52, name: 'Грунт Б' }]
   vi.mocked(getColorShield).mockResolvedValueOnce(response)
-  const c = useCalculation(); c.loadFromApi({ paintId: 1, paintColorId: 91, primerId: 51, primerName: 'Грунт А', providesPrimerCode: 'manufacturer' })
+  const c = useCalculation(); c.loadFromApi({ paintId: 1, paintColorId: 91, primerId: 51, primerName: 'Грунт А', providesPrimerCode: 'customer' })
   const w = render('primer'); await flushPromises()
   vi.mocked(saveWicketData).mockRejectedValueOnce(new Error('network unavailable'))
   await w.get('[data-testid="paint-primer"]').setValue('52'); await flushPromises()
@@ -504,12 +504,10 @@ describe('separate paint and color', () => {
   expect(await w.vm.validateBeforeLeave()).toBe(true)
   expect(c.primerId.value).toBe(52)
   expect(c.primerName.value).toBe('Грунт Б')
-  vi.mocked(saveWicketData).mockRejectedValueOnce(new Error('network unavailable'))
-  await w.get('input[name="providesPrimer"][value="customer"]').setValue(); await flushPromises()
+  expect(w.find('input[name="providesPrimer"]').exists()).toBe(false)
   expect(c.providesPrimer.value).toBe('manufacturer')
-  expect(await w.vm.validateBeforeLeave()).toBe(true)
-  expect(c.providesPrimer.value).toBe('customer')
-  expect(saveWicketData).toHaveBeenLastCalledWith(expect.objectContaining({ providesPrimerCode: 'customer', primerId: 52 }))
+  expect(saveWicketData).toHaveBeenLastCalledWith(expect.objectContaining({ primerId: 52 }))
+  expect(vi.mocked(saveWicketData).mock.lastCall?.[0]).not.toHaveProperty('providesPrimerCode')
   w.unmount()
  })
 

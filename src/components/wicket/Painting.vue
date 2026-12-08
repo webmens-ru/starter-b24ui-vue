@@ -3,10 +3,9 @@ import ColorSelectMenu from './shared/ColorSelectMenu.vue'
 import PaintCatalogTable from './shared/PaintCatalogTable.vue'
 import { wicketFailureMessage } from '../../app/wicketFailureMessage'
 import { formatMaterialPrice } from './shared/materialPrice'
-import { isParticipantRole, participantRoleLabel, participantRoleOptions } from '../../app/participantRoles'
+import { participantRoleLabel } from '../../app/participantRoles'
 import { withoutSummaryBlock } from '../../app/summaryCodes'
 import PaintingProviders from './PaintingProviders.vue'
-import ProviderChoice from './ProviderChoice.vue'
 import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { useCalculation } from '../../composables/useCalculation'
 import { getColorShield, recalculate, saveWicketData } from '../../app/api/wicket'
@@ -31,7 +30,6 @@ const category = ref<number | null>(null)
 const draftPaintId = ref<number | null>(calc.paintId.value)
 const draftColorId = ref<number | null>(calc.paintColorId.value)
 const draftPrimerId = ref<number | null>(calc.primerId.value)
-const draftPrimerProvider = ref(calc.providesPrimer.value)
 const loading = ref(true)
 const saving = ref(false)
 let pendingSave: Promise<boolean> | null = null
@@ -63,7 +61,6 @@ const primerItems = computed(() => [{ id: 'none', label: 'Без грунтов�
 function materialLabel(name: string, priceM2: number | null | undefined): string {
   return priceM2 == null ? name : `${name} — ${formatMaterialPrice(priceM2)}/м²`
 }
-const primerProviders = participantRoleOptions('provide')
 const unchangedUnavailable = computed(() => calc.paintSelectionUnavailable.value && calc.paintSelection.value?.isPaintAvailable === true && draftPaintId.value === calc.paintId.value && draftColorId.value === calc.paintColorId.value)
 function numberId(value: string | number | null): number | null { return value == null || value === '' ? null : Number(value) }
 async function onCategoryChange(id: number): Promise<void> {
@@ -107,7 +104,7 @@ function syncSummary(): void {
   ]
   if (calc.paintSummaryCategoryName.value) params.push({ paramCode: 'paintCategory', name: 'Категория краски', value: calc.paintSummaryCategoryName.value })
   if (calc.colorShieldNote.value.trim()) params.push({ paramCode: 'paintNote', name: 'Примечание к цвету краски', value: calc.colorShieldNote.value.trim() })
-  if (calc.primerName.value) params.push({ paramCode: 'primer', name: 'Грунтовка', value: calc.primerName.value }, { paramCode: 'primerProvider', name: 'Поставщик грунтовки', value: participantRoleLabel('provide', calc.providesPrimer.value) })
+  if (calc.primerName.value) params.push({ paramCode: 'primer', name: 'Грунтовка', value: calc.primerName.value })
   calc.setCodedBlock('painting', 'Окраска', params)
 }
 function save(): Promise<boolean> {
@@ -145,9 +142,6 @@ async function saveSelection(): Promise<boolean> {
     const response = await saveWicketData({
       ...calc.getBaseSavePayload(),
       providesPaintCode: preserve ? calc.providesPaintCode.value : paint?.isCustomerSupplied ? 'customer' : 'manufacturer',
-      providesPrimerCode: primerStep.value && !preserve
-        ? isParticipantRole(draftPrimerProvider.value) ? draftPrimerProvider.value : null
-        : calc.providesPrimerCode.value,
       doesPaintingFrameCode: calc.doesPaintingFrameCode.value,
       doesAssembly: calc.doesAssembly.value,
       paintId, paintColorId, primerId,
@@ -167,7 +161,6 @@ async function saveSelection(): Promise<boolean> {
       calc.providesPaint.value = paint.isCustomerSupplied ? 'customer' : 'manufacturer'
       calc.primerId.value = primerId
       calc.primerName.value = primer?.name ?? ''
-      if (primerStep.value) calc.providesPrimer.value = draftPrimerProvider.value
     }
     calc.colorShieldPreviewHex.value = null
     syncSummary()
@@ -258,7 +251,6 @@ onMounted(async () => { calc.setActivePage(primerStep.value ? 'page_priming' : '
         <B24SelectMenu data-testid="paint-primer" :model-value="draftPrimerId == null ? 'none' : String(draftPrimerId)" :items="primerItems" value-key="id" :disabled="loading || saving || !primers.length" @update:model-value="onPrimerChange" />
         <span v-if="!primers.length">Для выбранной краски совместимые грунтовки не заданы.</span>
       </label>
-      <ProviderChoice name="providesPrimer" v-if="primerStep && draftPrimerId != null" v-model="draftPrimerProvider" title="Поставщик грунтовки" :options="primerProviders" :disabled="loading || saving" @change="save" />
     </template>
   </div>
 </template>

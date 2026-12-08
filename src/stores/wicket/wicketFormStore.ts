@@ -1101,6 +1101,7 @@ const fieldsFilled = ref<number>(0)
     // The existing API field also stores notes for other customer filling materials.
     customerFillingNote.value = typeof apiData.customerSidingNote === 'string' ? apiData.customerSidingNote : ''
     applyWicketApiPayloadForModel(modelIdForLoad, apiData, refMap)
+    providesPrimer.value = 'manufacturer'
     specialPostsConfiguration.value = hasStolby.value === 0 && (apiData.specialPostsConfiguration === 1 || apiData.specialPostsConfiguration === '1' || apiData.specialPostsConfiguration === true)
     specialPostsNote.value = specialPostsConfiguration.value && typeof apiData.specialPostsNote === 'string' ? apiData.specialPostsNote : ''
     if (specialPostsConfiguration.value) nalichieStolbovName.value = 'Особая конфигурация'
@@ -1301,7 +1302,6 @@ const fieldsFilled = ref<number>(0)
     if (colorShieldNote.value) paintingParams.push({ paramCode: 'paintNote', name: 'Примечание к цвету краски', value: colorShieldNote.value })
     if (primerName.value) paintingParams.push(
       { paramCode: 'primer', name: 'Грунтовка', value: primerName.value },
-      { paramCode: 'primerProvider', name: 'Поставщик грунтовки', value: participantRoleLabel('provide', providesPrimer.value) },
     )
     blocks.push({ blockCode: 'painting', blockName: 'Окраска', params: paintingParams })
 
