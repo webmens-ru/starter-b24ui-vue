@@ -65,22 +65,12 @@ let tableRevision = 0
 const pagination   = ref<SidingPagination>({ page: 1, pageSize: 100, totalCount: 0, pageCount: 1 })
 
 async function loadTable() {
-  if (materialLocked.value) {
-    const changed = String(calc.idYard.value) !== String(calc.idFacade.value)
-    const snapshot = await inheritedYardLaying(calc, inheritedMode.value, inheritedGap.value)
-    if (!isCurrent()) return
-    applyYardSnapshot(calc, snapshot)
-    selectedRow.value = restoreFromCalc()
-    rows.value = selectedRow.value ? [selectedRow.value] : []
-    if (changed && selectedRow.value) await persistSelection(selectedRow.value)
-    return
-  }
   const revision = ++tableRevision
   const current = () => isCurrent() && revision === tableRevision
   tableLoading.value = true
   try {
     const modelId = calc.modelId.value
-    const requestFilters = { ...filters, widthFence: widthLocked.value ? [String(calc.thicknessFacade.value)] : filters.widthFence }
+    const requestFilters = { ...filters, widthFence: widthLocked.value && !materialLocked.value ? [String(calc.thicknessFacade.value)] : filters.widthFence }
     const result = await loadMaterialTable(page => getFenceTable(modelId, requestFilters, page), current)
     if (!current()) return
     rows.value        = result.table
@@ -247,7 +237,7 @@ async function selectRow(row: FenceRow) {
 }
 
 function deselectRow() {
-  if (saving.value || edgeSaving.value) return
+  if (materialLocked.value || saving.value || edgeSaving.value) return
   if (calc.idYard.value) calc.invalidateFillingPreview('yard')
   needsSave.value = true
   selectedRow.value = null
@@ -269,6 +259,14 @@ async function onContinue() {
 
 onMounted(async () => {
   calc.setActivePage('page2_yard_fence')
+  if (materialLocked.value) {
+    const changed = String(calc.idYard.value) !== String(calc.idFacade.value)
+    const snapshot = await inheritedYardLaying(calc, inheritedMode.value, inheritedGap.value)
+    if (!isCurrent()) return
+    applyYardSnapshot(calc, snapshot)
+    selectedRow.value = restoreFromCalc()
+    if (changed && selectedRow.value) await persistSelection(selectedRow.value)
+  }
   await loadTable()
 })
 </script>

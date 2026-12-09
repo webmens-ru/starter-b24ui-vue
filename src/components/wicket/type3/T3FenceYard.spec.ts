@@ -132,14 +132,28 @@ it('locks the exact facade material for a double-sided gap while keeping appeara
   c.fenceEdgeFacadeId.value = 7
   c.raspolozheniyePolotna.value = 'vertical'
   c.fenceEdgeOptions.value = [{ id: 7, name: 'Первый', isHorizontal: 1, isVertical: 1, maskFile: null, materialIds: [2] }, { id: 8, name: 'Другой край', isHorizontal: 1, isVertical: 1, maskFile: null, materialIds: [2] }]
+  vi.mocked(getFenceTable).mockResolvedValueOnce({
+    table: [
+      { id: 2, company: 'Поставщик', material: 'Материал фасада', widthFence: '100', typeOfCoating: 'Глянец' },
+      { id: 3, company: 'Поставщик', material: 'Другой материал', widthFence: '100', typeOfCoating: 'Матовое' },
+    ],
+    pagination: { page: 1, pageSize: 100, totalCount: 2, pageCount: 1 },
+  })
   const w = page()
   await flushPromises()
   expect(c.idYard.value).toBe(2)
   expect(c.colorYardId.value).toBe(8)
-  expect(w.find('table').exists()).toBe(false)
-  const material = w.get('[data-testid="locked-yard-material"]')
-  const appearance = w.getComponent(FillingAppearanceFields)
+  const material = w.get('tbody tr.selected')
   expect(material.text()).toContain('Материал фасада')
+  expect(material.get('input').element.checked).toBe(true)
+  expect(material.get('input').element.disabled).toBe(true)
+  const other = w.get('tbody tr:not(.selected):has(input)')
+  expect(other.text()).toContain('Другой материал')
+  expect(other.get('input').element.disabled).toBe(true)
+  await other.trigger('click')
+  await material.trigger('click')
+  expect(c.idYard.value).toBe(2)
+  const appearance = w.getComponent(FillingAppearanceFields)
   expect(material.element.nextElementSibling?.contains(appearance.element)).toBe(true)
   expect(appearance.props('fullWidth')).toBe(true)
   expect(appearance.props('disabled')).toBe(false)

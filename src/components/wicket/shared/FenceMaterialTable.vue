@@ -31,8 +31,11 @@ function updateFilter(key: keyof Filters, values: string[]): void {
 function isSelected(row: FenceRow): boolean {
   return props.selectedRow !== null && String(props.selectedRow.id) === String(row.id)
 }
-function selectRow(row: FenceRow): void { emit('select', row) }
-function deselectRow(): void { emit('deselect') }
+function toggleRow(row: FenceRow): void {
+  if (props.selectionLocked) return
+  if (isSelected(row)) emit('deselect')
+  else emit('select', row)
+}
 function goToPage(page: number): void { emit('page', page) }
 
 const columns = [
@@ -51,7 +54,7 @@ const displayedRows = computed(() => {
 
 <template>
   <div class="flex flex-col gap-3">
-    <div v-if="!selectionLocked" class="flex gap-2 flex-wrap bg-gray-50 py-2 px-1 rounded border border-gray-200">
+    <div class="flex gap-2 flex-wrap bg-gray-50 py-2 px-1 rounded border border-gray-200">
       <MaterialFilterMenu label="Форма" :url="fenceFilterDataUrl" data-key="fenceForm"
         :model-value="filters.fenceForm ?? []" @update:model-value="updateFilter('fenceForm', $event)" />
       <MaterialFilterMenu
@@ -68,12 +71,7 @@ const displayedRows = computed(() => {
       />
     </div>
 
-    <p v-if="selectionLocked" data-testid="locked-yard-material" class="font-semibold">
-      Штакетник как на фасаде: {{ selectedRow?.material }}<template v-if="selectedRow?.typeOfCoating"> · {{ selectedRow.typeOfCoating }}</template>.
-    </p>
-    <slot v-if="selectionLocked" name="appearance" />
-
-    <div v-if="!selectionLocked" class="catalog-table-container">
+    <div class="catalog-table-container">
       <table class="catalog-table">
         <thead class="sticky top-0 z-[9]">
           <tr>
@@ -90,17 +88,17 @@ const displayedRows = computed(() => {
 
           <template v-for="row in displayedRows" :key="String(row.id)">
             <tr
-              class="catalog-table-hoverable"
-              :class="{ selected: isSelected(row) }"
-              @click="isSelected(row) ? deselectRow() : selectRow(row)"
+              :class="{ selected: isSelected(row), 'catalog-table-hoverable': !selectionLocked, 'opacity-60': selectionLocked && !isSelected(row) }"
+              @click="toggleRow(row)"
             >
               <td class="text-center">
                 <input
                   type="checkbox"
                   @click.stop
                   :checked="isSelected(row)"
+                  :disabled="selectionLocked"
                   class="accent-blue-600"
-                  @change="isSelected(row) ? deselectRow() : selectRow(row)"
+                  @change="toggleRow(row)"
                 />
               </td>
               <td>{{ row.fenceFormName }}</td>
