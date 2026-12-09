@@ -270,6 +270,8 @@ function getNavState(): WicketSharedNavState {
     availableSections: calc.availableSections.value,
     additionalPenStreetMode: calc.additionalPenStreetMode.value,
     additionalPenYardMode: calc.additionalPenYardMode.value,
+    additionalPenStreetNote: calc.additionalPenStreetNote.value,
+    additionalPenYardNote: calc.additionalPenYardNote.value,
     additionalPenStreetMaterialItemId: calc.additionalPenStreetMaterialItemId.value,
     additionalPenYardMaterialItemId: calc.additionalPenYardMaterialItemId.value,
     layingFacadeCode: calc.layingFacadeCode.value,

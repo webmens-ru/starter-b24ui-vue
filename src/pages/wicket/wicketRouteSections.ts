@@ -4,7 +4,7 @@ import { isFillingSideCount } from '../../app/fillingSideCounts'
 import { isFrameSubtypeCode } from '../../app/frameSubtypes'
 import { isGrilleSide } from '../../app/grilleSides'
 import { isOptionPresence } from '../../app/optionPresence'
-import { needsStandardPenSelection } from './penNavigationState'
+import { hasMissingPenNote, needsStandardPenSelection } from './penNavigationState'
 import { hasInvalidFillingOrientation, type WicketSharedNavState } from './wicketNavTypes'
 
 const ok = () => ({ valid: true, errors: [] })
@@ -160,9 +160,10 @@ export function penSection(): WicketRouteSection {
   }
   result.last = state => state.additionalPenYardMode === 'standard' ? 'page_pen_catalog_yard'
     : state.additionalPenStreetMode === 'standard' ? 'page_pen_catalog' : 'page10'
-  result.validate = state => needsStandardPenSelection(state)
-    ? { valid: false, errors: ['Выберите стандартную ручку'] }
-    : ok()
+  result.validate = state => {
+    if (hasMissingPenNote(state)) return { valid: false, errors: ['Заполните примечание к ручке'] }
+    return needsStandardPenSelection(state) ? { valid: false, errors: ['Выберите стандартную ручку'] } : ok()
+  }
   return result
 }
 

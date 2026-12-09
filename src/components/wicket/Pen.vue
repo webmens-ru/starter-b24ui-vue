@@ -76,7 +76,13 @@ const legacyDescription = computed(() => {
 })
 const legacyResolved = computed(() => !legacyPending || hasPens.value || sides.every(side => side.touched))
 
+function isNoteMissing(side: typeof sides[number]): boolean {
+  return additionalPenModeHasNote(side.mode) && side.note.trim() === ''
+}
+
 function validationError(): string {
+  const missingNote = sides.find(isNoteMissing)
+  if (missingNote) return `Заполните примечание для ручки ${missingNote.code === 'street' ? 'с улицы' : 'со двора'}`
   if (!legacyResolved.value) return 'Выберите сторону для ранее выбранной ручки или укажите «Не требуется» с обеих сторон'
   if (props.configuration) return ''
   if (loading.value || loadFailed.value) return 'Не удалось загрузить справочник ручек'
@@ -319,10 +325,10 @@ onMounted(async () => {
           </button>
         </div>
         <label v-if="additionalPenModeHasNote(side.mode)" class="flex flex-col gap-2">
-          <span class="font-semibold">Примечание</span>
-          <textarea v-model="side.note" rows="4" maxlength="1000" :name="`${side.code}-pen-note`"
+          <span class="font-semibold">Примечание <span aria-hidden="true">*</span></span>
+          <textarea v-model="side.note" required :aria-invalid="!!error && isNoteMissing(side)" rows="4" maxlength="1000" :name="`${side.code}-pen-note`"
             :placeholder="side.mode === 'custom' ? 'Опишите форму, размеры и крепление нестандартной ручки' : 'Укажите модель, размеры и крепление ручки заказчика'"
-            class="w-full rounded border border-gray-300 bg-white px-3 py-2" @input="changed" />
+            class="w-full rounded border border-gray-300 bg-white px-3 py-2 aria-invalid:border-red-500" @input="changed" />
         </label>
       </section>
     </template>

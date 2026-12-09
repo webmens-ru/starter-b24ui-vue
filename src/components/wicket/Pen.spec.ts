@@ -121,6 +121,26 @@ describe('independent additional pens', () => {
     street.unmount()
   })
 
+  it.each([
+    ['street', 'custom', 'с улицы'],
+    ['street', 'customer', 'с улицы'],
+    ['yard', 'custom', 'со двора'],
+    ['yard', 'customer', 'со двора'],
+  ])('requires a note for the %s %s handle', async (side, mode, label) => {
+    const wrapper = mountPen(true)
+    await wrapper.get(`[data-testid="pen-mode-${side}-${mode}"]`).trigger('click')
+    const note = wrapper.get(`textarea[name="${side}-pen-note"]`)
+    await note.setValue('  \n  ')
+    await getNextButton(wrapper).trigger('click')
+    await flushPromises()
+    expect(wrapper.get('[role="alert"]').text()).toContain(label)
+    expect(wrapper.emitted('next')).toBeUndefined()
+    expect(saveWicketData).not.toHaveBeenCalled()
+    await note.setValue('По эскизу')
+    expect(await validateBeforeLeave(wrapper)).toBe(true)
+    wrapper.unmount()
+  })
+
   it('restores a custom note and clears former catalog selection when the side changes mode', async () => {
     const calc = useCalculation()
     calc.loadFromApi({

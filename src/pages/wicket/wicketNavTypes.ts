@@ -19,6 +19,8 @@ export interface WicketSharedNavState {
   availableSections: string[]
   additionalPenStreetMode?: AdditionalPenMode | null
   additionalPenYardMode?: AdditionalPenMode | null
+  additionalPenStreetNote?: string
+  additionalPenYardNote?: string
   additionalPenStreetMaterialItemId?: number | null
   additionalPenYardMaterialItemId?: number | null
   layingFacadeCode?: 'butt' | 'gap' | null
