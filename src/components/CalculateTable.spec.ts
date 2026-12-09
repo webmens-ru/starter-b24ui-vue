@@ -126,7 +126,7 @@ describe('CalculateTable summary accordion', () => {
     expect(data.value[0]?.params[0]?.name).toBe('Ширина')
   })
 
-  it('выводит цену один раз, даже когда она есть и в блоках, и в полях расчёта', async () => {
+  it('скрывает цену из блоков и полей расчёта', async () => {
     priceDealer.value = '44121.62'
     priceRetail.value = '49024.02'
     data.value.push({
@@ -140,14 +140,15 @@ describe('CalculateTable summary accordion', () => {
     const wrapper = mountTable()
     await wrapper.get('[data-testid="calculation-summary-toggle"]').trigger('click')
     const rows = () => wrapper.findAll('tbody td').map(cell => cell.text())
-    expect(rows().filter(text => text === 'Цена')).toHaveLength(1)
-    expect(rows().filter(text => text === '44121.62')).toHaveLength(1)
-    expect(rows().filter(text => text === '49024.02')).toHaveLength(1)
+    expect(rows()).not.toContain('Цена')
+    expect(rows()).not.toContain('44121.62')
+    expect(rows()).not.toContain('49024.02')
+    expect(data.value.some(block => block.blockCode === 'price')).toBe(true)
 
     data.value = data.value.filter(block => block.blockCode !== 'price')
     await wrapper.vm.$nextTick()
-    expect(rows().filter(text => text === 'Цена')).toHaveLength(1)
-    expect(rows()).toContain('49024.02')
+    expect(rows()).not.toContain('Цена')
+    expect(rows()).not.toContain('49024.02')
   })
 
   it('uses the presentation schema sent by the server', async () => {

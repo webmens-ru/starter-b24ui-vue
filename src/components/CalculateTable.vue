@@ -11,19 +11,16 @@ const props = withDefaults(defineProps<{ closable?: boolean; blockOrder?: readon
 const emit = defineEmits<{ close: [] }>()
 
 const {
-  data, number, model, priceDealer, priceRetail, customerLockNote, specialLockConfiguration, customerFillingNote, customerNetNote, specialPostsNote, specialPostsConfiguration,
+  data, number, model, customerLockNote, specialLockConfiguration, customerFillingNote, customerNetNote, specialPostsNote, specialPostsConfiguration,
 } = useCalculation()
 const isSummaryOpen = ref(false)
-const showFallbackPrices = computed(() =>
-  Boolean(priceDealer.value || priceRetail.value) && !data.value.some(block => block.blockCode === 'price'),
-)
 type BlockPresentation = { label: string; fields?: Record<string, string> }
 const embeddedSchema = document.getElementById('wicket-summary-presentation')?.textContent
 const presentation: Record<string, BlockPresentation> = embeddedSchema
   ? JSON.parse(embeddedSchema)
   : { opening: { label: 'Проём', fields: OPENING_LABELS } }
 const blocksWithNotes = computed(() => {
-  const blocks = [...data.value]
+  const blocks = data.value.filter(block => block.blockCode !== 'price')
   const notes: Array<{ blockCode: string; blockName: string; param: CalcBlock['params'][number] }> = [
     { blockCode: 'postsOpeningJumper', blockName: 'Столбы / вариант открытия / перемычка', param: { paramCode: 'specialPostsNote', name: specialPostsConfiguration.value ? 'Примечание к особой конфигурации' : 'Примечание', value: specialPostsNote.value.trim() } },
     { blockCode: 'lock', blockName: 'Замок', param: { paramCode: 'customerLockNote', name: specialLockConfiguration.value ? 'Примечание к особой конфигурации замка' : 'Примечание к замку заказчика', value: customerLockNote.value.trim() } },
@@ -112,9 +109,9 @@ const orderedBlocks = computed(() => {
       <div v-if="model" class="text-(--ui-color-text-secondary) font-normal">{{ model }}</div>
     </div>
 
-    <!-- Блоки данных + цены в одной таблице -->
+    <!-- Блоки данных в одной таблице -->
     <B24TableWrapper
-      v-if="orderedBlocks.length > 0 || priceDealer || priceRetail"
+      v-if="orderedBlocks.length > 0"
       bordered
       rounded
       zebra
@@ -139,26 +136,13 @@ const orderedBlocks = computed(() => {
             </tr>
           </template>
 
-          <template v-if="showFallbackPrices">
-            <tr>
-              <td colspan="2" class="font-semibold bg-(--ui-color-base-200) px-3 py-1.5">Цена</td>
-            </tr>
-            <tr v-if="priceDealer">
-              <td class="text-(--ui-color-text-secondary) px-3 py-1.5">Дилерская цена</td>
-              <td class="px-3 py-1.5 font-medium">{{ priceDealer }}</td>
-            </tr>
-            <tr v-if="priceRetail">
-              <td class="text-(--ui-color-text-secondary) px-3 py-1.5">Рек. розн. цена</td>
-              <td class="px-3 py-1.5 font-medium">{{ priceRetail }}</td>
-            </tr>
-          </template>
         </tbody>
       </table>
     </B24TableWrapper>
 
     <!-- Пустое состояние -->
     <div
-      v-if="data.length === 0 && !priceDealer && !priceRetail"
+      v-if="orderedBlocks.length === 0"
       class="text-sm text-(--ui-color-text-secondary) italic"
     >
       Данные появятся по мере заполнения шагов
