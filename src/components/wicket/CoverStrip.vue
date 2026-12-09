@@ -198,7 +198,7 @@ onMounted(async () => {
         <p class="mt-2 text-center text-sm text-gray-600">Можно добавить до четырёх нащельников, в том числе одинаковых.</p>
       </div>
       <div class="flex min-w-0 w-full flex-col gap-4">
-        <p data-frame-color class="text-center text-sm text-gray-700">Текущий цвет каркаса: {{ frameDescription }}</p>
+        <p data-frame-color class="text-center text-lg text-black">Текущий цвет каркаса: {{ frameDescription }}</p>
         <section v-for="(row, index) in rows" :key="index" class="cover-strip-card flex flex-col gap-4">
           <div class="flex justify-between items-center"><h3 class="font-semibold">Нащельник {{ index + 1 }}</h3><B24Button label="Удалить" color="air-secondary" size="sm" @click="remove(index)" /></div>
           <p v-if="row.unavailable" role="alert">{{ calc.coverStripDescriptions.value[index] ?? `Нащельник #${row.materialItemId}` }}. Сохранённый материал или цвет недоступен. Замените выбор.</p>
