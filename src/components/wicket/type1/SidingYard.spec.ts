@@ -179,15 +179,15 @@ describe('SidingYard', () => {
     wrapper.unmount()
   })
 
-  it('uses all six columns for loading and empty states', async () => {
+  it('uses all five columns for loading and empty states', async () => {
     let resolve!: (value: unknown) => void
     apiMocks.getSidingTable.mockReturnValueOnce(new Promise(done => { resolve = done }))
     const wrapper = mountYard()
-    expect(wrapper.get('tbody td').attributes('colspan')).toBe('6')
+    expect(wrapper.get('tbody td').attributes('colspan')).toBe('5')
     resolve({ table: [], pagination: { page: 1, pageSize: 100, totalCount: 0, pageCount: 1 } })
     await flushPromises()
     expect(wrapper.get('tbody td').text()).toBe('Нет данных')
-    expect(wrapper.get('tbody td').attributes('colspan')).toBe('6')
+    expect(wrapper.get('tbody td').attributes('colspan')).toBe('5')
     wrapper.unmount()
   })
 
@@ -199,7 +199,7 @@ describe('SidingYard', () => {
     await flushPromises()
 
     const selected = wrapper.get('tbody tr.selected').element
-    const colorCell = wrapper.get('tbody td[colspan="6"]')
+    const colorCell = wrapper.get('tbody td[colspan="5"]')
     expect(colorCell.element.parentElement).toBe(selected.nextElementSibling)
     expect(colorCell.get('.appearance-fields').classes()).toContain('full-width')
   })
@@ -211,14 +211,12 @@ describe('SidingYard', () => {
     expect(wrapper.findAll('.filter-stub').map(item => item.text())).toEqual([
       'Материал',
       'Форма сайдинга',
-      'Тип сайдинга',
       'Тип покрытия',
     ])
     expect(wrapper.findAll('thead th').map(item => item.text())).toEqual([
       'Выбрать ↕',
       'Материал ↕',
       'Форма сайдинга ↕',
-      'Тип сайдинга ↕',
       'Тип покрытия ↕',
       'Цена за м² ↓',
     ])
@@ -436,7 +434,7 @@ describe('SidingYard', () => {
 
     const renderedRows = wrapper.findAll('tbody tr')
     expect(renderedRows).toHaveLength(3)
-    expect(renderedRows[1]!.get('td[colspan="6"]').find('.appearance-fields').exists()).toBe(true)
+    expect(renderedRows[1]!.get('td[colspan="5"]').find('.appearance-fields').exists()).toBe(true)
     expect((renderedRows[0]!.get('input').element as HTMLInputElement).checked).toBe(true)
   })
 })

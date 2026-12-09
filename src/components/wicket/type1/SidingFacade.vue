@@ -277,7 +277,6 @@ const columns = [
   { code: 'selected', label: 'Выбрать', value: isSelected },
   { code: 'material', label: 'Материал', value: (row: SidingRow) => row.material },
   { code: 'sidingFormTitle', label: 'Форма сайдинга', value: (row: SidingRow) => row.sidingFormTitle ?? '—' },
-  { code: 'form', label: 'Тип сайдинга', value: (row: SidingRow) => row.form },
   { code: 'typeOfCoating', label: 'Тип покрытия', value: (row: SidingRow) => row.typeOfCoating },
   { code: 'price', label: 'Цена за м²', value: (row: SidingRow) => numericMaterialValue(row.priceM2) },
 ]
@@ -328,12 +327,6 @@ const displayedRows = computed(() => {
         v-model="filters.sidingForm"
       />
       <MaterialFilterMenu
-        label="Тип сайдинга"
-        :url="sidingFilterDataUrl"
-        data-key="form"
-        v-model="filters.form"
-      />
-      <MaterialFilterMenu
         label="Тип покрытия"
         :url="sidingFilterDataUrl"
         data-key="typeOfCoating"
@@ -354,7 +347,7 @@ const displayedRows = computed(() => {
         </thead>
         <tbody>
           <tr v-if="tableLoading">
-            <td colspan="6" class="text-center py-4 text-gray-400">Загрузка...</td>
+            <td :colspan="columns.length" class="text-center py-4 text-gray-400">Загрузка...</td>
           </tr>
 
           <template v-for="row in displayedRows" :key="row.id">
@@ -372,7 +365,6 @@ const displayedRows = computed(() => {
               </td>
               <td class="font-semibold">{{ row.material }}</td>
               <td>{{ row.sidingFormTitle ?? '—' }}</td>
-              <td>{{ row.form }}</td>
               <td>{{ row.typeOfCoating }}</td>
               <td class="text-right whitespace-nowrap">{{ formatMaterialPrice(row.priceM2) }}</td>
             </tr>
@@ -393,7 +385,7 @@ const displayedRows = computed(() => {
           </template>
 
           <tr v-if="!tableLoading && rows.length === 0 && !selectedRow">
-            <td colspan="6" class="text-center py-4 text-gray-400">Нет данных</td>
+            <td :colspan="columns.length" class="text-center py-4 text-gray-400">Нет данных</td>
           </tr>
         </tbody>
       </table>
