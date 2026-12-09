@@ -27,8 +27,8 @@ const isPriceOpen = ref(true)
       </svg>
     </button>
 
-    <div v-if="isPriceOpen" id="price-panel-content" class="p-[10px]">
-      <dl class="flex flex-col gap-3 text-sm">
+    <div v-show="isPriceOpen" id="price-panel-content">
+      <dl class="flex flex-col gap-3 p-[10px] text-sm">
         <div class="flex items-baseline justify-between gap-3">
           <dt class="text-(--ui-color-text-secondary)">Дилерская цена</dt>
           <dd class="text-base font-semibold text-right">{{ priceDealer === '' || priceDealer == null ? '—' : priceDealer }}</dd>
@@ -38,9 +38,9 @@ const isPriceOpen = ref(true)
           <dd class="text-base font-semibold text-right">{{ priceRetail === '' || priceRetail == null ? '—' : priceRetail }}</dd>
         </div>
       </dl>
-    </div>
-    <div v-if="$slots.actions" class="px-3 py-2">
-      <slot name="actions" />
+      <div v-if="$slots.actions" class="px-3 py-2">
+        <slot name="actions" />
+      </div>
     </div>
   </div>
 </template>
