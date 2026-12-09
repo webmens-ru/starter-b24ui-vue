@@ -529,6 +529,7 @@ export interface FenceGapOption {
   buttTrim?: FacadeButtTrim
   yardEdgeTrimAvailable?: boolean
   yardEdgeTrimWidthMm?: number | null
+  yardUntrimmedFrameGapMm?: number | null
   id: number
   gapMm: number
   label: string

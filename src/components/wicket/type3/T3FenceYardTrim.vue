@@ -5,14 +5,18 @@ import { getFenceGapOptions, saveWicketData, recalculate } from '../../../app/ap
 import { applyYardSnapshot } from './fenceLayingState'
 const emit = defineEmits<{ next: []; back: [] }>()
 const calc = useCalculation()
-import type { FacadeButtTrim, FacadeButtTrimSide } from '../../../app/api/wicket.types'
+import type { FacadeButtTrim, FacadeButtTrimSide, FenceGapOption } from '../../../app/api/wicket.types'
 const butt = computed(() => calc.layingFacadeCode.value === 'butt')
 const trim = ref<FacadeButtTrim | null>(null)
 const trimSide = ref<FacadeButtTrimSide | null>(calc.yardButtTrimSide.value)
 const sides = computed(() => calc.raspolozheniyePolotna.value === 'horizontal' ? [{ code: 'top' as const, label: 'Сверху' }, { code: 'bottom' as const, label: 'Снизу' }] : [{ code: 'hinge' as const, label: 'Со стороны петель' }, { code: 'lock' as const, label: 'Со стороны замка' }])
 const buttValid = computed(() => !!trim.value && trim.value.mode !== 'unavailable' && (!trim.value.requiresSide || sides.value.some(side => side.code === trimSide.value)))
 const choice = ref<'none' | 'edge' | null>(calc.yardTrimCode.value ?? 'edge')
-const available = ref(false)
+const gapOption = ref<FenceGapOption>()
+const available = computed(() => gapOption.value?.yardEdgeTrimAvailable === true)
+const trimmedWidth = computed(() => available.value ? gapOption.value?.yardEdgeTrimWidthMm : null)
+const untrimmedFrameGap = computed(() => gapOption.value?.yardUntrimmedFrameGapMm)
+const formatMm = new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 2 }).format
 const loading = ref(true)
 const saving = ref(false)
 const error = ref('')
@@ -28,7 +32,7 @@ async function load(): Promise<void> {
     const options = await getFenceGapOptions({ ...calc.getFullSavePayload(), side: 'yard', includeButt: true, yardTrimCode: 'none', widthFenceFacade: calc.thicknessFacade.value, widthFenceYard: calc.thicknessYard.value })
     if (isCurrent()) {
       const selected = options.find(option => option.gapMm === calc.gapName.value)
-      available.value = selected?.yardEdgeTrimAvailable === true
+      gapOption.value = selected
       trim.value = selected?.buttTrim ?? null
       if (butt.value) { calc.yardButtTrim.value = trim.value; if (!buttValid.value) error.value = trim.value?.mode === 'unavailable' || !trim.value ? 'Подрезка недоступна для текущих размеров.' : '' }
     }
@@ -127,6 +131,16 @@ onMounted(() => { calc.setActivePage('page2_yard_fence_trim'); void load() })
       </div>
       <p v-if="!loading && !available" class="text-center">Подрезка недоступна для текущих размеров.</p>
     </fieldset>
+    <dl v-if="!butt && !loading && (trimmedWidth != null || untrimmedFrameGap != null)" class="space-y-2 text-center">
+      <div v-if="trimmedWidth != null">
+        <dt class="inline">Ширина планки после подрезки</dt>
+        <dd class="ms-2 inline font-semibold">{{ formatMm(trimmedWidth) }} мм</dd>
+      </div>
+      <div v-if="untrimmedFrameGap != null">
+        <dt class="inline">Расстояние от неподрезанной планки до каркаса</dt>
+        <dd class="ms-2 inline font-semibold">{{ formatMm(untrimmedFrameGap) }} мм</dd>
+      </div>
+    </dl>
   </div>
 </template>
 

@@ -8,7 +8,7 @@ vi.mock('../../../app/api/wicket', async original => ({ ...(await original<typeo
 beforeEach(() => {
   setActivePinia(createPinia()); const calc = useCalculation(); calc.reset()
   calc.orderId.value = calc.number.value = 42; calc.productRowId.value = 7; calc.modelId.value = '3'; calc.gapName.value = 28; calc.yardTrimCode.value = 'none'
-  vi.mocked(getFenceGapOptions).mockReset().mockImplementation(async payload => [{ id: 1, gapMm: 28, quantity: payload.yardTrimCode === 'edge' ? 9 : 7, label: 'Переписанная подпись', yardEdgeTrimAvailable: true, yardEdgeTrimWidthMm: 40 }])
+  vi.mocked(getFenceGapOptions).mockReset().mockImplementation(async payload => [{ id: 1, gapMm: 28, quantity: payload.yardTrimCode === 'edge' ? 9 : 7, label: 'Переписанная подпись', yardEdgeTrimAvailable: true, yardEdgeTrimWidthMm: 40.5, yardUntrimmedFrameGapMm: 68.5 }])
   vi.mocked(recalculate).mockReset().mockResolvedValue({ priceDealer: '200', priceRetail: '300' } as never)
   vi.mocked(saveWicketData).mockReset().mockResolvedValue(undefined as never)
 })
@@ -19,6 +19,16 @@ it('defaults missing choice to saved edge trimming and refreshes normalized coun
   expect((wrapper.get('[data-testid="trim-edge"]').element as HTMLInputElement).checked).toBe(true)
   expect(saveWicketData).toHaveBeenLastCalledWith({ orderId: 42, productRowId: 7, modelId: '3', manufacturerFacadeId: null, colorFacadeId: null, manufacturerYardId: null, colorYardId: null, reachedStep: 'page2_yard_fence_trim', visitedPages: '["page2_yard_fence_trim"]', applySharedFenceLaying: true, yardTrimCode: 'edge' })
   expect(useCalculation().numberOfSticksYard.value).toBe(9)
+})
+it('shows both calculated dimensions regardless of the selected trim option', async () => {
+  const wrapper = page(); await flushPromises()
+  expect(wrapper.findAll('dt').map(term => term.text())).toEqual([
+    'Ширина планки после подрезки',
+    'Расстояние от неподрезанной планки до каркаса',
+  ])
+  expect(wrapper.findAll('dd').map(value => value.text())).toEqual(['40,5 мм', '68,5 мм'])
+  await wrapper.get('[data-testid="trim-edge"]').setValue(); await flushPromises()
+  expect(wrapper.findAll('dd').map(value => value.text())).toEqual(['40,5 мм', '68,5 мм'])
 })
 it('retains an unsaved choice and blocks leaving until retry succeeds', async () => {
   useCalculation().yardTrimCode.value = 'edge'

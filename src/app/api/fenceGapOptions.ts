@@ -22,6 +22,6 @@ export function parseFenceGapOptions(value: unknown): FenceGapOption[] {
       throw new Error('Некорректный вариант зазора')
     }
     ids.add(row.id)
-    return { ...(row.buttTrim == null ? {} : { buttTrim: parseFacadeButtTrim(row.buttTrim)! }), ...(typeof row.yardEdgeTrimAvailable === 'boolean' ? { yardEdgeTrimAvailable: row.yardEdgeTrimAvailable, yardEdgeTrimWidthMm: typeof row.yardEdgeTrimWidthMm === 'number' ? row.yardEdgeTrimWidthMm : null } : {}), id: row.id, gapMm: row.gapMm, label: row.label, quantity: row.quantity }
+    return { ...(row.buttTrim == null ? {} : { buttTrim: parseFacadeButtTrim(row.buttTrim)! }), ...(typeof row.yardEdgeTrimAvailable === 'boolean' ? { yardEdgeTrimAvailable: row.yardEdgeTrimAvailable, yardEdgeTrimWidthMm: typeof row.yardEdgeTrimWidthMm === 'number' ? row.yardEdgeTrimWidthMm : null, yardUntrimmedFrameGapMm: typeof row.yardUntrimmedFrameGapMm === 'number' ? row.yardUntrimmedFrameGapMm : null } : {}), id: row.id, gapMm: row.gapMm, label: row.label, quantity: row.quantity }
   })
 }
