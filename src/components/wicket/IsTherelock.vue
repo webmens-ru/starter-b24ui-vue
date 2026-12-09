@@ -28,9 +28,9 @@ const showCustomerLockNote = computed(() => showLockDetails.value
 
 // ─── Группы радио ────────────────────────────────────────────────────────────
 const providesOptions = [
-  { value: 'manufacturer', label: 'Замок предоставляет изготовитель' },
-  { value: 'customer',     label: 'Замок предоставляет заказчик' },
-  { value: 'special',      label: 'Особая конфигурация' },
+  { value: 'manufacturer', label: 'Замок изготовителя стандартный' },
+  { value: 'special', label: 'Замок изготовителя нестандартный' },
+  { value: 'customer', label: 'Замок заказчика' },
 ]
 
 // ─── Синхронизация + сохранение ──────────────────────────────────────────────
