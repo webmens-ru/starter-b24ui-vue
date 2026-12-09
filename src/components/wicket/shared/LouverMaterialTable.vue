@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import MaterialFilterMenu from './MaterialFilterMenu.vue'
 import MaterialSortHeader from './MaterialSortHeader.vue'
 import { numericMaterialValue, useMaterialTableSort } from './materialTableSort'
 import { computed, reactive } from 'vue'
@@ -21,15 +22,17 @@ const filterDefinitions = [
   { key: 'louverFormId', caption: 'Форма', nameKey: 'formName' },
   { key: 'typeOfCoatingId', caption: 'Тип покрытия', nameKey: 'typeOfCoating' },
 ] as const
-const filters = reactive({ manufacturerId: '', louverFormId: '', typeOfCoatingId: '' })
+const filters = reactive<Record<(typeof filterDefinitions)[number]['key'], string[]>>({
+  manufacturerId: [], louverFormId: [], typeOfCoatingId: [],
+})
 const blocked = computed(() => props.disabled || props.loading)
 const filterOptions = computed(() => filterDefinitions.map(filter => {
   const options = new Map<number, string>()
   props.rows.forEach(row => options.set(row[filter.key], row[filter.nameKey]))
-  return { ...filter, options: Array.from(options, ([id, label]) => ({ id, label })) }
+  return { ...filter, options: Array.from(options, ([id, name]) => ({ id: String(id), name })) }
 }))
 const visibleRows = computed(() => props.rows.filter(row => filterDefinitions.every(filter =>
-  filters[filter.key] === '' || String(row[filter.key]) === filters[filter.key],
+  filters[filter.key].length === 0 || filters[filter.key].includes(String(row[filter.key])),
 )))
 function toggle(row: LouverMaterial): void {
   if (blocked.value) return
@@ -59,13 +62,8 @@ const displayedRows = computed(() => {
 <template>
   <div class="flex flex-col gap-3">
     <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 w-full bg-gray-50 py-2 px-1 rounded border border-gray-200">
-      <label v-for="filter in filterOptions" :key="filter.key" class="flex min-w-0 flex-col gap-1 text-sm">
-        <span>{{ filter.caption }}</span>
-        <select v-model="filters[filter.key]" :disabled="blocked" class="w-full rounded border border-gray-300 bg-white px-2 py-1 disabled:opacity-50">
-          <option value="">Все</option>
-          <option v-for="option in filter.options" :key="option.id" :value="String(option.id)">{{ option.label }}</option>
-        </select>
-      </label>
+      <MaterialFilterMenu v-for="filter in filterOptions" :key="filter.key"
+        v-model="filters[filter.key]" :label="filter.caption" :options="filter.options" :disabled="blocked" />
     </div>
     <div class="catalog-table-container" :aria-busy="loading">
       <table class="catalog-table">

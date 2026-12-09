@@ -5,7 +5,7 @@ import { loadMaterialTable, numericMaterialValue, useMaterialTableSort } from '.
 import { ref, reactive, watch, onMounted, computed } from 'vue'
 import { useCalculation } from '../../../composables/useCalculation'
 import { getSpTable, saveWicketData, recalculate, type SpRow, type SidingPagination } from '../../../app/api/wicket'
-import T7FilterDropdown from './T7FilterDropdown.vue'
+import MaterialFilterMenu from '../shared/MaterialFilterMenu.vue'
 import { wicketSpFilterDataUrl } from '../shared/wicketMaterialApiPaths'
 
 const emit = defineEmits<{
@@ -212,37 +212,37 @@ const displayedRows = computed(() => {
     </div>
 
     <div class="flex gap-2 flex-wrap bg-gray-50 py-2 px-1 rounded border border-gray-200">
-      <T7FilterDropdown
+      <MaterialFilterMenu
         label="Производитель материала"
         :url="spFilterDataUrl"
         data-key="company"
         v-model="filters.companies"
       />
-      <T7FilterDropdown
+      <MaterialFilterMenu
         label="Материал"
         :url="spFilterDataUrl"
         data-key="material"
         v-model="filters.materials"
       />
-      <T7FilterDropdown
+      <MaterialFilterMenu
         label="Толщина листа"
         :url="spFilterDataUrl"
         data-key="thickness"
         v-model="filters.thickness"
       />
-      <T7FilterDropdown
+      <MaterialFilterMenu
         label="Ширина"
         :url="spFilterDataUrl"
         data-key="width"
         v-model="filters.width"
       />
-      <T7FilterDropdown
+      <MaterialFilterMenu
         label="Тип покрытия"
         :url="spFilterDataUrl"
         data-key="typeOfCoating"
         v-model="filters.typeOfCoating"
       />
-      <T7FilterDropdown
+      <MaterialFilterMenu
         label="Цвет"
         :url="spFilterDataUrl"
         data-key="color"

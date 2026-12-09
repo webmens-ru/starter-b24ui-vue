@@ -5,7 +5,7 @@ import { formatMaterialPrice } from '../shared/materialPrice'
 import { onBeforeUnmount, ref, reactive, watch, onMounted, computed } from 'vue'
 import { useCalculation } from '../../../composables/useCalculation'
 import { getProfnastilTable, saveWicketData, recalculate, type ProfnastilRow, type SidingPagination } from '../../../app/api/wicket'
-import T9FilterDropdown from './T9FilterDropdown.vue'
+import MaterialFilterMenu from '../shared/MaterialFilterMenu.vue'
 import { wicketProfnastilFilterDataUrl } from '../shared/wicketMaterialApiPaths'
 
 const emit = defineEmits<{
@@ -196,13 +196,13 @@ const { sortColumn, sortDirection, sortedRows, sortBy } = useMaterialTableSort((
     </div>
 
     <div class="flex gap-2 flex-wrap bg-gray-50 py-2 px-1 rounded border border-gray-200">
-      <T9FilterDropdown
+      <MaterialFilterMenu
         label="Материал"
         :url="profnastilFilterDataUrl"
         data-key="material"
         v-model="filters.materials"
       />
-      <T9FilterDropdown
+      <MaterialFilterMenu
         label="Тип покрытия"
         :url="profnastilFilterDataUrl"
         data-key="typeOfCoating"

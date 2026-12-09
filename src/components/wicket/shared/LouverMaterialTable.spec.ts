@@ -1,6 +1,7 @@
 import { mount } from '@vue/test-utils'
 import { expect, it } from 'vitest'
 import type { LouverMaterial } from '../../../app/api/wicket'
+import MaterialFilterMenu from './MaterialFilterMenu.vue'
 import LouverMaterialTable from './LouverMaterialTable.vue'
 
 const first: LouverMaterial = { id: 1, louverTypeId: 2, material: 'Сталь', marking: '100', manufacturerId: 10, manufacturerName: 'Завод', louverFormId: 20, formName: 'Форма', layoutCode: 'classic', installationStep: 90, price: 1250.5, typeOfCoatingId: 30, typeOfCoating: 'Покрытие', colors: [] }
@@ -8,6 +9,7 @@ const second: LouverMaterial = { ...first, id: 2, manufacturerId: 11, louverForm
 const create = (props = {}, slots = {}) => mount(LouverMaterialTable, {
   props: { rows: [first, second], selectedId: null, loading: false, ...props },
   slots,
+  global: { stubs: { MaterialFilterMenu: true } },
 })
 
 it('renders five columns and selects by ID through rows and checkboxes', async () => {
@@ -29,20 +31,32 @@ it('renders five columns and selects by ID through rows and checkboxes', async (
 it('filters available rows by manufacturer, form and coating IDs despite identical captions', async () => {
   for (const index of [0, 1, 2]) {
     const wrapper = create()
-    const filters = wrapper.findAll('select')
+    const filters = wrapper.findAllComponents(MaterialFilterMenu)
     expect(filters).toHaveLength(3)
-    expect(filters[index]!.findAll('option')).toHaveLength(3)
-    await filters[index]!.setValue(String([11, 21, 31][index]))
+    expect(filters[index]!.props('options')).toHaveLength(2)
+    filters[index]!.vm.$emit('update:modelValue', [String([11, 21, 31][index])])
+    await wrapper.vm.$nextTick()
     expect(wrapper.findAll('tbody tr')).toHaveLength(1)
     await wrapper.get('tbody tr').trigger('click')
     expect(wrapper.emitted('select')?.[0]).toEqual([second])
   }
 })
 
+it('accepts multiple IDs within one filter and combines different filters', async () => {
+  const wrapper = create()
+  const [manufacturer, form] = wrapper.findAllComponents(MaterialFilterMenu)
+  manufacturer!.vm.$emit('update:modelValue', ['10', '11'])
+  await wrapper.vm.$nextTick()
+  expect(wrapper.findAll('tbody tr[data-material-id]')).toHaveLength(2)
+  form!.vm.$emit('update:modelValue', ['21'])
+  await wrapper.vm.$nextTick()
+  expect(wrapper.get('tbody tr').attributes('data-material-id')).toBe('2')
+})
+
 it('blocks mouse, keyboard and checkbox selection when disabled or loading', async () => {
   for (const state of [{ disabled: true }, { loading: true }]) {
     const wrapper = create(state)
-    expect(wrapper.findAll('select').every(filter => filter.attributes('disabled') !== undefined)).toBe(true)
+    expect(wrapper.findAllComponents(MaterialFilterMenu).every(filter => filter.props('disabled') === true)).toBe(true)
     for (const row of wrapper.findAll('tbody tr[data-material-id]')) {
       await row.trigger('click')
       await row.trigger('keydown', { key: 'Enter' })
@@ -90,7 +104,8 @@ it('keeps the color below the selected material across sorting and filtering', a
   assertColorRow()
   await wrapper.get('[data-material-sort="price"]').trigger('click')
   assertColorRow()
-  await wrapper.get('select').setValue('11')
+  wrapper.getComponent(MaterialFilterMenu).vm.$emit('update:modelValue', ['11'])
+  await wrapper.vm.$nextTick()
   assertColorRow()
   expect(wrapper.findAll('tbody tr[data-material-id]').map(row => row.attributes('data-material-id'))).toEqual(['1', '2'])
   await wrapper.setProps({ selectedId: null })

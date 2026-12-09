@@ -37,7 +37,7 @@ it.each([
   ['тип 8', T8SheetFacade, 'Facade', '8'],
 ] as const)('%s shows the catalog color immediately below the selected row', async (_title, component, side, modelId) => {
   useCalculation().modelId.value = modelId
-  const wrapper = mount(component, { global: { stubs: ['B24Modal', 'Modal', 'B24Button', 'Button', 'T5FilterDropdown', 'T7FilterDropdown', 'T8FilterDropdown'] } })
+  const wrapper = mount(component, { global: { stubs: ['B24Modal', 'Modal', 'B24Button', 'Button', 'MaterialFilterMenu'] } })
   await flushPromises()
   expect(wrapper.find('tbody input[readonly]').exists()).toBe(false)
 

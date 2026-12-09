@@ -20,7 +20,7 @@ beforeEach(() => {
   vi.mocked(getFenceGapOptions).mockReset().mockResolvedValue([{ id: 3, gapMm: 28, label: 'Имя не используется', quantity: 7 }, { id: 4, gapMm: 0, label: 'Без числа', quantity: 6 }])
   vi.mocked(saveWicketData).mockReset().mockResolvedValue(undefined as never)
 })
-function page() { return mount(T3FenceYard, { global: { stubs: { B24Button: true, B24Modal: true, T3FilterDropdown: { props: ['label'], template: '<span>{{ label }}</span>' } } } }) }
+function page() { return mount(T3FenceYard, { global: { stubs: { B24Button: true, B24Modal: true, MaterialFilterMenu: { props: ['label'], template: '<span>{{ label }}</span>' } } } }) }
 it('filters the complete server-side catalog to the facade width and saves inherited laying', async () => {
   const wrapper = page(); await flushPromises()
   expect(getFenceTable).toHaveBeenLastCalledWith('3', expect.objectContaining({ widthFence: ['100'] }), 1)

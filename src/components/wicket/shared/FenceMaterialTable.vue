@@ -5,7 +5,7 @@ import './catalogTable.css'
 import { formatMaterialPrice } from './materialPrice'
 import { computed } from 'vue'
 import type { FenceRow, SidingPagination } from '../../../app/api/wicket'
-import T3FilterDropdown from '../type3/T3FilterDropdown.vue'
+import MaterialFilterMenu from './MaterialFilterMenu.vue'
 import { wicketFenceFilterDataUrl } from './wicketMaterialApiPaths'
 
 type Filters = { fenceForm?: string[]; profileIds?: string[]; typeOfCoating: string[] }
@@ -52,15 +52,15 @@ const displayedRows = computed(() => {
 <template>
   <div class="flex flex-col gap-3">
     <div v-if="!selectionLocked" class="flex gap-2 flex-wrap bg-gray-50 py-2 px-1 rounded border border-gray-200">
-      <T3FilterDropdown label="Форма" :url="fenceFilterDataUrl" data-key="fenceForm"
+      <MaterialFilterMenu label="Форма" :url="fenceFilterDataUrl" data-key="fenceForm"
         :model-value="filters.fenceForm ?? []" @update:model-value="updateFilter('fenceForm', $event)" />
-      <T3FilterDropdown
+      <MaterialFilterMenu
         label="Тип"
         :url="fenceFilterDataUrl"
         data-key="profile"
         :model-value="filters.profileIds ?? []" @update:model-value="updateFilter('profileIds', $event)"
       />
-      <T3FilterDropdown
+      <MaterialFilterMenu
         label="Тип покрытия"
         :url="fenceFilterDataUrl"
         data-key="typeOfCoating"

@@ -22,7 +22,7 @@ beforeEach(() => {
   calc.productRowId.value = 2
   calc.priceRetail.value = ''
 })
-const global = { stubs: ['B24Button', 'B24Modal', 'T4FilterDropdown', 'ColorSelectMenu'] }
+const global = { stubs: ['B24Button', 'B24Modal', 'MaterialFilterMenu', 'ColorSelectMenu'] }
 describe.each([['Facade', T4LamelFacade], ['Yard', T4LamelYard]] as const)('Type4 %s palette', (side, component) => {
   it('hydrates a historical inactive colour without saving or replacing its ID', async () => {
     const calc = useCalculation()

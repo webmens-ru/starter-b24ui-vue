@@ -9,7 +9,7 @@ it('selects by material ID when display names are identical and preserves the sa
     modelId: '3', rows: [row], selectedRow: saved, loading: false,
     filters: { profileIds: [], typeOfCoating: [] },
     pagination: { page: 1, pageSize: 100, pageCount: 1, totalCount: 1 },
-  }, global: { stubs: ['T3FilterDropdown'] } })
+  }, global: { stubs: ['MaterialFilterMenu'] } })
   expect(wrapper.findAll('tbody tr')).toHaveLength(2)
   expect(wrapper.findAll('thead th')).toHaveLength(5)
   expect(wrapper.find('thead').text()).toContain('Тип покрытия')
@@ -36,8 +36,8 @@ it('passes model-specific filter URLs and emits coating IDs without using captio
     modelId: '3', rows: [], selectedRow: null, loading: false,
     filters: { profileIds: [], typeOfCoating: [] },
     pagination: { page: 1, pageSize: 100, pageCount: 1, totalCount: 0 },
-  }, global: { stubs: ['T3FilterDropdown'] } })
-  const filters = wrapper.findAllComponents({ name: 'T3FilterDropdown' })
+  }, global: { stubs: ['MaterialFilterMenu'] } })
+  const filters = wrapper.findAllComponents({ name: 'MaterialFilterMenu' })
   expect(filters[0]!.props('dataKey')).toBe('fenceForm')
   expect(filters[1]!.props('dataKey')).toBe('profile')
   filters[1]!.vm.$emit('update:modelValue', ['12'])
@@ -54,7 +54,7 @@ it('spans all five columns for loading and empty states', async () => {
     modelId: '1', rows: [], selectedRow: null, loading: true,
     filters: { profileIds: [], typeOfCoating: [] },
     pagination: { page: 1, pageSize: 100, pageCount: 1, totalCount: 0 },
-  }, global: { stubs: ['T3FilterDropdown'] } })
+  }, global: { stubs: ['MaterialFilterMenu'] } })
   expect(wrapper.get('tbody td').attributes('colspan')).toBe('5')
   await wrapper.setProps({ loading: false })
   expect(wrapper.get('tbody td').attributes('colspan')).toBe('5')
@@ -65,6 +65,6 @@ it('shows the restored material caption when profile metadata is unavailable', (
   const wrapper = mount(FenceMaterialTable, { props: {
     modelId: '3', rows: [], selectedRow: { id: 17, company: '', material: 'Сохранённый профиль', widthFence: 100, typeOfCoating: '' }, loading: false,
     filters: { profileIds: [], typeOfCoating: [] }, pagination: { page: 1, pageSize: 100, pageCount: 1, totalCount: 0 },
-  }, global: { stubs: ['T3FilterDropdown'] } })
+  }, global: { stubs: ['MaterialFilterMenu'] } })
   expect(wrapper.get('tbody tr').text()).toContain('Сохранённый профиль')
 })

@@ -38,7 +38,7 @@ beforeEach(() => {
 
 function mountPage() {
   return mount(T3FenceFacade, {
-    global: { stubs: { T3FilterDropdown: true, B24Modal: true, B24Button: true, Button: true } },
+    global: { stubs: { MaterialFilterMenu: true, B24Modal: true, B24Button: true, Button: true } },
   })
 }
 

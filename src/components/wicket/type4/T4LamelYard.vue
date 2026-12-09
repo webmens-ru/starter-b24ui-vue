@@ -7,7 +7,7 @@ import { ref, reactive, watch, onMounted, computed } from 'vue'
 import { useCalculation } from '../../../composables/useCalculation'
 import { getLamelTable, saveWicketData, recalculate, type LamelRow, type SidingPagination } from '../../../app/api/wicket'
 import ColorSelectMenu from '../shared/ColorSelectMenu.vue'
-import T4FilterDropdown from './T4FilterDropdown.vue'
+import MaterialFilterMenu from '../shared/MaterialFilterMenu.vue'
 import { wicketLamelFilterDataUrl } from '../shared/wicketMaterialApiPaths'
 
 const emit = defineEmits<{
@@ -273,31 +273,31 @@ const displayedRows = computed(() => {
     </div>
 
     <div class="flex gap-2 flex-wrap bg-gray-50 py-2 px-1 rounded border border-gray-200">
-      <T4FilterDropdown
+      <MaterialFilterMenu
         label="Производитель материала"
         :url="lamelFilterDataUrl"
         data-key="company"
         v-model="filters.companies"
       />
-      <T4FilterDropdown
+      <MaterialFilterMenu
         label="Материал"
         :url="lamelFilterDataUrl"
         data-key="material"
         v-model="filters.materials"
       />
-      <T4FilterDropdown
+      <MaterialFilterMenu
         label="Ширина ламели"
         :url="lamelFilterDataUrl"
         data-key="width"
         v-model="filters.width"
       />
-      <T4FilterDropdown
+      <MaterialFilterMenu
         label="Тип покрытия"
         :url="lamelFilterDataUrl"
         data-key="typeOfCoating"
         v-model="filters.typeOfCoating"
       />
-      <T4FilterDropdown
+      <MaterialFilterMenu
         label="Цвет"
         :url="lamelFilterDataUrl"
         data-key="color"

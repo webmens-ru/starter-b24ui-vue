@@ -4,8 +4,10 @@ import { getFilterOptions, type FilterOptionItem } from '../../../app/api/wicket
 
 const props = defineProps<{
   label: string
-  url: string
-  dataKey: string
+  url?: string
+  dataKey?: string
+  options?: FilterOptionItem[]
+  disabled?: boolean
   modelValue: string[]
 }>()
 
@@ -19,7 +21,7 @@ const loaded = ref(false)
 const loadFailed = ref(false)
 
 async function loadOptions(open: boolean) {
-  if (!open || loaded.value || loading.value) return
+  if (!open || loaded.value || loading.value || props.options || !props.url || !props.dataKey) return
 
   loading.value = true
   loadFailed.value = false
@@ -43,12 +45,14 @@ async function loadOptions(open: boolean) {
     class="w-full"
     :b24ui="{
       root: 'flex-1 min-w-48',
+      base: 'w-full',
       content: 'z-[1100] w-[var(--reka-combobox-trigger-width)]',
       viewport: 'w-full',
     }"
     :content="{ align: 'start' }"
     :aria-label="label"
-    :items="options"
+    :items="props.options ?? options"
+    :disabled="disabled"
     :model-value="modelValue"
     :search-input="{ placeholder: 'Поиск' }"
     :loading="loading"
