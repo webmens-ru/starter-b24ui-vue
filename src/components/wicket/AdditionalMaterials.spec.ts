@@ -67,6 +67,7 @@ it('adds, updates and removes materials of the current wicket using the order ro
   expect(table.props('materials')).toEqual([{ productRow: material, disabled: false }])
   expect(wrapper.text()).toContain('Сумма дополнительных материалов')
   expect(table.props('presentation')).toBe('wizard')
+  expect(table.get('table').classes()).toContain('catalog-table')
   const row = table.get('tbody tr')
   expect(row.get('th').text()).toBe('Петля')
   expect(row.findAll('td').slice(1, 3).map(cell => cell.text())).toEqual(['120,00 ₽', '120,00 ₽'])

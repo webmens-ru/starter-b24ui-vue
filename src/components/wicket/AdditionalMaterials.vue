@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import './shared/catalogTable.css'
 import { computed, onMounted, onUnmounted, ref } from 'vue'
 import {
   createWicketMaterial, deleteProductRow, listProductRows, updateProductRow,
@@ -130,12 +131,17 @@ onUnmounted(() => { mounted = false })
     <AddMaterialProductRow v-if="adding" :order-id="context.orderId" :wicket-model-id="Number(context.modelId)"
       :wicket-name="parent?.name" :disabled="!canAdd"
       @submit="addMaterial" @close="adding = false" />
-    <div v-if="parent" class="rounded-lg bg-white p-3">
+    <div v-if="parent" class="catalog-table-container additional-materials-table">
       <WicketMaterialsTable presentation="wizard" :product-row-id="parent.id" :materials="materials" @update-quantity="updateQuantity" @delete="remove" />
-      <div v-if="retailTotal !== null" class="mt-3 border-t border-gray-200 pt-3 text-right">
+      <div v-if="retailTotal !== null" class="px-4 py-3 text-right">
         <p class="font-semibold">Сумма дополнительных материалов</p>
         <p>Розничная цена <strong>{{ retailTotal }}</strong></p>
       </div>
     </div>
   </div>
 </template>
+
+<style scoped>
+/* Allow the row action menu to extend beyond the last row. */
+.additional-materials-table { overflow: visible; }
+</style>

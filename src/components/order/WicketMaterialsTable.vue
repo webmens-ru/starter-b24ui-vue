@@ -29,7 +29,7 @@ function saveMaterialQuantity(material: ProductRowSummary): void {
 
 <template>
   <p v-if="!materials.length" class="py-3 text-sm text-gray-500">Материалы ещё не добавлены.</p>
-  <table v-else :aria-label="`Материалы товарной позиции ${productRowId}`" class="materials-table w-full table-fixed text-left text-sm [overflow-wrap:anywhere]">
+  <table v-else :aria-label="`Материалы товарной позиции ${productRowId}`" class="w-full table-fixed text-left [overflow-wrap:anywhere]" :class="presentation === 'wizard' ? 'catalog-table' : 'materials-table text-sm'">
     <colgroup>
       <col class="w-[40%]">
       <col class="w-[12%]">
@@ -37,7 +37,7 @@ function saveMaterialQuantity(material: ProductRowSummary): void {
       <col class="w-[20%]">
       <col class="w-[8%] min-w-12">
     </colgroup>
-    <thead class="bg-gray-50 text-gray-600">
+    <thead :class="presentation !== 'wizard' && 'bg-gray-50 text-gray-600'">
       <tr>
         <th scope="col" class="px-2 py-2">Материал</th>
         <th scope="col" class="px-2 py-2 text-right">Количество</th>
@@ -52,7 +52,8 @@ function saveMaterialQuantity(material: ProductRowSummary): void {
         :key="material.id"
         :data-product-row="material.id"
         data-product-row-depth="1"
-        class="border-t border-gray-100 align-top [overflow-wrap:anywhere]"
+        class="[overflow-wrap:anywhere]"
+        :class="presentation === 'wizard' ? 'catalog-table-hoverable align-middle' : 'border-t border-gray-100 align-top'"
       >
         <th scope="row" class="px-2 py-2 font-medium">
           {{ material.name }}<span v-if="presentation !== 'wizard' && material.article" class="text-gray-500"> · {{ material.article }}</span>
@@ -108,6 +109,10 @@ function saveMaterialQuantity(material: ProductRowSummary): void {
 </template>
 
 <style scoped>
+.catalog-table thead th:first-child { border-top-left-radius: 12px; }
+.catalog-table thead th:last-child { border-top-right-radius: 12px; }
+.catalog-table tbody th { background: transparent; font-size: inherit; }
+
 @media (max-width: 767px) {
   .materials-table th,
   .materials-table td {
