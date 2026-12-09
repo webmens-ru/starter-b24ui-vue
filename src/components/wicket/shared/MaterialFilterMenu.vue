@@ -4,6 +4,7 @@ import { getFilterOptions, type FilterOptionItem } from '../../../app/api/wicket
 
 const props = defineProps<{
   label: string
+  searchPlaceholder?: string
   url?: string
   dataKey?: string
   options?: FilterOptionItem[]
@@ -54,7 +55,7 @@ async function loadOptions(open: boolean) {
     :items="props.options ?? options"
     :disabled="disabled"
     :model-value="modelValue"
-    :search-input="{ placeholder: 'Поиск' }"
+    :search-input="{ placeholder: searchPlaceholder ?? 'Поиск' }"
     :loading="loading"
     value-key="id"
     label-key="name"

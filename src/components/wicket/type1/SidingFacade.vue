@@ -315,7 +315,8 @@ const displayedRows = computed(() => {
     <!-- Фильтры -->
     <div class="flex gap-2 flex-wrap bg-gray-50 py-2 px-1 rounded border border-gray-200">
       <MaterialFilterMenu
-        label="Материал"
+        label="Наименование"
+        search-placeholder="Поиск по наименованию"
         :url="sidingFilterDataUrl"
         data-key="material"
         v-model="filters.materials"

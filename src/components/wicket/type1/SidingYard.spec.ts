@@ -209,7 +209,7 @@ describe('SidingYard', () => {
     await flushPromises()
 
     expect(wrapper.findAll('.filter-stub').map(item => item.text())).toEqual([
-      'Материал',
+      'Наименование',
       'Форма сайдинга',
       'Тип покрытия',
     ])
