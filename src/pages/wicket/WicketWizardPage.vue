@@ -27,6 +27,7 @@ declare const window: Window & {
 import WicketMenu from '../../components/WicketMenu.vue'
 import AdditionalMaterials from '../../components/wicket/AdditionalMaterials.vue'
 import PricePanel from '../../components/PricePanel.vue'
+import End from '../../components/wicket/End.vue'
 import DrawingPanel from '../../components/DrawingPanel.vue'
 import CalculateTable from '../../components/CalculateTable.vue'
 
@@ -215,10 +216,7 @@ watch(routeContextKey, () => {
 
 const showWarningModal = ref(false)
 const showSummary = ref(windowWidth.value >= 1024)
-const calculateButtonTarget = ref<HTMLElement | null>(null)
-const calculationActions = computed(() => activePage.value === 'page_additional_materials'
-  ? { calculationTarget: showSummary.value ? calculateButtonTarget.value : null }
-  : {})
+const sidebarPriceTarget = ref<HTMLElement | null>(null)
 const menuCollapsed = ref(false)
 const menuOpen = ref(false)
 
@@ -328,6 +326,10 @@ async function runGuardedNavigation(navigate: () => void, direction?: 'back' | '
   } finally {
     if (pendingNavigation === attempt) pendingNavigation = null
   }
+}
+
+function prepareCalculation(): Promise<boolean> {
+  return runGuardedNavigation(() => {}, 'forward')
 }
 
 async function recoverLouverLayout(target: unknown): Promise<void> {
@@ -582,12 +584,20 @@ async function goBack(): Promise<void> {
           <B24Button label="К заказу" color="air-secondary" data-testid="wizard-order-return"
             :disabled="!isPositiveSafeInteger(calc.orderId.value)" @click="returnToOrder" />
         </div>
+        <Teleport :to="sidebarPriceTarget ?? 'body'" :disabled="!showSummary || !sidebarPriceTarget">
+          <div class="border-b border-gray-200 bg-white">
+            <PricePanel>
+              <template v-if="!loadPending" #actions>
+                <End :key="routeContextKey" embedded :before-calculate="prepareCalculation" />
+              </template>
+            </PricePanel>
+          </div>
+        </Teleport>
         <main class="relative flex-1 overflow-y-auto p-[10px]">
           <component
             v-if="!loadPending && currentComponent"
             :is="currentComponent"
             ref="activeStepRef"
-            v-bind="calculationActions"
             @next="goNext"
             @back="goBack"
             @recover="recoverLouverLayout"
@@ -627,9 +637,7 @@ async function goBack(): Promise<void> {
               class="w-full justify-center" data-testid="wizard-order-return"
               :disabled="!isPositiveSafeInteger(calc.orderId.value)" @click="returnToOrder" />
           </div>
-          <PricePanel />
-          <div v-if="!loadPending && activePage === 'page_additional_materials'" ref="calculateButtonTarget"
-            class="flex justify-center border-b border-gray-200 px-3 py-2" />
+          <div ref="sidebarPriceTarget" />
           <DrawingPanel />
           <CalculateTable
             :block-order="summaryBlockOrder"

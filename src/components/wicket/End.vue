@@ -10,6 +10,7 @@ import { navigateToProductRows } from '../../app/productRowReturnNavigation'
 const props = defineProps<{
   embedded?: boolean
   disabled?: boolean
+  beforeCalculate?: () => Promise<boolean>
   orderButtonTarget?: HTMLElement | null
   calculateButtonTarget?: HTMLElement | null
 }>()
@@ -165,13 +166,15 @@ const allSectionsValid = computed(() => sectionErrors.value.length === 0)
 
 async function handleCalculate() {
   if (props.disabled || calculating.value || deleting.value) return
-  if (!allSectionsValid.value) {
-    openErrModal(sectionErrors.value.join('\n'))
-    return
-  }
   const generation = ++actionGeneration
   calculating.value = true
   try {
+    if (props.beforeCalculate && !await props.beforeCalculate()) return
+    if (!isCurrentAction(generation)) return
+    if (!allSectionsValid.value) {
+      openErrModal(sectionErrors.value.join('\n'))
+      return
+    }
     const context = calc.getCurrentProductRowContext()
     const result = await finalCalculate({
       ...context,
@@ -292,7 +295,7 @@ onUnmounted(() => {
     </div>
 
     <!-- Кнопки действий -->
-    <div :class="props.embedded ? 'flex justify-end' : 'flex flex-wrap gap-4 justify-center'">
+    <div :class="props.embedded ? 'flex w-full' : 'flex flex-wrap gap-4 justify-center'">
       <B24Button
         v-if="!props.embedded"
         color="danger"
@@ -306,7 +309,7 @@ onUnmounted(() => {
         <B24Button
           color="primary"
           size="lg"
-          :class="{ 'w-full justify-center': props.calculateButtonTarget }"
+          :class="{ 'w-full justify-center': props.embedded || props.calculateButtonTarget }"
           :loading="calculating"
           :disabled="loadingSavedPrice || props.disabled"
           @click="handleCalculate"

@@ -54,6 +54,21 @@ describe('End order composition navigation', () => {
     mocks.deleteCalculation.mockResolvedValue(undefined)
   })
 
+  it('calculates only after the current step is ready', async () => {
+    const beforeCalculate = vi.fn().mockResolvedValueOnce(false).mockResolvedValueOnce(true)
+    const wrapper = mount(End, { props: { embedded: true, beforeCalculate }, global: {
+      stubs: { B24Button: ButtonStub, B24Modal: ModalStub },
+    } })
+    const button = wrapper.findAll('button').find(candidate => candidate.text() === 'Рассчитать')!
+    await button.trigger('click')
+    await flushPromises()
+    expect(mocks.finalCalculate).not.toHaveBeenCalled()
+    await button.trigger('click')
+    await flushPromises()
+    expect(mocks.finalCalculate).toHaveBeenCalledTimes(1)
+    wrapper.unmount()
+  })
+
   it.each([false, true])('validates saved picket laying on final screen (dirty=%s)', async dirty => {
     const calc = useCalculation()
     calc.modelId.value = '3'; calc.fillSide.value = 2

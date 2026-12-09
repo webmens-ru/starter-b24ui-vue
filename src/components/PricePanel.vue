@@ -39,5 +39,8 @@ const isPriceOpen = ref(true)
         </div>
       </dl>
     </div>
+    <div v-if="$slots.actions" class="px-3 py-2">
+      <slot name="actions" />
+    </div>
   </div>
 </template>

@@ -12,6 +12,14 @@ import PricePanel from './PricePanel.vue'
 describe('PricePanel', () => {
   beforeEach(() => { priceDealer.value = ''; priceRetail.value = '' })
 
+  it('keeps the calculation action visible when prices are collapsed', async () => {
+    const wrapper = mount(PricePanel, { slots: { actions: '<button data-test="calculate">Рассчитать</button>' } })
+    expect(wrapper.get('[data-test="calculate"]').isVisible()).toBe(true)
+    await wrapper.get('[aria-controls="price-panel-content"]').trigger('click')
+    expect(wrapper.find('dl').exists()).toBe(false)
+    expect(wrapper.get('[data-test="calculate"]').isVisible()).toBe(true)
+  })
+
   it('shows dashes when prices are unavailable and updates with calculation results', async () => {
     const wrapper = mount(PricePanel)
     expect(wrapper.findAll('dd').map(cell => cell.text())).toEqual(['—', '—'])
