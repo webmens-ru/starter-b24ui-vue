@@ -20,15 +20,13 @@ it('defaults missing choice to saved edge trimming and refreshes normalized coun
   expect(saveWicketData).toHaveBeenLastCalledWith({ orderId: 42, productRowId: 7, modelId: '3', manufacturerFacadeId: null, colorFacadeId: null, manufacturerYardId: null, colorYardId: null, reachedStep: 'page2_yard_fence_trim', visitedPages: '["page2_yard_fence_trim"]', applySharedFenceLaying: true, yardTrimCode: 'edge' })
   expect(useCalculation().numberOfSticksYard.value).toBe(9)
 })
-it('shows both calculated dimensions regardless of the selected trim option', async () => {
+it('shows only the calculated dimension for the selected trim option', async () => {
   const wrapper = page(); await flushPromises()
-  expect(wrapper.findAll('dt').map(term => term.text())).toEqual([
-    'Ширина планки после подрезки',
-    'Расстояние от неподрезанной планки до каркаса',
-  ])
-  expect(wrapper.findAll('dd').map(value => value.text())).toEqual(['40,5 мм', '68,5 мм'])
+  expect(wrapper.findAll('dt').map(term => term.text())).toEqual(['Расстояние от неподрезанной планки до каркаса'])
+  expect(wrapper.findAll('dd').map(value => value.text())).toEqual(['68,5 мм'])
   await wrapper.get('[data-testid="trim-edge"]').setValue(); await flushPromises()
-  expect(wrapper.findAll('dd').map(value => value.text())).toEqual(['40,5 мм', '68,5 мм'])
+  expect(wrapper.findAll('dt').map(term => term.text())).toEqual(['Ширина планки после подрезки'])
+  expect(wrapper.findAll('dd').map(value => value.text())).toEqual(['40,5 мм'])
 })
 it('retains an unsaved choice and blocks leaving until retry succeeds', async () => {
   useCalculation().yardTrimCode.value = 'edge'

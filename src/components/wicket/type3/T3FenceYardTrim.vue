@@ -131,12 +131,12 @@ onMounted(() => { calc.setActivePage('page2_yard_fence_trim'); void load() })
       </div>
       <p v-if="!loading && !available" class="text-center">Подрезка недоступна для текущих размеров.</p>
     </fieldset>
-    <dl v-if="!butt && !loading && (trimmedWidth != null || untrimmedFrameGap != null)" class="space-y-2 text-center">
-      <div v-if="trimmedWidth != null">
+    <dl v-if="!butt && !loading && (choice === 'edge' ? trimmedWidth != null : choice === 'none' && untrimmedFrameGap != null)" class="text-center">
+      <div v-if="choice === 'edge' && trimmedWidth != null">
         <dt class="inline">Ширина планки после подрезки</dt>
         <dd class="ms-2 inline font-semibold">{{ formatMm(trimmedWidth) }} мм</dd>
       </div>
-      <div v-if="untrimmedFrameGap != null">
+      <div v-else-if="choice === 'none' && untrimmedFrameGap != null">
         <dt class="inline">Расстояние от неподрезанной планки до каркаса</dt>
         <dd class="ms-2 inline font-semibold">{{ formatMm(untrimmedFrameGap) }} мм</dd>
       </div>
