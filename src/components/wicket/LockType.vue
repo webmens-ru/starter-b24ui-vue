@@ -212,8 +212,8 @@ onMounted(async () => {
           <thead>
             <tr>
               <th scope="col" class="catalog-table-choice">Выбрать</th>
-              <th scope="col" class="lock-photo-column">Фото</th>
               <th scope="col">Наименование</th>
+              <th scope="col" class="lock-photo-column">Фото</th>
               <th scope="col">Комплектация</th>
               <MaterialSortHeader v-if="showPrices" code="price" label="Цена комплекта"
                 class="whitespace-nowrap text-right" :direction="sortDirection" @sort="sortBy" />
@@ -231,12 +231,12 @@ onMounted(async () => {
                   <input type="checkbox" name="wicket-lock-set" :value="lock.id" :checked="selectedLockId === lock.id" :disabled="saving"
                     :aria-label="lock.marking" class="h-5 w-5 cursor-pointer accent-blue-600" @change="selectLock(lock.id, $event)" />
                 </td>
+                <td class="font-semibold">{{ lock.marking }}</td>
                 <td class="lock-photo-column">
                   <ImageViewer v-if="lockPhotos.get(lock.id)?.length"
                     :title="lock.marking" :images="lockPhotos.get(lock.id) ?? []" enlarge compact />
                   <span v-else aria-label="Фото нет">—</span>
                 </td>
-                <td class="font-semibold">{{ lock.marking }}</td>
                 <td>
                   <button type="button" class="lock-composition-toggle"
                     :aria-expanded="expandedLockId === lock.id"
