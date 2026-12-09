@@ -23,9 +23,9 @@ const SelectStub = defineComponent({
   template: '<div data-testid="color-select" />',
 })
 
-function mountPen(configuration = false) {
+function mountPen(configuration = false, catalogSide?: 'street' | 'yard') {
   return mount(Pen, {
-    props: { configuration },
+    props: { configuration, catalogSide },
     global: {
       stubs: { B24Button: defineComponent({ props: ['label'], template: '<button>{{ label }}</button>' }), B24SelectMenu: SelectStub, SelectMenu: SelectStub, ImageViewer: true },
     },
@@ -93,6 +93,32 @@ describe('independent additional pens', () => {
       additionalPenStreetMode: 'standard', additionalPenStreetMaterialItemId: 7,
       additionalPenYardMode: 'customer', additionalPenYardNote: 'Ручку привезёт заказчик',
     }))
+  })
+
+  it('saves each standard handle on its own catalog step', async () => {
+    useCalculation().loadFromApi({
+      additionalPenSidesConfigured: 1,
+      additionalPenStreetMode: 'standard',
+      additionalPenYardMode: 'standard',
+    })
+    for (const [side, id] of [['street', 7], ['yard', 8]] as const) {
+      const catalog = mountPen(false, side)
+      await flushPromises()
+      expect(catalog.findAll('table')).toHaveLength(1)
+      const checkbox = catalog.get(`input[name="${side}-pen"][value="${id}"]`)
+      expect(await validateBeforeLeave(catalog)).toBe(false)
+      await checkbox.setValue(true)
+      expect(await validateBeforeLeave(catalog)).toBe(true)
+      expect(saveWicketData).toHaveBeenLastCalledWith(expect.objectContaining({
+        additionalPenStreetMaterialItemId: 7,
+        additionalPenYardMaterialItemId: side === 'street' ? null : 8,
+      }))
+      catalog.unmount()
+    }
+    const street = mountPen(false, 'street')
+    await flushPromises()
+    expect(street.get<HTMLInputElement>('input[name="street-pen"][value="7"]').element.checked).toBe(true)
+    street.unmount()
   })
 
   it('restores a custom note and clears former catalog selection when the side changes mode', async () => {

@@ -306,10 +306,17 @@ watch([activePage, loadPending, stepContent], ([, pending, element], _, onCleanu
   if (!pending && element) onCleanup(revealSelectedFillingMaterial(element))
 }, { flush: 'post' })
 
+const penCatalogSide = computed(() => activePage.value === 'page_pen_catalog_yard' ? 'yard'
+  : activePage.value === 'page_pen_catalog' ? 'street' : undefined)
+const penCatalogProps = computed(() => penCatalogSide.value ? { catalogSide: penCatalogSide.value } : {})
+
 function switchTo(page: string) {
   if (page === 'page12') return
-  const component = page === 'page_additional_materials' ? AdditionalMaterials : props.stepComponents[page]
+  const component = page === 'page_additional_materials' ? AdditionalMaterials : props.stepComponents[page === 'page_pen_catalog_yard' ? 'page_pen_catalog' : page]
   if (component) {
+    if (page !== activePage.value && (page === 'page_pen_catalog' || page === 'page_pen_catalog_yard') && stepContent.value) {
+      stepContent.value.scrollTop = 0
+    }
     currentComponent.value = component
     setActivePage(page)
   }
@@ -350,7 +357,7 @@ async function onMenuSelect(item: WicketMenuItem): Promise<void> {
     showWarningModal.value = true
     return
   }
-  const isReturnToPenConfiguration = activePage.value === 'page_pen_catalog' && item.page === 'page10'
+  const isReturnToPenConfiguration = penCatalogSide.value !== undefined && item.page === 'page10'
   const isEarlierSection = props.route.sections.findIndex(section => section.pages.includes(item.page))
     < props.route.sections.findIndex(section => section.pages.includes(activePage.value))
   await runGuardedNavigation(() => {
@@ -603,6 +610,8 @@ async function goBack(): Promise<void> {
           <component
             v-if="!loadPending && currentComponent"
             :is="currentComponent"
+            :key="penCatalogSide"
+            v-bind="penCatalogProps"
             ref="activeStepRef"
             @next="goNext"
             @back="goBack"

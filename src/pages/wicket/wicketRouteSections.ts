@@ -4,7 +4,7 @@ import { isFillingSideCount } from '../../app/fillingSideCounts'
 import { isFrameSubtypeCode } from '../../app/frameSubtypes'
 import { isGrilleSide } from '../../app/grilleSides'
 import { isOptionPresence } from '../../app/optionPresence'
-import { needsStandardPenCatalog, needsStandardPenSelection } from './penNavigationState'
+import { needsStandardPenSelection } from './penNavigationState'
 import { hasInvalidFillingOrientation, type WicketSharedNavState } from './wicketNavTypes'
 
 const ok = () => ({ valid: true, errors: [] })
@@ -144,14 +144,22 @@ export function lockSection(): WicketRouteSection {
 }
 
 export function penSection(): WicketRouteSection {
-  const result = section('page10', 'Дополнительная ручка', 'pen', ['additionalPen'], ['page10', 'page_pen_catalog'])
+  const result = section('page10', 'Дополнительная ручка', 'pen', ['additionalPen'], ['page10', 'page_pen_catalog', 'page_pen_catalog_yard'])
   result.next = (from, state) => {
-    if (from === 'page10' && needsStandardPenCatalog(state)) return 'page_pen_catalog'
-    if (from === 'page_pen_catalog' && needsStandardPenSelection(state)) return 'page_pen_catalog'
+    const street = state.additionalPenStreetMode === 'standard'
+    const yard = state.additionalPenYardMode === 'standard'
+    if (from === 'page10' && street) return 'page_pen_catalog'
+    if (from === 'page_pen_catalog' && street && state.additionalPenStreetMaterialItemId == null) return from
+    if ((from === 'page10' || from === 'page_pen_catalog') && yard) return 'page_pen_catalog_yard'
+    if (from === 'page_pen_catalog_yard' && yard && state.additionalPenYardMaterialItemId == null) return from
     return undefined
   }
-  result.prev = from => from === 'page_pen_catalog' ? 'page10' : undefined
-  result.last = state => needsStandardPenCatalog(state) ? 'page_pen_catalog' : 'page10'
+  result.prev = (from, state) => {
+    if (from === 'page_pen_catalog_yard') return state.additionalPenStreetMode === 'standard' ? 'page_pen_catalog' : 'page10'
+    return from === 'page_pen_catalog' ? 'page10' : undefined
+  }
+  result.last = state => state.additionalPenYardMode === 'standard' ? 'page_pen_catalog_yard'
+    : state.additionalPenStreetMode === 'standard' ? 'page_pen_catalog' : 'page10'
   result.validate = state => needsStandardPenSelection(state)
     ? { valid: false, errors: ['Выберите стандартную ручку'] }
     : ok()

@@ -21,7 +21,7 @@ interface PenItem {
   colors: { id: number; name: string; label?: string }[]
   imageUrls?: string[]
 }
-const props = defineProps<{ configuration?: boolean }>()
+const props = defineProps<{ configuration?: boolean; catalogSide?: 'street' | 'yard' }>()
 const emit = defineEmits<{ (e: 'next'): void; (e: 'back'): void }>()
 const calc = useCalculation()
 const penItems = ref<PenItem[]>([])
@@ -56,6 +56,10 @@ if (props.configuration) {
 function usesCatalog(side: typeof sides[number]): boolean {
   return side.mode === null || side.mode === 'standard'
 }
+function isCurrentCatalogSide(side: typeof sides[number]): boolean {
+  return !props.catalogSide || side.code === props.catalogSide
+}
+const catalogTitle = computed(() => sides.find(side => side.code === props.catalogSide)?.label ?? 'Выбор дополнительных ручек')
 const sidePens = computed(() => sides.map(side => penItems.value.find(pen => usesCatalog(side) && pen.materialItemId === side.id)))
 const fixedColors = computed(() => sidePens.value.map(soleCatalogColor))
 const hasPens = computed(() => sides.some(side => side.mode === null ? side.id != null : side.mode !== 'none'))
@@ -76,9 +80,9 @@ function validationError(): string {
   if (!legacyResolved.value) return 'Выберите сторону для ранее выбранной ручки или укажите «Не требуется» с обеих сторон'
   if (props.configuration) return ''
   if (loading.value || loadFailed.value) return 'Не удалось загрузить справочник ручек'
-  if (incompleteCatalog.value) return 'Выберите стандартную ручку из каталога'
   for (const side of sides) {
-    if (!usesCatalog(side)) continue
+    if (!isCurrentCatalogSide(side) || !usesCatalog(side)) continue
+    if (side.mode === 'standard' && side.id == null) return 'Выберите стандартную ручку из каталога'
     if (side.needsMapping && !side.touched) return 'Выберите доступную модель ручки заново или укажите «Не требуется»'
     if (side.id == null) continue
     const pen = penItems.value.find(item => item.materialItemId === side.id)
@@ -107,13 +111,14 @@ function syncFields() {
   for (const [index, side] of sides.entries()) {
     const id = usesCatalog(side) ? side.id : null
     const pen = sidePens.value[index]
+    const preserveAppearance = id != null && (props.configuration || !isCurrentCatalogSide(side))
     const note = additionalPenModeHasNote(side.mode) ? side.note.trim() : ''
-    const colorId = (pen?.mountingType === 'threaded' || (props.configuration && id != null)) ? side.colorId : null
+    const colorId = (pen?.mountingType === 'threaded' || preserveAppearance) ? side.colorId : null
     const color = pen?.colors.find(item => item.id === colorId)
     const previousMarking = side.code === 'street' ? calc.additionalPenStreetMarking.value : calc.additionalPenYardMarking.value
     const previousColor = side.code === 'street' ? calc.additionalPenStreetColorName.value : calc.additionalPenYardColorName.value
-    const marking = pen?.marking ?? (id != null && props.configuration ? previousMarking : '')
-    const colorName = pen ? color?.name ?? 'Цвет каркаса' : (id != null && props.configuration ? previousColor : '')
+    const marking = preserveAppearance ? previousMarking : pen?.marking ?? ''
+    const colorName = preserveAppearance ? previousColor : pen ? color?.name ?? 'Цвет каркаса' : ''
     if (side.code === 'street') {
       calc.additionalPenStreetMode.value = side.mode
       calc.additionalPenStreetNote.value = note
@@ -277,11 +282,12 @@ defineExpose({
   validateBeforeLeave: (direction?: 'back' | 'forward') => direction === 'back' ? true : checkSelection(),
 })
 onMounted(async () => {
-  calc.setActivePage(props.configuration ? 'page10' : 'page_pen_catalog')
+  calc.setActivePage(props.configuration ? 'page10' : props.catalogSide === 'yard' ? 'page_pen_catalog_yard' : 'page_pen_catalog')
   if (props.configuration) return
   try {
     penItems.value = (await getAdditionalPens(calc.modelId.value)).items
     sides.forEach((side, index) => {
+      if (!isCurrentCatalogSide(side)) return
       const pen = sidePens.value[index]
       const color = fixedColors.value[index]
       if (color) side.colorId = color.id
@@ -295,7 +301,7 @@ onMounted(async () => {
   <div class="flex flex-col gap-6">
     <div class="sticky-header-fill sticky top-0 z-10 pb-2 bg-gray-50 border-b border-gray-200 flex items-center justify-between flex-wrap gap-2">
       <B24Button label="Назад" color="air-secondary" @click="emit('back')" />
-      <span class="text-2xl font-bold flex-1 text-center">{{ configuration ? 'Дополнительные ручки' : 'Выбор дополнительных ручек' }}</span>
+      <span class="text-2xl font-bold flex-1 text-center">{{ configuration ? 'Дополнительные ручки' : catalogTitle }}</span>
       <B24Button label="Далее" color="air-secondary" @click="continueToNext" />
     </div>
     <p v-if="legacyPending && !legacyResolved" role="status">Ранее выбрана одна ручка без указания стороны: {{ legacyDescription }}. Выберите сторону или укажите «Не требуется» с обеих сторон.</p>
@@ -324,8 +330,8 @@ onMounted(async () => {
     <p v-else-if="loadFailed" role="alert">Не удалось загрузить справочник ручек. Повторите открытие шага.</p>
     <template v-else>
       <template v-for="(side, index) in sides" :key="side.code">
-      <section v-if="usesCatalog(side)" class="flex flex-col gap-3">
-        <h2 class="text-center text-lg font-semibold">{{ side.label }}</h2>
+      <section v-if="isCurrentCatalogSide(side) && usesCatalog(side)" class="flex flex-col gap-3">
+        <h2 v-if="!catalogSide" class="text-center text-lg font-semibold">{{ side.label }}</h2>
         <input v-model="catalogSearch[side.code]" type="search"
           :aria-label="side.code === 'street' ? 'Поиск ручки с улицы' : 'Поиск ручки со двора'"
           placeholder="Поиск по названию ручки"

@@ -35,20 +35,29 @@ describe.each(routes)('additional handles for wicket type %s', (modelId, route) 
     expect(route.canNavigate?.('page10', 'page_pen_catalog', configured)).toBe(false)
   })
 
+  it('visits the street catalog before the yard catalog when both are standard', () => {
+    const both = { ...state, additionalPenStreetMode: 'standard', additionalPenYardMode: 'standard' } as const
+    expect(route.next('page10', both)).toBe('page_pen_catalog')
+    expect(route.next('page_pen_catalog', both)).toBe('page_pen_catalog')
+    const streetSelected = { ...both, additionalPenStreetMaterialItemId: 7 }
+    expect(route.next('page_pen_catalog', streetSelected)).toBe('page_pen_catalog_yard')
+    expect(route.prev('page_pen_catalog_yard', streetSelected)).toBe('page_pen_catalog')
+  })
+
   it('requires the catalog for either standard handle and returns to configuration on Back', () => {
     const missing = { ...state, additionalPenStreetMode: 'none', additionalPenYardMode: 'standard' } as const
-    expect(route.next('page10', missing)).toBe('page_pen_catalog')
-    expect(route.next('page_pen_catalog', missing)).toBe('page_pen_catalog')
-    expect(route.prev('page_pen_catalog', missing)).toBe('page10')
+    expect(route.next('page10', missing)).toBe('page_pen_catalog_yard')
+    expect(route.next('page_pen_catalog_yard', missing)).toBe('page_pen_catalog_yard')
+    expect(route.prev('page_pen_catalog_yard', missing)).toBe('page10')
     expect(route.canNavigate?.('page10', 'page_cover_strip', missing)).toBe(false)
     expect(route.validations(missing).get('page10')?.valid).toBe(false)
 
     const selected = { ...missing, additionalPenYardMaterialItemId: 7 }
-    expect(route.next('page_pen_catalog', selected)).toBe('page_cover_strip')
-    expect(route.prev('page_cover_strip', selected)).toBe('page_pen_catalog')
+    expect(route.next('page_pen_catalog_yard', selected)).toBe('page_cover_strip')
+    expect(route.prev('page_cover_strip', selected)).toBe('page_pen_catalog_yard')
     expect(route.canNavigate?.('page10', 'page_cover_strip', selected)).toBe(true)
     expect(route.validations(selected).get('page10')?.valid).toBe(true)
     expect(route.menu(selected).filter(item => item.page === 'page10')).toHaveLength(1)
-    expect(route.menu(selected).some(item => item.page === 'page_pen_catalog')).toBe(false)
+    expect(route.menu(selected).some(item => item.page === 'page_pen_catalog_yard')).toBe(false)
   })
 })
