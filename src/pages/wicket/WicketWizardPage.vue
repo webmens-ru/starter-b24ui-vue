@@ -230,9 +230,16 @@ const showWarningModal = ref(false)
 const showSummary = ref(windowWidth.value >= 1024)
 const orderButtonTarget = ref<HTMLElement | null>(null)
 const calculateButtonTarget = ref<HTMLElement | null>(null)
-const finalStepActions = computed(() => activePage.value === 'page12' && showSummary.value
-  ? { orderButtonTarget: orderButtonTarget.value, calculateButtonTarget: calculateButtonTarget.value }
-  : {})
+const calculationActions = computed(() => {
+  if (!showSummary.value) return {}
+  if (activePage.value === 'page12') {
+    return { orderButtonTarget: orderButtonTarget.value, calculateButtonTarget: calculateButtonTarget.value }
+  }
+  if (activePage.value === 'page_additional_materials') {
+    return { calculationTarget: calculateButtonTarget.value }
+  }
+  return {}
+})
 const menuCollapsed = ref(false)
 const menuOpen = ref(false)
 
@@ -604,7 +611,7 @@ async function goBack(): Promise<void> {
             v-if="!loadPending && currentComponent"
             :is="currentComponent"
             ref="activeStepRef"
-            v-bind="finalStepActions"
+            v-bind="calculationActions"
             @next="goNext"
             @back="goBack"
             @recover="recoverLouverLayout"
@@ -645,7 +652,7 @@ async function goBack(): Promise<void> {
               :disabled="!isPositiveSafeInteger(calc.orderId.value)" @click="returnToOrder" />
           </div>
           <PricePanel />
-          <div v-if="!loadPending && activePage === 'page12'" ref="calculateButtonTarget"
+          <div v-if="!loadPending && (activePage === 'page12' || activePage === 'page_additional_materials')" ref="calculateButtonTarget"
             class="flex justify-center border-b border-gray-200 px-3 py-2" />
           <DrawingPanel />
           <CalculateTable
