@@ -213,7 +213,7 @@ onMounted(async () => {
             <tr>
               <th scope="col" class="catalog-table-choice">Выбрать</th>
               <th scope="col" class="lock-photo-column">Фото</th>
-              <th scope="col">Комплект</th>
+              <th scope="col">Наименование</th>
               <th scope="col">Комплектация</th>
               <MaterialSortHeader v-if="showPrices" code="price" label="Цена комплекта"
                 class="whitespace-nowrap text-right" :direction="sortDirection" @sort="sortBy" />
