@@ -4,7 +4,7 @@ import type { ProductRowSummary } from '../../app/api/productRows'
 import ProductRowActionsMenu from './ProductRowActionsMenu.vue'
 import { formatOrderPrice } from './orderPrice'
 
-defineProps<{ productRowId: number; materials: { productRow: ProductRowSummary; disabled: boolean }[] }>()
+defineProps<{ presentation?: 'wizard'; productRowId: number; materials: { productRow: ProductRowSummary; disabled: boolean }[] }>()
 const emit = defineEmits<{
   updateQuantity: [material: ProductRowSummary, quantity: number]
   delete: [material: ProductRowSummary]
@@ -55,7 +55,7 @@ function saveMaterialQuantity(material: ProductRowSummary): void {
         class="border-t border-gray-100 align-top [overflow-wrap:anywhere]"
       >
         <th scope="row" class="px-2 py-2 font-medium">
-          {{ material.name }}<span v-if="material.article" class="text-gray-500"> · {{ material.article }}</span>
+          {{ material.name }}<span v-if="presentation !== 'wizard' && material.article" class="text-gray-500"> · {{ material.article }}</span>
         </th>
         <td class="px-2 py-2 text-right tabular-nums">
           <form v-if="editingMaterialId === material.id" class="inline-flex flex-wrap justify-end gap-1" @submit.prevent="saveMaterialQuantity(material)">
@@ -78,15 +78,15 @@ function saveMaterialQuantity(material: ProductRowSummary): void {
         </td>
         <td class="px-2 py-2 text-right tabular-nums">
           <template v-if="material.isActual">
-            <div>{{ formatOrderPrice(material.finalDealerUnitPrice) ?? 'Недоступно' }}</div>
-            <div v-if="material.finalRetailUnitPrice !== null" class="text-xs text-gray-500">Розница: {{ formatOrderPrice(material.finalRetailUnitPrice) }}</div>
+            <div>{{ formatOrderPrice(presentation === 'wizard' ? material.finalRetailUnitPrice : material.finalDealerUnitPrice) ?? 'Недоступно' }}</div>
+            <div v-if="presentation !== 'wizard' && material.finalRetailUnitPrice !== null" class="text-xs text-gray-500">Розница: {{ formatOrderPrice(material.finalRetailUnitPrice) }}</div>
           </template>
           <span v-else>Требуется расчёт</span>
         </td>
         <td class="px-2 py-2 text-right tabular-nums">
           <template v-if="material.isActual">
-            <div>{{ formatOrderPrice(material.dealerTotalPrice) ?? 'Недоступно' }}</div>
-            <div v-if="material.retailTotalPrice !== null" class="text-xs text-gray-500">Розница: {{ formatOrderPrice(material.retailTotalPrice) }}</div>
+            <div>{{ formatOrderPrice(presentation === 'wizard' ? material.retailTotalPrice : material.dealerTotalPrice) ?? 'Недоступно' }}</div>
+            <div v-if="presentation !== 'wizard' && material.retailTotalPrice !== null" class="text-xs text-gray-500">Розница: {{ formatOrderPrice(material.retailTotalPrice) }}</div>
           </template>
           <span v-else>Требуется расчёт</span>
         </td>

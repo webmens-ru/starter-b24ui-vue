@@ -33,13 +33,10 @@ const children = computed(() => (result.value?.productRows ?? []).filter(row =>
 const materials = computed(() => children.value.map(productRow => ({
   productRow, disabled: busy.value || loading.value || !!error.value,
 })))
-const totals = computed(() => {
+const retailTotal = computed(() => {
   const rows = children.value
   if (rows.length === 0 || !rows.every(row => row.isActual)) return null
-  return {
-    dealer: formatOrderPrice(compositionPrice(rows, 'dealerTotalPrice')),
-    retail: formatOrderPrice(compositionPrice(rows, 'retailTotalPrice')),
-  }
+  return formatOrderPrice(compositionPrice(rows, 'retailTotalPrice'))
 })
 
 async function load(): Promise<void> {
@@ -134,11 +131,10 @@ onUnmounted(() => { mounted = false })
       :wicket-name="parent?.name" :disabled="!canAdd"
       @submit="addMaterial" @close="adding = false" />
     <div v-if="parent" class="rounded-lg bg-white p-3">
-      <WicketMaterialsTable :product-row-id="parent.id" :materials="materials" @update-quantity="updateQuantity" @delete="remove" />
-      <div v-if="totals && (totals.dealer || totals.retail)" class="mt-3 border-t border-gray-200 pt-3 text-right">
+      <WicketMaterialsTable presentation="wizard" :product-row-id="parent.id" :materials="materials" @update-quantity="updateQuantity" @delete="remove" />
+      <div v-if="retailTotal !== null" class="mt-3 border-t border-gray-200 pt-3 text-right">
         <p class="font-semibold">Сумма дополнительных материалов</p>
-        <p v-if="totals.dealer">Дилерская цена <strong>{{ totals.dealer }}</strong></p>
-        <p v-if="totals.retail">Розничная цена <strong>{{ totals.retail }}</strong></p>
+        <p>Розничная цена <strong>{{ retailTotal }}</strong></p>
       </div>
     </div>
   </div>

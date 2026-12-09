@@ -30,7 +30,8 @@ it('adds, updates and removes materials of the current wicket using the order ro
   } as ProductRowSummary
   const material = {
     ...parent, id: 8, isActual: true, name: 'Петля', parentProductRowId: 7, relationRole: 'wicket_material',
-    lockVersion: 1, quantity: 1, dealerTotalPrice: 100, retailTotalPrice: 120,
+    lockVersion: 1, quantity: 1, article: 'hinge-16',
+    finalDealerUnitPrice: 100, finalRetailUnitPrice: 120, dealerTotalPrice: 100, retailTotalPrice: 120,
   } as ProductRowSummary
   const other = { ...material, id: 9, parentProductRowId: 90 }
   const orderTotals = { priceDealer: 1000, priceRetail: 1120 }
@@ -50,7 +51,6 @@ it('adds, updates and removes materials of the current wicket using the order ro
   const wrapper = mount(AdditionalMaterials, { global: { stubs: {
     AddMaterialProductRow: true,
     End: true,
-    WicketMaterialsTable: true,
     B24Button: { props: ['label'], emits: ['click'], template: '<button @click="$emit(\'click\')">{{ label }}</button>' },
   } } })
   await flushPromises()
@@ -66,7 +66,11 @@ it('adds, updates and removes materials of the current wicket using the order ro
   }))
   expect(table.props('materials')).toEqual([{ productRow: material, disabled: false }])
   expect(wrapper.text()).toContain('Сумма дополнительных материалов')
-  expect(wrapper.text()).toContain('100,00 ₽')
+  expect(table.props('presentation')).toBe('wizard')
+  const row = table.get('tbody tr')
+  expect(row.get('th').text()).toBe('Петля')
+  expect(row.findAll('td').slice(1, 3).map(cell => cell.text())).toEqual(['120,00 ₽', '120,00 ₽'])
+  expect(wrapper.text()).not.toContain('100,00 ₽')
   expect(wrapper.text()).toContain('120,00 ₽')
   expect(wrapper.text()).not.toContain('1 120,00')
   table.vm.$emit('updateQuantity', material, 2)
