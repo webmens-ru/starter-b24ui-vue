@@ -240,6 +240,8 @@ describe('LockType', () => {
     expect(apiMocks.saveWicketData).not.toHaveBeenCalled()
     await row.get('[aria-label="Закрыть просмотр"]').trigger('click')
     await row.trigger('click')
+    expect(row.get<HTMLInputElement>('input').element.checked).toBe(false)
+    await row.get('input').setValue(true)
     expect(row.get<HTMLInputElement>('input').element.checked).toBe(true)
     expect(wrapper.text()).not.toContain('Корпус белый')
     wrapper.unmount()

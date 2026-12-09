@@ -23,7 +23,7 @@ async function choosePaint(w: VueWrapper, id: string): Promise<void> {
  if (item.isFixedColor && !item.isCustomerSupplied) {
   await w.get('[data-paint-category="30"]').trigger('click')
   const colorId = item.colors.find(color => color.id === useCalculation().paintColorId.value)?.id ?? item.colors[0]?.id
-  await w.get(`[data-paint-row="${id}:${colorId}"]`).trigger('click')
+  await w.get(`[data-paint-checkbox="${id}:${colorId}"]`).trigger('click')
  } else {
   if (!w.find('[data-testid="paint-product"]').exists()) await w.get(`[data-paint-category="${item.paintCategoryId}"]`).trigger('click')
   await w.get('[data-testid="paint-product"]').setValue(id)
@@ -31,7 +31,7 @@ async function choosePaint(w: VueWrapper, id: string): Promise<void> {
 }
 async function chooseColor(w: VueWrapper, id: string): Promise<void> {
  const paintId = w.getComponent(PaintCatalogTable).props('paintId')
- await w.get(`[data-paint-row="${paintId}:${id}"]`).trigger('click')
+ await w.get(`[data-paint-checkbox="${paintId}:${id}"]`).trigger('click')
 }
 describe('separate paint and color', () => {
  beforeEach(() => { setActivePinia(createPinia()); vi.clearAllMocks(); vi.mocked(saveWicketData).mockReset().mockResolvedValue({ lockVersion: 2 }); const c=useCalculation(); c.orderId.value=42;c.productRowId.value=7;c.modelId.value='1';vi.mocked(getColorShield).mockResolvedValue(catalog()) })
@@ -60,7 +60,7 @@ describe('separate paint and color', () => {
   const w = render()
   await flushPromises()
   expect(w.get('tbody').text()).toContain('Color 92 - Description')
-  expect(w.get('[data-paint-row="2:91"]').attributes('aria-pressed')).toBe('true')
+  expect(w.get<HTMLInputElement>('[data-paint-checkbox="2:91"]').element.checked).toBe(true)
   await chooseColor(w, '92')
   await flushPromises()
   expect(c.paintColorId.value).toBe(92)
@@ -208,7 +208,7 @@ describe('separate paint and color', () => {
   expect(w.get('[data-paint-category="30"]').text()).toBe('Стандарт/не стандарт')
   await w.get('[data-testid="paint-type-filter"]').setValue('20')
   expect(w.findAll('tbody tr')).toHaveLength(1)
-  await w.get('[data-paint-row="2:92"]').trigger('click'); await flushPromises()
+  await w.get('[data-paint-checkbox="2:92"]').trigger('click'); await flushPromises()
   expect(useCalculation().getFullSavePayload()).toMatchObject({paintId:2,paintColorId:92})
   w.unmount()
  })
@@ -222,7 +222,7 @@ describe('separate paint and color', () => {
   expect(c.getFullSavePayload()).toMatchObject({paintId:3,paintColorId:94}); w.unmount()
  })
  it('retains shared colors and auto selects a sole color', async()=>{const c=useCalculation();c.loadFromApi({paintId:1,paintColorId:91});const w=render();await flushPromises();await choosePaint(w, '2');await flushPromises();expect(saveWicketData).toHaveBeenLastCalledWith(expect.objectContaining({paintId:2,paintColorId:91}));await choosePaint(w, '1');await flushPromises();expect(c.paintColorId.value).toBe(91);w.unmount()})
- it('retains failed local choice and saved pair for retry',async()=>{const c=useCalculation();c.loadFromApi({paintId:1,paintColorId:91});const w=render();await flushPromises();vi.mocked(saveWicketData).mockRejectedValueOnce(new Error('Failed'));await choosePaint(w, '3');await flushPromises();expect(c.paintId.value).toBe(1);expect(w.get('[data-paint-row="3:93"]').attributes('aria-pressed')).toBe('true');expect(await w.vm.validateBeforeLeave()).toBe(true);expect(c.paintId.value).toBe(3);w.unmount()})
+ it('retains failed local choice and saved pair for retry',async()=>{const c=useCalculation();c.loadFromApi({paintId:1,paintColorId:91});const w=render();await flushPromises();vi.mocked(saveWicketData).mockRejectedValueOnce(new Error('Failed'));await choosePaint(w, '3');await flushPromises();expect(c.paintId.value).toBe(1);expect(w.get<HTMLInputElement>('[data-paint-checkbox="3:93"]').element.checked).toBe(true);expect(await w.vm.validateBeforeLeave()).toBe(true);expect(c.paintId.value).toBe(3);w.unmount()})
  it('uses flags after every label is renamed and requires only explicit note flag',async()=>{const data=catalog();data.colorShield=data.colorShield.map(p=>({...p,name:'Renamed paint',paintCategoryName:'Renamed category',colors:p.colors.map(c=>({...c,name:'Renamed color'}))}));data.paintCategories[0]!.name='Renamed';vi.mocked(getColorShield).mockResolvedValueOnce(data);const c=useCalculation();const w=render();await flushPromises();await choosePaint(w, '4');await flushPromises();expect(w.find('textarea').exists()).toBe(true);expect(await w.vm.validateBeforeLeave()).toBe(false);await w.get('textarea').setValue('Sample');expect(await w.vm.validateBeforeLeave()).toBe(true);expect(saveWicketData).toHaveBeenLastCalledWith(expect.objectContaining({paintId:4,paintColorId:null,providesPaintCode:'customer'}));expect(c.data.value.find(b=>b.blockCode==='painting')?.params).toContainEqual({paramCode:'paintProduct',name:'Краска',value:'Renamed paint'});w.unmount()})
  it('preserves unavailable saved pair but cannot offer it for a new selection',async()=>{const c=useCalculation();c.loadFromApi({paintId:99,paintColorId:999,colorShieldName:'Historical',paintSelectionUnavailable:true,paintSelection:{isFixedColor:true,requiresColorNote:false,isPaintAvailable:true}});const w=render();await flushPromises();expect(w.text()).toContain('Historical');expect(await w.vm.validateBeforeLeave()).toBe(true);await choosePaint(w, '3');await flushPromises();expect(c.paintId.value).toBe(3);expect(w.get('tbody').text()).not.toContain('Historical');w.unmount()})
  it('allows customer painting without catalog',async()=>{useCalculation().fillSide.value=0;vi.mocked(getColorShield).mockRejectedValueOnce(new Error('Offline'));const w=render();await flushPromises();await w.get('input[value="customer"]').setValue();await flushPromises();expect(await w.vm.validateBeforeLeave()).toBe(true);expect(saveWicketData).toHaveBeenLastCalledWith(expect.objectContaining({doesPaintingFrameCode:'customer'}));w.unmount()})
@@ -349,7 +349,7 @@ describe('separate paint and color', () => {
   let resolveSave!: (response: {lockVersion:number}) => void
   vi.mocked(saveWicketData).mockImplementationOnce(() => new Promise(resolve => { resolveSave = resolve }))
   await choosePaint(w, '2')
-  expect(w.get<HTMLButtonElement>('[data-paint-row="2:91"]').element.disabled).toBe(true)
+  expect(w.get<HTMLInputElement>('[data-paint-checkbox="2:91"]').element.disabled).toBe(true)
   expect(w.get<HTMLInputElement>('[data-testid="paint-color-filter"]').element.disabled).toBe(true)
   expect(w.get<HTMLFieldSetElement>('fieldset').element.disabled).toBe(true)
   expect(w.findAll('button').find(button => button.text() === 'Далее')?.attributes('disabled')).toBeDefined()
@@ -363,8 +363,8 @@ describe('separate paint and color', () => {
   resolveSave({lockVersion:2})
   expect(await leaving).toBe(true)
   expect(c.getFullSavePayload()).toMatchObject({paintId:2,paintColorId:91})
-  expect(w.get<HTMLButtonElement>('[data-paint-row="2:91"]').element.disabled).toBe(false)
-  expect(w.get('[data-paint-row="2:91"]').attributes('aria-pressed')).toBe('true')
+  expect(w.get<HTMLInputElement>('[data-paint-checkbox="2:91"]').element.disabled).toBe(false)
+  expect(w.get<HTMLInputElement>('[data-paint-checkbox="2:91"]').element.checked).toBe(true)
   w.unmount()
  })
  it('unlocks a failed in-flight save and retries the retained complete draft', async () => {
@@ -377,7 +377,7 @@ describe('separate paint and color', () => {
   rejectSave(new Error('Retry needed'))
   expect(await leaving).toBe(false)
   expect(c.paintId.value).toBe(1)
-  expect(w.get<HTMLButtonElement>('[data-paint-row="2:91"]').element.disabled).toBe(false)
+  expect(w.get<HTMLInputElement>('[data-paint-checkbox="2:91"]').element.disabled).toBe(false)
   expect(await w.vm.validateBeforeLeave()).toBe(true)
   expect(saveWicketData).toHaveBeenCalledTimes(2)
   expect(c.paintId.value).toBe(2)
@@ -429,13 +429,13 @@ describe('separate paint and color', () => {
   vi.mocked(recalculate).mockImplementationOnce(() => new Promise(resolve => {resolvePrice=resolve}))
   await choosePaint(w, '2');await flushPromises()
   expect(c.paintId.value).toBe(2)
-  expect(w.get<HTMLButtonElement>('[data-paint-row="2:91"]').element.disabled).toBe(true)
+  expect(w.get<HTMLInputElement>('[data-paint-checkbox="2:91"]').element.disabled).toBe(true)
   const leaving=w.vm.validateBeforeLeave()
   expect(saveWicketData).toHaveBeenCalledTimes(1)
   resolvePrice({priceDealer:'1500',priceRetail:'2000'})
   expect(await leaving).toBe(true)
   expect(c.priceRetail.value).toBe('2000')
-  expect(w.get<HTMLButtonElement>('[data-paint-row="2:91"]').element.disabled).toBe(false)
+  expect(w.get<HTMLInputElement>('[data-paint-checkbox="2:91"]').element.disabled).toBe(false)
   w.unmount()
  })
 

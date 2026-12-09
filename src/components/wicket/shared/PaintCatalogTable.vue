@@ -73,9 +73,9 @@ function select(paintId: number, colorId: number): void {
           </th>
         </tr></thead>
         <tbody>
-          <tr v-for="{paint, color} in sortedRows" :key="`${paint.id}:${color.id}`" :class="{ selected: paint.id === paintId && color.id === colorId, selectable: !disabled }" @click="select(paint.id, color.id)">
-            <td class="text-center"><input type="checkbox" class="size-5 align-middle accent-blue-600 cursor-pointer disabled:cursor-wait" :data-paint-checkbox="`${paint.id}:${color.id}`" :checked="paint.id === paintId && color.id === colorId" :aria-label="`Выбрать ${paint.paintTypeName ?? 'краску'}, ${paint.paintCategoryName}, ${color.label ?? color.name}`" :disabled="disabled" @click.stop="selectCheckbox($event, paint.id, color.id)" /></td>
-            <td><button type="button" class="text-left w-full" :data-paint-row="`${paint.id}:${color.id}`" :aria-pressed="paint.id === paintId && color.id === colorId" :aria-label="`${paint.paintTypeName ?? 'Без типа'}, ${paint.paintCategoryName}, ${color.label ?? color.name}`" :disabled="disabled" @click.stop="select(paint.id, color.id)"><span class="font-semibold">{{ paint.paintTypeName ?? 'Без типа' }}</span><span class="block text-sm text-gray-500">{{ paint.paintCategoryName }}</span></button></td>
+          <tr v-for="{paint, color} in sortedRows" :key="`${paint.id}:${color.id}`" :class="{ selected: paint.id === paintId && color.id === colorId }">
+            <td class="text-center"><input type="checkbox" class="size-5 align-middle accent-blue-600 cursor-pointer disabled:cursor-wait" :data-paint-checkbox="`${paint.id}:${color.id}`" :checked="paint.id === paintId && color.id === colorId" :aria-label="`Выбрать ${paint.paintTypeName ?? 'краску'}, ${paint.paintCategoryName}, ${color.label ?? color.name}`" :disabled="disabled" @click="selectCheckbox($event, paint.id, color.id)" /></td>
+            <td><div :data-paint-row="`${paint.id}:${color.id}`"><span class="font-semibold">{{ paint.paintTypeName ?? 'Без типа' }}</span><span class="block text-sm text-gray-500">{{ paint.paintCategoryName }}</span></div></td>
             <td><span class="inline-flex items-center gap-2"><span v-if="color.hex" aria-hidden="true" class="inline-block w-5 h-5 shrink-0 rounded border border-gray-300" :style="{ backgroundColor: color.hex }" />{{ color.label ?? color.name }}</span></td>
             <td class="text-right whitespace-nowrap">{{ paint.priceM2 == null ? '—' : formatMaterialPrice(paint.priceM2) }}</td>
           </tr>
@@ -83,13 +83,11 @@ function select(paintId: number, colorId: number): void {
       </table>
       <p v-if="!rows.length" role="status" class="p-4 text-gray-500">Нет красок по выбранным фильтрам.</p>
     </div>
-    <p class="text-sm text-gray-500">Цена материала без работ. Выберите краску и цвет флажком или нажатием на строку.</p>
+    <p class="text-sm text-gray-500">Цена материала без работ. Выберите краску и цвет флажком.</p>
   </div>
 </template>
 
 <style scoped>
-.paint-table tr.selectable { cursor: pointer; }
-.paint-table button { cursor: inherit; }
 .paint-table .sort-header { display: inline-flex; align-items: center; gap: .5rem; cursor: pointer; }
 .paint-table .sort-header:disabled { cursor: wait; opacity: .6; }
 .paint-table button:focus-visible { outline: 2px solid #2563eb; outline-offset: 4px; border-radius: 2px; }

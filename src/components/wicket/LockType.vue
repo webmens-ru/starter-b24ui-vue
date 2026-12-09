@@ -225,11 +225,11 @@ onMounted(async () => {
             </tr>
             <template v-for="lock in sortedRows" :key="lock.id">
               <tr :data-lock-id="lock.id"
-                class="catalog-table-hoverable cursor-pointer"
-                :class="{ selected: selectedLockId === lock.id }" @click="chooseLock(lock.id)">
+                class="catalog-table-hoverable"
+                :class="{ selected: selectedLockId === lock.id }">
                 <td class="catalog-table-choice">
                   <input type="checkbox" name="wicket-lock-set" :value="lock.id" :checked="selectedLockId === lock.id" :disabled="saving"
-                    :aria-label="lock.marking" class="h-5 w-5 cursor-pointer accent-blue-600" @click.stop @change="selectLock(lock.id, $event)" />
+                    :aria-label="lock.marking" class="h-5 w-5 cursor-pointer accent-blue-600" @change="selectLock(lock.id, $event)" />
                 </td>
                 <td class="lock-photo-column">
                   <ImageViewer v-if="lockPhotos.get(lock.id)?.length"
