@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import ColorSelectMenu from '../shared/ColorSelectMenu.vue'
 import { useCalculation } from '../../../composables/useCalculation'
 import { saveWicketData } from '../../../app/api/wicket'
 const props = defineProps<{ side: 'facade' | 'yard'; embedded?: boolean; disabled?: boolean }>()
@@ -14,10 +15,14 @@ const options = computed(() => {
     && Number(orientation === 'horizontal' ? edge.isHorizontal : edge.isVertical) === 1)
 })
 const selected = ref<number | null>(field.value.value == null ? null : Number(field.value.value))
-const selectValue = computed({
-  get: () => selected.value ?? '',
-  set: (value: number | string) => { selected.value = value === '' ? null : Number(value) },
-})
+const unavailableSelection = computed(() => selected.value != null
+  && !options.value.some(option => Number(option.id) === selected.value))
+const edgeItems = computed(() => [
+  ...(unavailableSelection.value && selected.value != null
+    ? [{ id: selected.value, label: 'Сохранённая форма края', disabled: true }]
+    : []),
+  ...options.value.map(option => ({ id: Number(option.id), label: option.name })),
+])
 const saving = ref(false)
 watch(saving, value => emit('busy', value), { flush: 'sync' })
 const error = ref('')
@@ -53,6 +58,11 @@ async function persist(): Promise<boolean> {
     saving.value = false
   }
 }
+async function selectEdge(value: string | number | undefined): Promise<void> {
+  if (value === undefined) return
+  selected.value = Number(value)
+  await persist()
+}
 async function next(): Promise<void> { if (await persist()) emit('next') }
 function back(): void { backRequested = true; emit('back') }
 defineExpose({ validateBeforeLeave: () => {
@@ -68,37 +78,21 @@ defineExpose({ validateBeforeLeave: () => {
       <h2 class="text-3xl font-bold flex-1 text-center">{{ side === 'yard' ? 'Двор' : 'Фасад' }} — край штакетника</h2>
       <B24Button label="Далее" color="air-secondary" :disabled="saving" @click="next" />
     </div>
-    <div :class="embedded ? 'edge-inline' : 'max-w-[600px] mx-auto'">
-      <label :for="`fence-edge-${side}`" class="block font-semibold mb-2">Форма края</label>
-      <p v-if="error" role="alert" class="text-red-600 mb-4">{{ error }}</p>
-      <p v-if="!options.length">Для выбранного типа штакетника и направления нет доступных форм края.</p>
-      <p v-if="selected != null && !options.some(option => Number(option.id) === selected)" role="status">Сохранённый край недоступен для нового выбора. Можно оставить его в этом заказе или выбрать другой вариант.</p>
-      <select
+    <div class="flex min-w-0 flex-col gap-1.5 px-1 py-2" :class="{ 'max-w-[600px] mx-auto': !embedded }">
+      <label :for="`fence-edge-${side}`" class="font-semibold">Форма края</label>
+      <ColorSelectMenu
         :id="`fence-edge-${side}`"
-        v-model="selectValue"
-        class="edge-select"
+        aria-label="Форма края"
+        :model-value="selected ?? undefined"
+        :items="edgeItems"
+        placeholder="Не выбран"
+        :search-input="{ placeholder: 'Поиск' }"
         :disabled="saving || disabled || !options.length"
-        @change="persist"
-      >
-        <option value="" disabled>Не выбран</option>
-        <option v-if="selected != null && !options.some(option => Number(option.id) === selected)" :value="selected" disabled>Сохранённая форма края</option>
-        <option v-for="option in options" :key="option.id" :value="Number(option.id)">{{ option.name }}</option>
-      </select>
+        @update:model-value="selectEdge"
+      />
+      <p v-if="error" role="alert" class="text-red-600">{{ error }}</p>
+      <p v-if="!options.length">Для выбранного типа штакетника и направления нет доступных форм края.</p>
+      <p v-if="unavailableSelection" role="status">Сохранённый край недоступен для нового выбора. Можно оставить его в этом заказе или выбрать другой вариант.</p>
     </div>
   </div>
 </template>
-<style scoped>
-.edge-inline { padding: 8px 4px; }
-.edge-select {
-  width: 100%;
-  min-height: 38px;
-  padding: 8px 12px;
-  border: 1px solid #d1d5db;
-  border-radius: 8px;
-  background: #fff;
-  color: inherit;
-  font: inherit;
-}
-.edge-select:focus-visible { outline: 2px solid #2563eb; outline-offset: 2px; }
-.edge-select:disabled { cursor: default; opacity: 0.6; }
-</style>

@@ -1,3 +1,5 @@
+import ColorSelectMenu from '../shared/ColorSelectMenu.vue'
+import T3FenceEdge from './T3FenceEdge.vue'
 import FillingAppearanceFields from '../shared/FillingAppearanceFields.vue'
 import { flushPromises, mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
@@ -141,7 +143,8 @@ it('locks the exact facade material for a double-sided gap while keeping appeara
   expect(material.element.nextElementSibling?.contains(appearance.element)).toBe(true)
   expect(appearance.props('fullWidth')).toBe(true)
   expect(appearance.props('disabled')).toBe(false)
-  await w.get('#fence-edge-yard').setValue('8')
+  expect(appearance.element.parentElement?.classList.contains('md:grid-cols-2')).toBe(true)
+  w.getComponent(T3FenceEdge).getComponent(ColorSelectMenu).vm.$emit('update:modelValue', 8)
   await flushPromises()
   expect(c.fenceEdgeYardId.value).toBe(8)
   expect(c.idYard.value).toBe(2)

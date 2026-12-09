@@ -310,7 +310,7 @@ onMounted(async () => {
       @select="selectRow" @deselect="deselectRow" @page="goToPage"
     >
       <template #appearance>
-        <div v-if="selectedRow" class="flex flex-col gap-3">
+        <div v-if="selectedRow" class="grid grid-cols-1 items-start gap-3 md:grid-cols-2">
           <FillingAppearanceFields
             ref="appearanceFields"
             :model-id="calc.modelId.value"

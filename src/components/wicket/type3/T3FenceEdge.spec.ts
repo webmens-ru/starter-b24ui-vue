@@ -5,8 +5,18 @@ import { saveWicketData } from '../../../app/api/wicket'
 import { useCalculation } from '../../../composables/useCalculation'
 import Edge from './T3FenceEdge.vue'
 vi.mock('../../../app/api/wicket', async original => ({ ...(await original<typeof import('../../../app/api/wicket')>()), saveWicketData: vi.fn() }))
-function page(side: 'facade' | 'yard') {
-  return mount(Edge, { props: { side }, global: { stubs: { B24Button: { props: ['label', 'disabled'], template: '<button :disabled="disabled">{{ label }}</button>' } } } })
+const ColorSelectMenu = {
+  props: ['items', 'modelValue', 'disabled'],
+  emits: ['update:modelValue'],
+  template: `<select :value="modelValue ?? ''" :disabled="disabled" @change="$emit('update:modelValue', Number($event.target.value))">
+    <option value="" disabled>Не выбран</option>
+    <option v-for="item in items" :key="item.id" :value="item.id" :disabled="item.disabled">{{ item.label }}</option>
+  </select>`,
+}
+function page(side: 'facade' | 'yard', embedded = false) {
+  return mount(Edge, { props: { side, embedded }, global: { stubs: { ColorSelectMenu, B24Button: {
+    props: ['label', 'disabled'], template: '<button :disabled="disabled">{{ label }}</button>',
+  } } } })
 }
 beforeEach(() => {
   setActivePinia(createPinia())
@@ -86,7 +96,7 @@ it('does not offer edges until the orientation is selected', () => {
 it('embeds without step navigation and follows material selection resets', async () => {
   const c = useCalculation()
   c.setActivePage('page2_facade_fence')
-  const w = mount(Edge, { props: { side: 'facade', embedded: true } })
+  const w = page('facade', true)
   expect(w.findAll('button')).toHaveLength(0)
   expect(w.text()).not.toContain('Фасад — край штакетника')
   await w.get('select').setValue('7'); await flushPromises()
