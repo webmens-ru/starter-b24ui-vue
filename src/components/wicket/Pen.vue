@@ -26,7 +26,7 @@ const emit = defineEmits<{ (e: 'next'): void; (e: 'back'): void }>()
 const calc = useCalculation()
 const penItems = ref<PenItem[]>([])
 const sortColumns = [
-  { code: 'marking', label: 'Ручка', value: (pen: PenItem) => pen.marking },
+  { code: 'marking', label: 'Название', value: (pen: PenItem) => pen.marking },
   { code: 'price', label: 'Цена', value: (pen: PenItem) => numericMaterialValue(pen.price) },
 ]
 const catalogSearch = reactive({ street: '', yard: '' })
@@ -347,10 +347,10 @@ onMounted(async () => {
             <thead>
               <tr>
                 <th scope="col" class="catalog-table-choice">Выбрать</th>
-                <th scope="col" class="pen-photo">Фото</th>
-                <MaterialSortHeader code="marking" label="Ручка"
+                <MaterialSortHeader code="marking" label="Название"
                   :direction="catalogSort[side.code].sortColumn.value === 'marking' ? catalogSort[side.code].sortDirection.value : undefined"
                   @sort="catalogSort[side.code].sortBy" />
+                <th scope="col" class="pen-photo">Фото</th>
                 <MaterialSortHeader v-if="showPrices" code="price" label="Цена" class="pen-price text-right"
                   :direction="catalogSort[side.code].sortColumn.value === 'price' ? catalogSort[side.code].sortDirection.value : undefined"
                   @sort="catalogSort[side.code].sortBy" />
@@ -363,8 +363,8 @@ onMounted(async () => {
                     :checked="side.id == null && (!legacyPending || side.touched) && (!side.needsMapping || side.touched)"
                     @change="selectPenFromCheckbox(index, null, $event)" />
                 </td>
-                <td>—</td>
                 <td>Не требуется</td>
+                <td>—</td>
                 <td v-if="showPrices" class="text-right">—</td>
               </tr>
               <tr v-if="!catalogSort[side.code].sortedRows.value.length">
@@ -377,11 +377,11 @@ onMounted(async () => {
                     <input :name="`${side.code}-pen`" type="checkbox" :value="pen.materialItemId" :aria-label="pen.marking"
                       :checked="side.id === pen.materialItemId" @change="selectPenFromCheckbox(index, pen.materialItemId, $event)" />
                   </td>
+                  <td><span class="line-clamp-2 font-semibold" :title="pen.marking">{{ pen.marking }}</span></td>
                   <td>
                     <ImageViewer v-if="pen.imageUrls?.length" :title="pen.marking" :images="pen.imageUrls" enlarge compact />
                     <span v-else aria-label="Фото нет">—</span>
                   </td>
-                  <td><span class="line-clamp-2 font-semibold" :title="pen.marking">{{ pen.marking }}</span></td>
                   <td v-if="showPrices" class="text-right whitespace-nowrap" :data-pen-price="`${side.code}-${pen.materialItemId}`">
                     {{ formatMaterialPrice(pen.price) }}
                   </td>
