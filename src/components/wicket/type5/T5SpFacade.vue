@@ -251,7 +251,7 @@ const displayedRows = computed(() => {
       />
     </div>
 
-    <div class="overflow-x-auto">
+    <div class="overflow-x-auto filling-table-scroll" tabindex="0">
       <table class="w-full border-collapse text-sm">
         <thead class="sticky top-0 z-[9] bg-gray-100">
           <tr>

@@ -59,7 +59,7 @@ const displayedRows = computed(() => {
       <MaterialFilterMenu v-for="filter in filterOptions" :key="filter.key"
         v-model="filters[filter.key]" :label="filter.caption" :options="filter.options" :disabled="blocked" />
     </div>
-    <div class="catalog-table-container" :aria-busy="loading">
+    <div class="catalog-table-container filling-table-scroll" tabindex="0" :aria-busy="loading">
       <table class="catalog-table">
         <thead class="sticky top-0 z-[9]">
           <tr>

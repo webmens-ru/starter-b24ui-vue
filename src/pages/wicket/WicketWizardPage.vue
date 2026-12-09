@@ -593,7 +593,7 @@ async function goBack(): Promise<void> {
             </PricePanel>
           </div>
         </Teleport>
-        <main class="relative flex-1 overflow-y-auto p-[10px]">
+        <main class="wicket-step relative flex-1 overflow-y-auto p-[10px]">
           <component
             v-if="!loadPending && currentComponent"
             :is="currentComponent"
@@ -652,6 +652,34 @@ async function goBack(): Promise<void> {
 </template>
 
 <style scoped>
+.wicket-step:has(.filling-table-scroll),
+.wicket-step :deep(:has(.filling-table-scroll)) {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.wicket-step :deep(:has(.filling-table-scroll)),
+.wicket-step :deep(.filling-table-scroll) {
+  flex: 1 1 0;
+}
+
+.wicket-step :deep(:has(.filling-table-scroll) > :not(.filling-table-scroll, :has(.filling-table-scroll))) {
+  flex-shrink: 0;
+}
+
+.wicket-step :deep(.filling-table-scroll) {
+  min-height: min(8rem, 35vh);
+  overflow: auto;
+}
+
+.wicket-step :deep(.filling-table-scroll thead) {
+  position: sticky;
+  top: 0;
+  z-index: 9;
+}
+
+
 .fade-enter-active,
 .fade-leave-active {
   transition: opacity 0.2s ease;
