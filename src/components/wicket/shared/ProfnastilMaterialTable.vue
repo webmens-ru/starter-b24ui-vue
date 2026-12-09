@@ -3,7 +3,7 @@ import MaterialSortHeader from './MaterialSortHeader.vue'
 import { numericMaterialValue, useMaterialTableSort } from './materialTableSort'
 import './catalogTable.css'
 import { formatMaterialPrice } from './materialPrice'
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import type { ProfnastilRow, SidingPagination } from '../../../app/api/wicket'
 import MaterialFilterMenu from './MaterialFilterMenu.vue'
 import { wicketProfnastilFilterDataUrl } from './wicketMaterialApiPaths'
@@ -45,15 +45,21 @@ const columns = [
   { code: 'price', label: 'Цена за м²', value: (row: ProfnastilRow) => numericMaterialValue(row.priceM2) },
 ]
 const { sortColumn, sortDirection, sortedRows, sortBy } = useMaterialTableSort(() => props.rows, columns, () => props.pagination, () => goToPage(1))
+const nameSearch = ref('')
 const displayedRows = computed(() => {
   const selected = props.selectedRow
-  return selected && !sortedRows.value.some(isSelected) ? [selected, ...sortedRows.value] : sortedRows.value
+  const rows = selected && !sortedRows.value.some(isSelected) ? [selected, ...sortedRows.value] : sortedRows.value
+  const query = nameSearch.value.trim().toLocaleLowerCase('ru')
+  return query ? rows.filter(row => typeLabel(row).toLocaleLowerCase('ru').includes(query)) : rows
 })
 </script>
 
 <template>
   <div class="flex flex-col gap-3">
     <div :key="profnastilFilterDataUrl" class="flex gap-2 flex-wrap bg-gray-50 py-2 px-1 rounded border border-gray-200">
+      <input v-model="nameSearch" type="search" aria-label="Поиск по наименованию"
+        placeholder="Поиск по наименованию"
+        class="flex-1 min-w-48 rounded-md border border-gray-300 bg-white px-3 py-2" />
       <MaterialFilterMenu label="Форма" :url="profnastilFilterDataUrl" data-key="profnastilForm"
         :model-value="filters.profnastilForm ?? []" @update:model-value="updateFilter('profnastilForm', $event)" />
       <MaterialFilterMenu
@@ -101,7 +107,7 @@ const displayedRows = computed(() => {
             </tr>
           </template>
 
-          <tr v-if="!loading && rows.length === 0 && !selectedRow">
+          <tr v-if="!loading && displayedRows.length === 0">
             <td :colspan="columns.length" class="text-center py-4 text-gray-400">Нет данных</td>
           </tr>
         </tbody>
