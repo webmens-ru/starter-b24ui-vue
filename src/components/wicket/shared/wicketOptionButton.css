@@ -1,0 +1,18 @@
+.wicket-option-button {
+  cursor: pointer;
+  border: 2px solid #e5e7eb;
+  border-radius: 12px;
+  background: white;
+  padding: 12px;
+  font-size: 14px;
+  font-weight: 600;
+  text-align: center;
+}
+.wicket-option-button:hover:not(:disabled) { border-color: #93c5fd; }
+.wicket-option-button[aria-pressed="true"] {
+  border-color: #3b82f6;
+  box-shadow: 0 0 0 3px rgb(59 130 246 / 15%);
+  background: #eff6ff;
+}
+.wicket-option-button:focus-visible { outline: 2px solid #2563eb; outline-offset: 3px; }
+.wicket-option-button:disabled { cursor: not-allowed; opacity: .6; }

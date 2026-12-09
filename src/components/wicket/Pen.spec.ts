@@ -66,6 +66,7 @@ describe('independent additional pens', () => {
     await flushPromises()
     expect(getAdditionalPens).not.toHaveBeenCalled()
     expect(configuration.find('table').exists()).toBe(false)
+    expect(configuration.get('[data-testid="pen-mode-street-standard"]').classes()).toContain('wicket-option-button')
     await configuration.get('[data-testid="pen-mode-street-standard"]').trigger('click')
     await configuration.get('[data-testid="pen-mode-yard-customer"]').trigger('click')
     expect(configuration.find('textarea[name="street-pen-note"]').exists()).toBe(false)

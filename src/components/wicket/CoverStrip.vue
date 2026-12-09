@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import './shared/wicketOptionButton.css'
 import ColorSelectMenu from './shared/ColorSelectMenu.vue'
 import { formatMaterialPrice } from './shared/materialPrice'
 import { computed, onMounted, onUnmounted, ref } from 'vue'
@@ -191,8 +192,8 @@ onMounted(async () => {
       <div class="mx-auto w-full max-w-[600px]">
         <h3 id="cover-strip-choice" class="mb-3 text-center text-xl font-semibold">Нужен ли нащельник?</h3>
         <div role="group" aria-labelledby="cover-strip-choice" class="grid grid-cols-1 gap-3 p-1 sm:grid-cols-2">
-          <button type="button" class="cover-strip-option" :aria-pressed="!rows.length" @click="none">Не требуется</button>
-          <button type="button" class="cover-strip-option" :disabled="rows.length >= 4" @click="add">Добавить нащельник</button>
+          <button type="button" class="wicket-option-button" :aria-pressed="!rows.length" @click="none">Не требуется</button>
+          <button type="button" class="wicket-option-button" :disabled="rows.length >= 4" @click="add">Добавить нащельник</button>
         </div>
         <p class="mt-2 text-center text-sm text-gray-600">Можно добавить до четырёх нащельников, в том числе одинаковых.</p>
       </div>
@@ -238,25 +239,6 @@ onMounted(async () => {
 </template>
 
 <style scoped>
-.cover-strip-option {
-  cursor: pointer;
-  border: 2px solid #e5e7eb;
-  border-radius: 12px;
-  background: white;
-  padding: 12px;
-  font-size: 14px;
-  font-weight: 600;
-  text-align: center;
-}
-.cover-strip-option:hover:not(:disabled) { border-color: #93c5fd; }
-.cover-strip-option[aria-pressed="true"] {
-  border-color: #3b82f6;
-  box-shadow: 0 0 0 3px rgb(59 130 246 / 15%);
-  background: #eff6ff;
-}
-.cover-strip-option:focus-visible { outline: 2px solid #2563eb; outline-offset: 3px; }
-.cover-strip-option:disabled { cursor: not-allowed; opacity: .6; }
-
 .cover-strip-fields {
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
 }

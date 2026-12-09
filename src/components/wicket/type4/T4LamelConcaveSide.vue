@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import '../shared/wicketOptionButton.css'
 import { onMounted, ref } from 'vue'
 import { saveWicketData } from '../../../app/api/wicket'
 import { useCalculation } from '../../../composables/useCalculation'
@@ -56,7 +57,7 @@ onMounted(() => calc.setActivePage('page2_lamel_concave_side'))
           v-for="option in options"
           :key="option.code"
           type="button"
-          class="mounting-option"
+          class="wicket-option-button"
           :aria-pressed="selected === option.code"
           :disabled="saving"
           @click="selected = option.code"
@@ -66,24 +67,3 @@ onMounted(() => calc.setActivePage('page2_lamel_concave_side'))
     </div>
   </div>
 </template>
-
-<style scoped>
-.mounting-option {
-  cursor: pointer;
-  border: 2px solid #e5e7eb;
-  border-radius: 12px;
-  background: white;
-  padding: 12px;
-  font-size: 14px;
-  font-weight: 600;
-  text-align: center;
-}
-.mounting-option:hover:not(:disabled) { border-color: #93c5fd; }
-.mounting-option[aria-pressed="true"] {
-  border-color: #3b82f6;
-  box-shadow: 0 0 0 3px rgb(59 130 246 / 15%);
-  background: #eff6ff;
-}
-.mounting-option:focus-visible { outline: 2px solid #2563eb; outline-offset: 3px; }
-.mounting-option:disabled { cursor: not-allowed; opacity: .6; }
-</style>

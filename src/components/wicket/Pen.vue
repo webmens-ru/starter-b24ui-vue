@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import './shared/wicketOptionButton.css'
 import './shared/catalogTable.css'
 import { formatMaterialPrice } from './shared/materialPrice'
 import MaterialSortHeader from './shared/MaterialSortHeader.vue'
@@ -306,8 +307,7 @@ onMounted(async () => {
           <button v-for="option in ADDITIONAL_PEN_MODES" :key="option.value" type="button"
             :data-testid="`pen-mode-${side.code}-${option.value}`"
             :aria-pressed="side.mode === option.value"
-            class="rounded-xl border-2 px-4 py-4 font-semibold"
-            :class="side.mode === option.value ? 'border-blue-500 bg-blue-50' : 'border-gray-200 bg-white'"
+            class="wicket-option-button"
             @click="selectMode(index, option.value)">
             {{ option.label }}
           </button>
