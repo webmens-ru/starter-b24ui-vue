@@ -49,6 +49,7 @@ function openModal(msg: string, title = 'Внимание') {
 const stolbOptions      = ref<PipeOption[]>([])
 const postsChoice = ref<0 | 1 | 'special' | null>(null)
 const specialPostsNote = ref('')
+const postsNoteError = ref(false)
 const effectivePosts = computed(() => postsChoice.value === 'special' ? 0 : postsChoice.value)
 const stolbId          = ref<string>('')
 const showStolbList = computed(() => postsChoice.value === 1)
@@ -223,6 +224,7 @@ async function onNalichieChange() {
   ++editVersion
   calc.postsPresenceProblem.value = null
   specialPostsNote.value = ''
+  postsNoteError.value = false
   syncPostFields()
   await save()
 }
@@ -381,6 +383,7 @@ watch([postsChoice, stolbId, openingOptionId, peremichkaPolozheniyeId, assortmen
 
 async function save(version = editVersion): Promise<boolean> {
   if (saving.value || !isCurrent() || version !== editVersion) return false
+  if (effectivePosts.value === 0 && !specialPostsNote.value.trim()) return false
   saveError.value = ''
   const problem = selectionProblem()
   if (problem) {
@@ -437,6 +440,8 @@ async function save(version = editVersion): Promise<boolean> {
 // ─── Кнопка «Далее» ──────────────────────────────────────────────────────────
 async function validateAndSave(): Promise<boolean> {
   if (!isCurrent()) return false
+  postsNoteError.value = effectivePosts.value === 0 && !specialPostsNote.value.trim()
+  if (postsNoteError.value) return false
   const problem = selectionProblem() || postProfileProblem.value || jumperProfileProblem.value
   if (problem) {
     openModal(problem)
@@ -554,15 +559,19 @@ onMounted(async () => {
           </label>
         </div>
         <div v-if="effectivePosts === 0" class="w-full space-y-2">
-          <label for="specialPostsNote" class="block text-sm font-semibold">Примечание</label>
+          <label for="specialPostsNote" class="block text-sm font-semibold">Примечание <span aria-hidden="true">*</span></label>
           <textarea
             id="specialPostsNote"
             :placeholder="postsChoice === 'special' ? 'Укажите размеры, профиль и особенности изготовления нестандартных столбов' : 'Укажите, к чему и как крепить калитку'"
             v-model="specialPostsNote"
+            required
+            :aria-invalid="postsNoteError"
+            @input="postsNoteError = false"
             :rows="postsChoice === 'special' ? 5 : 3"
             maxlength="1000"
-            class="block w-full rounded border border-gray-300 bg-white px-3 py-2"
+            class="block w-full rounded border border-gray-300 bg-white px-3 py-2 aria-invalid:border-red-500"
           />
+          <p v-if="postsNoteError" role="alert" class="text-sm text-red-500">Заполните примечание</p>
         </div>
         <div v-show="showStolbList" class="stolb-select-wrap">
           <span class="text-sm font-semibold whitespace-nowrap">Столб:</span>

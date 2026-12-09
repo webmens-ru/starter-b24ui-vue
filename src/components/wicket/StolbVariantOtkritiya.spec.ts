@@ -52,6 +52,7 @@ describe('StolbVariantOtkritiya navigation', () => {
     calc.productRowId.value = 7
     calc.modelId.value = '1'
     calc.hasStolby.value = 0
+    calc.specialPostsNote.value = 'Крепление к стене'
     calc.peremichkaPolozheniyeId.value = '1733'
     calc.jumperPlacement.value = 'none'
     vi.mocked(saveWicketData).mockClear()
@@ -80,17 +81,26 @@ describe('StolbVariantOtkritiya navigation', () => {
     expect(wrapper.get('input[value="special"]').element).toHaveProperty('checked', true)
     const note = wrapper.get('textarea#specialPostsNote')
     expect(note.element).toHaveProperty('value', 'Монтаж на существующее ограждение')
+    await note.setValue(' ')
+    expect(await validateBeforeLeave(wrapper)).toBe(false)
     await note.setValue('Монтаж на существующее ограждение\nУточнить крепёж')
     expect(await validateBeforeLeave(wrapper)).toBe(true)
     expect(saveWicketData).toHaveBeenLastCalledWith(expect.objectContaining({
       hasStolby: 0, stolbId: null, specialPostsConfiguration: 1,
       specialPostsNote: 'Монтаж на существующее ограждение\nУточнить крепёж',
     }))
+    vi.mocked(saveWicketData).mockClear()
     await wrapper.get('input[type="radio"][value="0"]').setValue()
     await flushPromises()
     expect(wrapper.get('textarea#specialPostsNote').element).toHaveProperty('value', '')
+    expect(saveWicketData).not.toHaveBeenCalled()
+    await wrapper.get('textarea#specialPostsNote').setValue('   ')
+    expect(await validateBeforeLeave(wrapper)).toBe(false)
+    expect(wrapper.get('[role="alert"]').text()).toContain('Заполните примечание')
+    await wrapper.get('textarea#specialPostsNote').setValue('Крепление к стене')
+    expect(await validateBeforeLeave(wrapper)).toBe(true)
     expect(saveWicketData).toHaveBeenLastCalledWith(expect.objectContaining({
-      hasStolby: 0, specialPostsConfiguration: 0, specialPostsNote: null,
+      hasStolby: 0, specialPostsConfiguration: 0, specialPostsNote: 'Крепление к стене',
     }))
     wrapper.unmount()
   })
@@ -192,6 +202,8 @@ describe('StolbVariantOtkritiya navigation', () => {
     expect(calc.gapId.value).toBe(17)
     expect(calc.numberOfSticksYard.value).toBe(8)
     expect(wrapper.emitted('next')).toBeUndefined()
+    await wrapper.get('textarea#specialPostsNote').setValue('Крепление к стене')
+    expect(await validateBeforeLeave(wrapper)).toBe(false)
     expect(await validateBeforeLeave(wrapper)).toBe(true)
     expect(vi.mocked(saveWicketData).mock.lastCall?.[0]).toMatchObject({ hasStolby: 0, gapId: null, numberOfSticksYard: null })
     expect(calc.gapId.value).toBeNull()
@@ -645,6 +657,8 @@ describe('StolbVariantOtkritiya navigation', () => {
     expect(saveWicketData).toHaveBeenLastCalledWith(expect.objectContaining({ hasStolby: 1 }))
     await wrapper.get('input[type="radio"][value="0"]').setValue()
     await flushPromises()
+    await wrapper.get('textarea#specialPostsNote').setValue('Крепление к стене')
+    expect(await validateBeforeLeave(wrapper)).toBe(true)
     expect(saveWicketData).toHaveBeenLastCalledWith(expect.objectContaining({ hasStolby: 0 }))
   })
 
