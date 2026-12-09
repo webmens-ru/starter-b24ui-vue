@@ -124,7 +124,10 @@ describe('wicket root/accessory version flow', () => {
     })
     await lockPresence.find('input[name="lock-presence"][value="1"]').setValue()
     await vi.waitFor(() => expect(serverLockVersion).toBe(4))
+    await flushPromises()
     await lockPresence.find('input[name="providesLock"][value="customer"]').setValue()
+    await lockPresence.get('textarea#customerLockNote').setValue('Согласовать модель замка')
+    await lockPresence.vm.validateBeforeLeave()
     await vi.waitFor(() => expect(serverLockVersion).toBe(5))
     lockPresence.unmount()
 
@@ -198,6 +201,7 @@ describe('wicket root/accessory version flow', () => {
     const presence = mount(IsTherelock, mountOptions())
     await presence.find('input[name="lock-presence"][value="0"]').setValue()
     await vi.waitFor(() => expect(serverWicket.lockSetId).toBeNull())
+    await flushPromises()
     await presence.find('input[name="lock-presence"][value="1"]').setValue()
     await vi.waitFor(() => expect(serverLockVersion).toBe(32))
     expect(presence.find('input[name="providesLock"][value="manufacturer"]:checked').exists()).toBe(true)

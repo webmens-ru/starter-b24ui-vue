@@ -19,7 +19,6 @@ const presenceError = ref('')
 const providesLock = ref<string>('manufacturer')
 const customerLockNote = ref('')
 const noteError = ref('')
-const saving = ref(false)
 const pendingSelectionSaves = ref(0)
 
 const showLockDetails = computed(() => presence.value === 1)
@@ -79,7 +78,9 @@ function buildBlock() {
 }
 
 async function save(): Promise<boolean> {
-  if (saving.value || !isOptionPresence(presence.value)) return false
+  if (pendingSelectionSaves.value > 0 || !isOptionPresence(presence.value)) return false
+  const note = showCustomerLockNote.value ? customerLockNote.value.trim() : ''
+  if (showCustomerLockNote.value && !note) return false
   presenceError.value = ''
   const previous = {
     isThereLockName: calc.isThereLockName.value,
@@ -106,16 +107,16 @@ async function save(): Promise<boolean> {
       lockSetId: hasLockSet ? calc.lockSetId.value : null,
       providesLock: hasLockSet ? (calc.providesLock.value || null) : null,
       specialLockConfiguration: calc.specialLockConfiguration.value ? 1 : 0,
+      customerLockNote: note || null,
       lockInstaller: hasLockSet ? (calc.lockInstaller.value || null) : null,
       lockPenId: hasLockSet ? calc.lockPenId.value : null,
       lockPenMaterialItemId: hasLockSet ? calc.lockPenMaterialItemId.value : null,
       lockPenColorId: hasLockSet ? calc.lockPenColorId.value : null,
     })
-    if (!keepsCustomerNote) {
-      customerLockNote.value = ''
-      calc.customerLockNote.value = ''
-      noteError.value = ''
-    }
+    calc.customerLockNote.value = note
+    if (!keepsCustomerNote) customerLockNote.value = ''
+    noteError.value = ''
+    buildBlock()
   } catch (e) {
     calc.isThereLockName.value = previous.isThereLockName
     calc.isThereLock.value = previous.isThereLock
@@ -138,7 +139,10 @@ async function save(): Promise<boolean> {
     pendingSelectionSaves.value--
   }
 
-  if (calc.priceRetail.value) {
+  if (calc.priceRetail.value && (previous.isThereLock !== calc.isThereLock.value
+    || previous.providesLock !== calc.providesLock.value
+    || previous.specialLockConfiguration !== calc.specialLockConfiguration.value
+    || previous.lockInstaller !== calc.lockInstaller.value)) {
     try {
       const result = await recalculate({
         orderId: Number(calc.number.value),
@@ -164,29 +168,29 @@ onMounted(() => {
   customerLockNote.value = calc.customerLockNote.value
 })
 
-async function validateBeforeLeave(): Promise<boolean> {
+function onSelectionChange(): void {
+  noteError.value = ''
+  if (!showCustomerLockNote.value) void save()
+}
+
+async function validateBeforeLeave(direction?: 'back' | 'forward'): Promise<boolean> {
+  if (direction === 'back') return true
   const valid = isOptionPresence(presence.value)
   presenceError.value = valid ? '' : 'Выберите наличие замка'
-  if (!valid || saving.value || pendingSelectionSaves.value > 0) return false
-  if (showLockDetails.value && calc.lockInstaller.value !== 'manufacturer' && !await save()) {
-    return false
-  }
-  if (!showCustomerLockNote.value) return true
-
-  const note = customerLockNote.value.trim()
+  if (!valid || pendingSelectionSaves.value > 0) return false
   noteError.value = ''
-  if (note === calc.customerLockNote.value) return true
-  saving.value = true
-  try {
-    await saveWicketData({ ...calc.getCurrentProductRowContext(), customerLockNote: note || null })
-    calc.customerLockNote.value = note
-    return true
-  } catch {
-    noteError.value = 'Не удалось сохранить примечание. Повторите попытку.'
+  if (showCustomerLockNote.value && !customerLockNote.value.trim()) {
+    noteError.value = 'Заполните примечание к замку'
     return false
-  } finally {
-    saving.value = false
   }
+  const selectionChanged = presence.value !== calc.isThereLock.value
+    || (showLockDetails.value && (
+      providesLock.value !== (calc.specialLockConfiguration.value ? 'special' : calc.providesLock.value)
+      || calc.lockInstaller.value !== 'manufacturer'
+    ))
+  return selectionChanged || (showCustomerLockNote.value && customerLockNote.value.trim() !== calc.customerLockNote.value)
+    ? save()
+    : true
 }
 
 async function next(): Promise<void> {
@@ -203,7 +207,7 @@ defineExpose({ validateBeforeLeave })
     <div class="sticky-header-fill sticky top-0 z-10 pb-2 bg-gray-50 border-b border-gray-200 flex items-center justify-between flex-wrap gap-2">
       <B24Button label="Назад" color="air-secondary" @click="emit('back')" />
       <span class="text-2xl font-bold flex-1 text-center">Замок</span>
-      <B24Button label="Далее" color="air-secondary" :disabled="saving || pendingSelectionSaves > 0" @click="next" />
+      <B24Button label="Далее" color="air-secondary" :disabled="pendingSelectionSaves > 0" @click="next" />
     </div>
 
     <div class="flex flex-col gap-6" style="padding-inline: 4px;">
@@ -212,7 +216,7 @@ defineExpose({ validateBeforeLeave })
       <div>
         <div class="option-grid">
           <label v-for="option in presenceOptions" :key="option.value" class="lock-card">
-            <input v-model="presence" name="lock-presence" type="radio" :value="option.value" class="sr-only" :disabled="saving" @change="save" />
+            <input v-model="presence" name="lock-presence" type="radio" :value="option.value" class="sr-only" :disabled="pendingSelectionSaves > 0" @change="onSelectionChange" />
             <div class="card-content">
               <span class="block text-sm font-semibold text-center">{{ option.label }}</span>
             </div>
@@ -228,7 +232,7 @@ defineExpose({ validateBeforeLeave })
         <div>
           <div class="option-grid provider-grid">
             <label v-for="opt in providesOptions" :key="opt.value" class="lock-card">
-              <input v-model="providesLock" name="providesLock" type="radio" :value="opt.value" class="sr-only" :disabled="saving" @change="save" />
+              <input v-model="providesLock" name="providesLock" type="radio" :value="opt.value" class="sr-only" :disabled="pendingSelectionSaves > 0" @change="onSelectionChange" />
               <div class="card-content">
                 <span class="block text-sm font-semibold text-center">{{ opt.label }}</span>
               </div>
@@ -237,15 +241,18 @@ defineExpose({ validateBeforeLeave })
         </div>
 
         <div v-if="showCustomerLockNote" class="space-y-2">
-          <label for="customerLockNote" class="block text-sm font-semibold">Примечание</label>
+          <label for="customerLockNote" class="block text-sm font-semibold">Примечание <span aria-hidden="true">*</span></label>
           <textarea
             id="customerLockNote"
             :placeholder="providesLock === 'special' ? 'Опишите особую конфигурацию замка и требования к монтажу' : 'Укажите модель замка заказчика и особенности установки'"
             v-model="customerLockNote"
-            :disabled="saving"
+            required
+            :aria-invalid="!!noteError && !customerLockNote.trim()"
+            @input="noteError = ''"
+            :disabled="pendingSelectionSaves > 0"
             rows="5"
             maxlength="1000"
-            class="block w-full rounded border border-gray-300 bg-white px-3 py-2"
+            class="block w-full rounded border border-gray-300 bg-white px-3 py-2 aria-invalid:border-red-500"
           />
           <p v-if="noteError" role="alert" class="text-sm text-red-500">{{ noteError }}</p>
         </div>

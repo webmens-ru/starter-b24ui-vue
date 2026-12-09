@@ -48,9 +48,7 @@ describe('root lock numeric presence', () => {
     await wrapper.get('input[name="providesLock"][value="customer"]').setValue()
     await flushPromises()
     expect(wrapper.find('input[name="lockInstaller"]').exists()).toBe(false)
-    expect(saveWicketData).toHaveBeenLastCalledWith(expect.objectContaining({
-      providesLock: 'customer', lockInstaller: 'manufacturer',
-    }))
+    expect(saveWicketData).toHaveBeenCalledTimes(1)
     wrapper.unmount()
   })
 
@@ -64,15 +62,24 @@ describe('root lock numeric presence', () => {
     await flushPromises()
     expect(wrapper.find('input[name="lockInstaller"]').exists()).toBe(false)
     expect(calc.isThereLock.value).toBe(1)
-    expect(calc.lockSetId.value).toBeNull()
-    expect(calc.providesLock.value).toBe('customer')
-    expect(saveWicketData).toHaveBeenLastCalledWith(expect.objectContaining({
-      specialLockConfiguration: 1, providesLock: 'customer', lockSetId: null, lockInstaller: 'manufacturer',
-    }))
+    expect(saveWicketData).not.toHaveBeenCalled()
     await wrapper.get('textarea#customerLockNote').setValue('Особый замок\nСогласовать врезку')
     await wrapper.findAll('button').find(button => button.text() === 'Далее')!.trigger('click')
     await flushPromises()
-    expect(saveWicketData).toHaveBeenLastCalledWith(expect.objectContaining({ customerLockNote: 'Особый замок\nСогласовать врезку' }))
+    expect(saveWicketData).toHaveBeenLastCalledWith(expect.objectContaining({ specialLockConfiguration: 1, providesLock: 'customer', lockSetId: null, lockInstaller: 'manufacturer', customerLockNote: 'Особый замок\nСогласовать врезку' }))
+    wrapper.unmount()
+  })
+
+  it.each(['special', 'customer'])('blocks the %s lock without a note', async mode => {
+    const wrapper = mountPresence()
+    await flushPromises()
+    await wrapper.get(`input[name="providesLock"][value="${mode}"]`).setValue()
+    await wrapper.get('textarea#customerLockNote').setValue('   ')
+    await wrapper.findAll('button').find(button => button.text() === 'Далее')!.trigger('click')
+    await flushPromises()
+    expect(wrapper.get('[role="alert"]').text()).toContain('Заполните примечание')
+    expect(wrapper.emitted('next')).toBeUndefined()
+    expect(saveWicketData).not.toHaveBeenCalled()
     wrapper.unmount()
   })
 

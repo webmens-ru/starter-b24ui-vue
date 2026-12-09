@@ -277,6 +277,7 @@ describe('saveWicketData — данные передаются на бэк', () 
     calc.providesLock.value = 'customer'
     calc.lockInstaller.value = 'customer'
     calc.lockPenColorId.value = 7
+    calc.customerLockNote.value = 'Согласовать модель замка'
 
     const wrapper = mount(IsTherelock, {
       global: {
@@ -353,6 +354,8 @@ describe('saveWicketData — данные передаются на бэк', () 
     const wrapper = mount(IsTherelock, { global: { plugins: [testRouter], stubs: ['B24Button'] } })
     await new Promise(r => setTimeout(r, 100))
     await wrapper.find('input[name="providesLock"][value="customer"]').setValue()
+    await wrapper.get('textarea#customerLockNote').setValue('Согласовать модель замка')
+    await wrapper.vm.validateBeforeLeave()
     await new Promise(r => setTimeout(r, 100))
     expect(calc.lockSetId.value).toBeNull()
     expect(vi.mocked(saveWicketData).mock.calls[vi.mocked(saveWicketData).mock.calls.length - 1]?.[0]).toMatchObject({
@@ -375,6 +378,8 @@ describe('saveWicketData — данные передаются на бэк', () 
 
     await lockPresence.find('input[name="lock-presence"][value="1"]').setValue()
     await lockPresence.find('input[name="providesLock"][value="customer"]').setValue()
+    await lockPresence.get('textarea#customerLockNote').setValue('Согласовать модель замка')
+    await lockPresence.vm.validateBeforeLeave()
     await new Promise(r => setTimeout(r, 100))
 
     expect(calc.isThereLock.value).toBe(1)
@@ -461,6 +466,8 @@ describe('saveWicketData — данные передаются на бэк', () 
     vi.mocked(recalculate).mockClear()
 
     await wrapper.find('input[name="providesLock"][value="customer"]').setValue()
+    await wrapper.get('textarea#customerLockNote').setValue('Согласовать модель замка')
+    await wrapper.vm.validateBeforeLeave()
     await new Promise(r => setTimeout(r, 100))
 
     expect(calc.providesLock.value).toBe('manufacturer')
