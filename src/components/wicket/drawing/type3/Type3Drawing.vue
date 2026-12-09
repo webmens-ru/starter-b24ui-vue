@@ -21,7 +21,7 @@ const colorMode = ref<'realistic' | 'schematic'>('realistic')
 const viewSide = ref<'street' | 'yard'>('street')
 const facadePatternId = `type3-facade-${instanceId}`
 const yardPatternId = `type3-yard-${instanceId}`
-const upperNetPatternId = `type3-upper-net-pattern-${instanceId}`
+const netPositions = ['upper', 'lower'] as const
 
 const { geometry, error: drawingError } = useDrawingGeometry(() => buildType3Geometry({
   openingOrientation: calc.openingOrientation.value,
@@ -62,29 +62,37 @@ const { geometry, error: drawingError } = useDrawingGeometry(() => buildType3Geo
   colorYardHex: calc.colorYardHex.value,
   colorYardImage: calc.colorYardImage.value,
   fillSide: calc.fillSide.value,
+  lowerGrilleNetImage: calc.lowerGrilleNetImage.value,
   upperGrilleNetImage: calc.upperGrilleNetImage.value,
 }))
 
-const upperNetImageWidthToHeight = ref(1)
-const upperNetTileWidth = computed(() => Math.max(
-  1,
-  geometry.value.upperNetArea.height * upperNetImageWidthToHeight.value,
-))
-watch(
-  () => drawingError.value ? '' : geometry.value.upperNetImage,
-  (imageUrl) => {
-    upperNetImageWidthToHeight.value = 1
-    if (!imageUrl || typeof window === 'undefined') return
-
-    const image = new window.Image()
-    image.onload = () => {
-      if (drawingError.value || geometry.value.upperNetImage !== imageUrl || image.naturalHeight <= 0) return
-      upperNetImageWidthToHeight.value = image.naturalWidth / image.naturalHeight
-    }
-    image.src = imageUrl
-  },
-  { immediate: true },
-)
+const netImageRatios = ref({ upper: 1, lower: 1 })
+const netLayers = computed(() => drawingError.value ? [] : netPositions.flatMap(position => {
+  const area = geometry.value[`${position}NetArea`]
+  const image = geometry.value[`${position}NetImage`]
+  if (!area.visible || !image) return []
+  return [{
+    position, area, image,
+    patternId: `type3-${position}-net-pattern-${instanceId}`,
+    tileWidth: Math.max(1, area.height * netImageRatios.value[position]),
+  }]
+}))
+for (const position of netPositions) {
+  watch(
+    () => drawingError.value ? '' : geometry.value[`${position}NetImage`],
+    (url, _, onCleanup) => {
+      netImageRatios.value[position] = 1
+      if (!url || typeof window === 'undefined') return
+      const image = new window.Image()
+      onCleanup(() => { image.onload = null })
+      image.onload = () => {
+        if (image.naturalHeight > 0) netImageRatios.value[position] = image.naturalWidth / image.naturalHeight
+      }
+      image.src = url
+    },
+    { immediate: true },
+  )
+}
 
 const viewedFill = computed(() => viewSide.value === 'yard' && geometry.value.yard.visible
   ? geometry.value.yard
@@ -259,24 +267,12 @@ const jumperPresentation = computed(() => resolveJumperPresentation(
         </pattern>
       </defs>
 
-      <defs v-if="geometry.upperNetArea.visible && geometry.upperNetImage">
-        <pattern
-          :id="upperNetPatternId"
-          patternUnits="userSpaceOnUse"
-          :x="geometry.upperNetArea.x"
-          :y="geometry.upperNetArea.y"
-          :width="upperNetTileWidth"
-          :height="geometry.upperNetArea.height"
-        >
-          <image
-            data-testid="type3-upper-net-image"
-            :href="geometry.upperNetImage"
-            x="0"
-            y="0"
-            :width="upperNetTileWidth"
-            :height="geometry.upperNetArea.height"
-            preserveAspectRatio="xMidYMid meet"
-          />
+      <defs v-if="netLayers.length">
+        <pattern v-for="net in netLayers" :key="net.position"
+          :id="net.patternId" patternUnits="userSpaceOnUse" :x="net.area.x" :y="net.area.y"
+          :width="net.tileWidth" :height="net.area.height">
+          <image :data-testid="`type3-${net.position}-net-image`" :href="net.image"
+            x="0" y="0" :width="net.tileWidth" :height="net.area.height" preserveAspectRatio="xMidYMid meet" />
         </pattern>
       </defs>
 
@@ -310,18 +306,10 @@ const jumperPresentation = computed(() => resolveJumperPresentation(
           </template>
         </template>
       </g>
-      <rect
-        v-if="geometry.upperNetArea.visible && geometry.upperNetImage"
-        data-testid="type3-upper-net-background"
-        v-bind="geometry.upperNetArea"
-        :fill="displayedFrameColor"
-      />
-      <rect
-        v-if="geometry.upperNetArea.visible && geometry.upperNetImage"
-        data-testid="type3-upper-net"
-        v-bind="geometry.upperNetArea"
-        :fill="`url(#${upperNetPatternId})`"
-      />
+      <template v-for="net in netLayers" :key="net.position">
+        <rect :data-testid="`type3-${net.position}-net-background`" v-bind="net.area" :fill="displayedFrameColor" />
+        <rect :data-testid="`type3-${net.position}-net`" v-bind="net.area" :fill="`url(#${net.patternId})`" />
+      </template>
       </template><template #inner>
       <g data-testid="type3-frame" :fill="displayedFrameColor" stroke="#20242a" stroke-width="1">
         <rect v-for="(part, index) in geometry.innerVertical" :key="`detail-4-${index}`" data-testid="type3-detail-4" v-bind="part" />

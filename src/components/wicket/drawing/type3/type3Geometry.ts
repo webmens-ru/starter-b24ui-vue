@@ -43,6 +43,7 @@ export interface Type3DrawingSource extends DrawingPipeSource {
   colorYardHex?: unknown
   colorYardImage?: unknown
   fillSide?: unknown
+  lowerGrilleNetImage?: unknown
   upperGrilleNetImage?: unknown
 }
 
@@ -67,6 +68,8 @@ export interface Type3Geometry {
   yardEdgeTrimWidth: number | null
   yardTrimAvailable: boolean
   rails: { lower: VisibleRect; upper: VisibleRect; vertical: VisibleRect }
+  lowerNetArea: VisibleRect
+  lowerNetImage: string
   upperNetArea: VisibleRect
   upperNetImage: string
   extraRail: VisibleRect & { placement: 'above' | 'behind' }
@@ -255,6 +258,11 @@ export function buildType3Geometry(source: Type3DrawingSource): Type3Geometry {
     yardEdgeTrimWidth,
     yardTrimAvailable,
     rails: { lower, upper, vertical },
+    lowerNetArea: {
+      ...rect(fillArea.x, lower.y + rail, fillArea.width, lowerHeight),
+      visible: lowerVisible && lowerHeight > 0,
+    },
+    lowerNetImage: lowerVisible ? text(source.lowerGrilleNetImage) : '',
     upperNetArea,
     upperNetImage: upperVisible ? text(source.upperGrilleNetImage) : '',
     extraRail: {

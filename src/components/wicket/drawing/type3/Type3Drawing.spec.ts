@@ -240,6 +240,26 @@ describe('Type3Drawing', () => {
     expect(wrapper.find('[data-testid="type3-jumper-background"]').exists()).toBe(false)
   })
 
+  it('shows the selected lower net on both sides before the main infill is selected', async () => {
+    const store = useWicketFormStore()
+    store.widthProyema = '900'
+    store.heightProyema = '2000'
+    store.shieldType = 'lowerNet'
+    store.heightLowerPart = '300'
+    store.fillSide = 0
+    const wrapper = mount(Type3Drawing)
+
+    expect(wrapper.find('[data-testid="type3-lower-net"]').exists()).toBe(false)
+    store.lowerGrilleNetImage = '/lower.png'
+    await wrapper.vm.$nextTick()
+    const net = wrapper.get('[data-testid="type3-lower-net"]')
+    expect(net.attributes('height')).toBe('300')
+    expect(wrapper.get('[data-testid="type3-lower-net-image"]').attributes('href')).toBe('/lower.png')
+    await wrapper.get('[data-testid="type3-drawing-view-yard"]').setValue()
+    expect(wrapper.find('[data-testid="type3-lower-net"]').exists()).toBe(true)
+    wrapper.unmount()
+  })
+
   it.each(['upperAndLowerNet', 'upperNet'] as const)('рисует верхнюю сетку %s за рамой и сохраняет её при скрытии штакетин', async (shieldType) => {
     const store = useWicketFormStore()
     store.widthProyema = '600'
