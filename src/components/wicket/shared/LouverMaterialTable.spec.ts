@@ -79,7 +79,7 @@ it('distinguishes loading from empty states', async () => {
 
 it('sorts visible material columns in both directions and keeps selection by ID', async () => {
   const wrapper = create({ rows: [{ ...first, price: 250 }, { ...second, price: 80 }], selectedId: 1 })
-  expect(wrapper.findAll('thead th').map(cell => cell.text())).toEqual(['Выбрать ↕', 'Форма ↕', 'Материал ↕', 'Тип покрытия ↕', 'Цена за пог. м ↓'])
+  expect(wrapper.findAll('thead th').map(cell => cell.text())).toEqual(['Выбор ↕', 'Наименование ↕', 'Форма ↕', 'Тип покрытия ↕', 'Цена за пог. м ↓'])
   expect(wrapper.findAll('tbody tr').map(row => row.attributes('data-material-id'))).toEqual(['1', '2'])
   await wrapper.get('[data-material-sort="price"]').trigger('click')
   expect(wrapper.findAll('tbody tr').map(row => row.attributes('data-material-id'))).toEqual(['2', '1'])

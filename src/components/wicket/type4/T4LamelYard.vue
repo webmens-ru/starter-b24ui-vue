@@ -238,12 +238,12 @@ onMounted(async () => {
 })
 
 const columns = [
-  { code: 'selected', label: 'Выбрать', value: isSelected },
+  { code: 'selected', label: 'Выбор', value: isSelected },
+  { code: 'material', label: 'Наименование', value: (row: LamelRow) => row.material },
   { code: 'company', label: 'Производитель материала', value: (row: LamelRow) => row.company },
-  { code: 'material', label: 'Материал', value: (row: LamelRow) => row.material },
   { code: 'width', label: 'Ширина ламели', value: (row: LamelRow) => numericMaterialValue(row.width) },
-  { code: 'typeOfCoating', label: 'Тип покрытия', value: (row: LamelRow) => row.typeOfCoating },
   { code: 'colorTitles', label: 'Цвет', value: (row: LamelRow) => row.colorTitles?.join(', ') || row.color },
+  { code: 'typeOfCoating', label: 'Тип покрытия', value: (row: LamelRow) => row.typeOfCoating },
   { code: 'price', label: 'Цена за м²', value: (row: LamelRow) => numericMaterialValue(row.price) },
 ]
 const { sortColumn, sortDirection, sortedRows, sortBy } = useMaterialTableSort(() => rows.value, columns, () => pagination.value, () => goToPage(1))
@@ -333,11 +333,11 @@ const displayedRows = computed(() => {
                   @change="isSelected(row) ? deselectRow() : selectRow(row)"
                 />
               </td>
-              <td>{{ row.company }}</td>
               <td class="font-semibold">{{ row.material }}</td>
+              <td>{{ row.company }}</td>
               <td>{{ row.width }}</td>
-              <td>{{ row.typeOfCoating }}</td>
               <td>{{ row.colorTitles?.join(', ') || row.color }}</td>
+              <td>{{ row.typeOfCoating }}</td>
               <td class="text-right whitespace-nowrap">{{ formatMaterialPrice(row.price) }}</td>
             </tr>
             <tr v-if="isSelected(row)" class="bg-gray-50">

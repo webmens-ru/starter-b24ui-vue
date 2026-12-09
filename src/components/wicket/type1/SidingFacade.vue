@@ -274,8 +274,8 @@ onMounted(async () => {
 })
 
 const columns = [
-  { code: 'selected', label: 'Выбрать', value: isSelected },
-  { code: 'material', label: 'Материал', value: (row: SidingRow) => row.material },
+  { code: 'selected', label: 'Выбор', value: isSelected },
+  { code: 'material', label: 'Наименование', value: (row: SidingRow) => row.material },
   { code: 'sidingFormTitle', label: 'Форма сайдинга', value: (row: SidingRow) => row.sidingFormTitle ?? '—' },
   { code: 'typeOfCoating', label: 'Тип покрытия', value: (row: SidingRow) => row.typeOfCoating },
   { code: 'price', label: 'Цена за м²', value: (row: SidingRow) => numericMaterialValue(row.priceM2) },

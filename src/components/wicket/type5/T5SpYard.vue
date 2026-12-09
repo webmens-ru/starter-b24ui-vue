@@ -177,13 +177,13 @@ onMounted(async () => {
 })
 
 const columns = [
-  { code: 'selected', label: 'Выбрать', value: isSelected },
+  { code: 'selected', label: 'Выбор', value: isSelected },
+  { code: 'material', label: 'Наименование', value: (row: SpRow) => row.material },
   { code: 'company', label: 'Производитель материала', value: (row: SpRow) => row.company },
-  { code: 'material', label: 'Материал', value: (row: SpRow) => row.material },
   { code: 'thickness', label: 'Толщина листа', value: (row: SpRow) => numericMaterialValue(row.thickness) },
   { code: 'width', label: 'Ширина', value: (row: SpRow) => numericMaterialValue(row.width) },
-  { code: 'typeOfCoating', label: 'Тип покрытия', value: (row: SpRow) => row.typeOfCoating },
   { code: 'color', label: 'Цвет', value: (row: SpRow) => row.color },
+  { code: 'typeOfCoating', label: 'Тип покрытия', value: (row: SpRow) => row.typeOfCoating },
   { code: 'price', label: 'Цена за м²', value: (row: SpRow) => numericMaterialValue(row.priceM2) },
 ]
 const { sortColumn, sortDirection, sortedRows, sortBy } = useMaterialTableSort(() => rows.value, columns, () => pagination.value, () => goToPage(1))
@@ -278,12 +278,12 @@ const displayedRows = computed(() => {
                   @change="isSelected(row) ? deselectRow() : selectRow(row)"
                 />
               </td>
-              <td class="border border-gray-300 px-2 py-1">{{ row.company }}</td>
               <td class="border border-gray-300 px-2 py-1">{{ row.material }}</td>
+              <td class="border border-gray-300 px-2 py-1">{{ row.company }}</td>
               <td class="border border-gray-300 px-2 py-1">{{ row.thickness }}</td>
               <td class="border border-gray-300 px-2 py-1">{{ row.width }}</td>
-              <td class="border border-gray-300 px-2 py-1">{{ row.typeOfCoating }}</td>
               <td class="border border-gray-300 px-2 py-1">{{ row.color }}</td>
+              <td class="border border-gray-300 px-2 py-1">{{ row.typeOfCoating }}</td>
               <td class="border border-gray-300 px-2 py-1">{{ row.priceM2 ?? '' }}</td>
             </tr>
             <FixedFillingColorRow v-if="isSelected(row)" :color="row.color" :columns="columns.length" />

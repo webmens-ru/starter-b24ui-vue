@@ -40,9 +40,9 @@ function toggle(row: LouverMaterial): void {
   else emit('select', row)
 }
 const columns = [
-  { code: 'selected', label: 'Выбрать', value: (row: LouverMaterial) => props.selectedId === row.id },
+  { code: 'selected', label: 'Выбор', value: (row: LouverMaterial) => props.selectedId === row.id },
+  { code: 'material', label: 'Наименование', value: (row: LouverMaterial) => row.material },
   { code: 'formName', label: 'Форма', value: (row: LouverMaterial) => row.formName },
-  { code: 'material', label: 'Материал', value: (row: LouverMaterial) => row.material },
   { code: 'typeOfCoating', label: 'Тип покрытия', value: (row: LouverMaterial) => row.typeOfCoating },
   { code: 'price', label: 'Цена за пог. м', value: (row: LouverMaterial) => numericMaterialValue(row.price) },
 ]
@@ -81,8 +81,8 @@ const displayedRows = computed(() => {
                     :aria-label="`Выбрать материал ${row.manufacturerName} ${row.formName} ${row.marking}`"
                     class="accent-blue-600" @change="toggle(row)" />
                 </td>
-                <td>{{ row.formName }}</td>
                 <td>{{ row.material }}</td>
+                <td>{{ row.formName }}</td>
                 <td>{{ row.typeOfCoating }}</td>
                 <td class="text-right whitespace-nowrap">{{ formatMaterialPrice(row.price) }}</td>
               </tr>

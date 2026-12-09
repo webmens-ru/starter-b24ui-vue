@@ -39,8 +39,8 @@ function typeLabel(row: ProfnastilRow): string {
 }
 
 const columns = [
-  { code: 'selected', label: 'Выбрать', value: isSelected },
-  { code: 'profileTypeName', label: 'Тип профнастила', value: typeLabel },
+  { code: 'selected', label: 'Выбор', value: isSelected },
+  { code: 'profileTypeName', label: 'Наименование', value: typeLabel },
   { code: 'typeOfCoating', label: 'Тип покрытия', value: (row: ProfnastilRow) => row.typeOfCoating },
   { code: 'price', label: 'Цена за м²', value: (row: ProfnastilRow) => numericMaterialValue(row.priceM2) },
 ]

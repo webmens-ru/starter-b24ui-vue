@@ -168,8 +168,8 @@ onMounted(async () => {
 })
 
 const columns = [
-  { code: 'selected', label: 'Выбрать', value: isSelected },
-  { code: 'material', label: 'Материал', value: (row: ProfnastilRow) => row.material },
+  { code: 'selected', label: 'Выбор', value: isSelected },
+  { code: 'material', label: 'Наименование', value: (row: ProfnastilRow) => row.material },
   { code: 'typeOfCoating', label: 'Тип покрытия', value: (row: ProfnastilRow) => row.typeOfCoating },
   { code: 'price', label: 'Цена за м²', value: (row: ProfnastilRow) => numericMaterialValue(row.priceM2) },
 ]

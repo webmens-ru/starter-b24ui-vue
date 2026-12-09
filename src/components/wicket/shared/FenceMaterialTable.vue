@@ -40,9 +40,9 @@ function toggleRow(row: FenceRow): void {
 function goToPage(page: number): void { emit('page', page) }
 
 const columns = [
-  { code: 'selected', label: 'Выбрать', value: isSelected },
+  { code: 'selected', label: 'Выбор', value: isSelected },
+  { code: 'profileMarking', label: 'Наименование', value: (row: FenceRow) => row.profileMarking ?? row.material ?? '—' },
   { code: 'fenceFormName', label: 'Форма', value: (row: FenceRow) => row.fenceFormName },
-  { code: 'profileMarking', label: 'Тип', value: (row: FenceRow) => row.profileMarking ?? row.material ?? '—' },
   { code: 'typeOfCoating', label: 'Тип покрытия', value: (row: FenceRow) => row.typeOfCoating },
   { code: 'price', label: 'Цена за пог. м', value: (row: FenceRow) => numericMaterialValue(row.price) },
 ]
@@ -106,8 +106,8 @@ const displayedRows = computed(() => {
                   @change="toggleRow(row)"
                 />
               </td>
-              <td>{{ row.fenceFormName }}</td>
               <td class="font-semibold">{{ row.profileMarking ?? row.material ?? '—' }}</td>
+              <td>{{ row.fenceFormName }}</td>
               <td>{{ row.typeOfCoating }}</td>
               <td class="text-right whitespace-nowrap">{{ formatMaterialPrice(row.price) }}</td>
             </tr>

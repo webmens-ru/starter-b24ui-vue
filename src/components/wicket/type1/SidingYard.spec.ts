@@ -214,8 +214,8 @@ describe('SidingYard', () => {
       'Тип покрытия',
     ])
     expect(wrapper.findAll('thead th').map(item => item.text())).toEqual([
-      'Выбрать ↕',
-      'Материал ↕',
+      'Выбор ↕',
+      'Наименование ↕',
       'Форма сайдинга ↕',
       'Тип покрытия ↕',
       'Цена за м² ↓',
