@@ -2,6 +2,7 @@
 import { shallowRef, ref, computed, onMounted, onUnmounted, watch, provide, type Component } from 'vue'
 import { useRoute } from 'vue-router'
 import { ru } from '@bitrix24/b24ui-nuxt/locale'
+import { revealSelectedFillingMaterial } from './revealSelectedFillingMaterial'
 import { withoutSummaryBlock } from '../../app/summaryCodes'
 import { isPositiveSafeInteger, parsePositiveDecimalId } from '../../app/positiveDecimalId'
 import { navigateToProductRows } from '../../app/productRowReturnNavigation'
@@ -300,6 +301,11 @@ function getPrevPage(from: string): string | null {
   return props.route.prev(from, getNavState())
 }
 
+const stepContent = ref<HTMLElement | null>(null)
+watch([activePage, loadPending, stepContent], ([, pending, element], _, onCleanup) => {
+  if (!pending && element) onCleanup(revealSelectedFillingMaterial(element))
+}, { flush: 'post' })
+
 function switchTo(page: string) {
   if (page === 'page12') return
   const component = page === 'page_additional_materials' ? AdditionalMaterials : props.stepComponents[page]
@@ -593,7 +599,7 @@ async function goBack(): Promise<void> {
             </PricePanel>
           </div>
         </Teleport>
-        <main class="wicket-step relative flex-1 overflow-y-auto p-[10px]">
+        <main ref="stepContent" class="wicket-step relative flex-1 overflow-y-auto p-[10px]">
           <component
             v-if="!loadPending && currentComponent"
             :is="currentComponent"

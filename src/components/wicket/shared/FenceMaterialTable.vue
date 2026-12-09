@@ -78,7 +78,7 @@ const displayedRows = computed(() => {
       />
     </div>
 
-    <div class="catalog-table-container filling-table-scroll" tabindex="0">
+    <div class="catalog-table-container filling-table-scroll" tabindex="0" :aria-busy="loading">
       <table class="catalog-table">
         <thead class="sticky top-0 z-[9]">
           <tr>
