@@ -164,17 +164,12 @@ export function coverStripSection(): WicketRouteSection {
   return result
 }
 
-export function calculateSection(): WicketRouteSection {
-  return section('page12', 'Рассчитать', 'end', ['price'])
-}
-
 export function standardTailSections(): WicketRouteSection[] {
   return [
     paintingSection(),
     lockSection(),
     penSection(),
     coverStripSection(),
-    section('page_additional_materials', 'Дополнительные материалы', 'additional-materials', []),
-    calculateSection(),
+    section('page_additional_materials', 'Дополнительные материалы', 'additional-materials', ['price']),
   ]
 }

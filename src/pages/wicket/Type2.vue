@@ -15,7 +15,6 @@ import LockType from '../../components/wicket/LockType.vue'
 import CoverStrip from '../../components/wicket/CoverStrip.vue'
 import Pen from '../../components/wicket/Pen.vue'
 import PenConfiguration from '../../components/wicket/PenConfiguration.vue'
-import End from '../../components/wicket/End.vue'
 import { type2Route } from './type2Route'
 
 const stepComponents: Record<string, Component> = {
@@ -34,7 +33,6 @@ const stepComponents: Record<string, Component> = {
   page10: PenConfiguration,
   page_pen_catalog: Pen,
   page_cover_strip: CoverStrip,
-  page12: End,
 }
 </script>
 

@@ -239,11 +239,11 @@ describe('WicketWizardPage guarded navigation', () => {
     expect(c.activePage.value).toBe('page7'); wrapper.unmount()
   })
 
-  it('restores a pending calculation page onto the cover-strip step after reload', async () => {
+  it('opens the first step for a saved calculation with pending cover colors', async () => {
     mocks.loadWicketData.mockResolvedValueOnce({ orderId: 42, productRowId: 7, modelId: '1', activePage: 'page12', reachedStep: 'page12', visitedPages: ['page7', 'page_cover_strip', 'page12'], coverStrips: [{ materialItemId: 10, parameters: [{ attributeId: 5, colorId: 2 }], frameColorToken: 'a'.repeat(64), requiresColorConfirmation: true }] })
     const wrapper = mountNavigationPage()
     await wrapper.setProps({ stepComponents: { page7: GuardedStep, page12: EmptyStep, page_cover_strip: EmptyStep } }); await flushPromises()
-    expect(useCalculation().activePage.value).toBe('page_cover_strip'); wrapper.unmount()
+    expect(useCalculation().activePage.value).toBe('page7'); wrapper.unmount()
   })
 
   it('awaits the active step guard before a side-menu transition', async () => {
@@ -619,7 +619,7 @@ describe('WicketWizardPage mobile summary', () => {
     await flushPromises()
 
     const calc = useCalculation()
-    expect(calc.activePage.value).toBe('page12')
+    expect(calc.activePage.value).toBe('page7')
     expect(calc.typeLock.value).toBe('Комплект из каталога')
     expect(calc.lockPenId.value).toBeNull()
     expect(calc.lockPenColorId.value).toBeNull()
@@ -667,7 +667,7 @@ describe('WicketWizardPage mobile summary', () => {
     await flushPromises()
 
     const calc = useCalculation()
-    expect(calc.activePage.value).toBe('page12')
+    expect(calc.activePage.value).toBe('page7')
     expect(calc.typeLock.value).toBe('Комплект из каталога')
     expect(calc.lockPenMaterialItemId.value).toBe(100081)
     expect(calc.lockPenId.value).toBe(81)
@@ -1059,10 +1059,13 @@ describe('WicketWizardPage mobile summary', () => {
       setup(_, { expose }) { expose({ validateBeforeLeave: guard, canRecoverLouverLayout: () => true }); return () => h('div', 'House') },
     })
     guard.mockResolvedValue(true as never)
-    const wrapper = mount(WicketWizardPage, { props: { stepComponents: { page7: EmptyStep, page2_facade_zhalyuzi: EmptyStep, page2_facade_zhalyuzi_layout: Recovery }, route: wicketRoute }, global: { stubs: { B24App: { template: '<div><slot /></div>' }, B24Modal: true, WicketMenu: true, DrawingPanel: true, CalculateTable: true, PricePanel: true } } })
+    const wrapper = mount(WicketWizardPage, { props: { stepComponents: { page7: EmptyStep, page2_facade_zhalyuzi: EmptyStep, page2_facade_zhalyuzi_layout: Recovery }, route: wicketRoute }, global: { stubs: { B24App: { template: '<div><slot /></div>' }, B24Modal: true, WicketMenu: MenuStub, DrawingPanel: true, CalculateTable: true, PricePanel: true } } })
     await flushPromises()
     useCalculation().modelId.value = '6'
     useCalculation().materialFacadeGlob.value = 'louver'
+    wrapper.findComponent(MenuStub).vm.$emit('select', { page: 'page2_facade_zhalyuzi_layout' })
+    await flushPromises()
+    guard.mockClear()
     const source = wrapper.findComponent(Recovery)
     source.vm.$emit('recover', 'page12'); await flushPromises()
     expect(useCalculation().activePage.value).toBe('page2_facade_zhalyuzi_layout')

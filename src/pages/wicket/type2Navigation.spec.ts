@@ -171,7 +171,7 @@ describe('type2Navigation', () => {
     expect(getNextPage('page_lock_type', state())).toBe('page10')
     expect(getPrevPage('page10', state())).toBe('page_lock_type')
     expect(getNextPage('page10', state())).toBe('page_cover_strip')
-    expect(getPrevPage('page12', state())).toBe('page_additional_materials')
+    expect(getPrevPage('page12', state())).toBeNull()
     expect(menuPages).not.toContain('page11')
   })
 })

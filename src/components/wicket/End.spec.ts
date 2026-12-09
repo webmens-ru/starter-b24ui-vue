@@ -199,6 +199,25 @@ describe('End order composition navigation', () => {
     target.remove()
   })
 
+  it('calculates in the materials step without rendering the final screen', async () => {
+    const calc = useCalculation()
+    calc.setActivePage('page_additional_materials')
+    const wrapper = mount(End, {
+      props: { embedded: true },
+      global: { stubs: { B24Button: ButtonStub, B24Modal: ModalStub, Transition: false } },
+    })
+    await flushPromises()
+    expect(mocks.saveWicketData).not.toHaveBeenCalled()
+    expect(wrapper.text()).not.toContain('Не сохранять расчёт')
+    await wrapper.findAll('button').find(button => button.text() === 'Рассчитать')!.trigger('click')
+    await flushPromises()
+    expect(mocks.finalCalculate).toHaveBeenCalledTimes(1)
+    expect(calc.activePage.value).toBe('page_additional_materials')
+    expect(calc.priceRetail.value).toBe('1000.00')
+    expect(wrapper.text()).not.toContain('Результат расчёта')
+    wrapper.unmount()
+  })
+
   it('deletes through the serialized wicket calculation API and returns to the order composition', async () => {
     const wrapper = mount(End, {
       global: { stubs: { B24Button: ButtonStub, B24Modal: ModalStub, Transition: false } },

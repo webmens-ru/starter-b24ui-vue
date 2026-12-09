@@ -49,6 +49,7 @@ it('adds, updates and removes materials of the current wicket using the order ro
 
   const wrapper = mount(AdditionalMaterials, { global: { stubs: {
     AddMaterialProductRow: true,
+    End: true,
     WicketMaterialsTable: true,
     B24Button: { props: ['label'], emits: ['click'], template: '<button @click="$emit(\'click\')">{{ label }}</button>' },
   } } })
@@ -77,15 +78,6 @@ it('adds, updates and removes materials of the current wicket using the order ro
   expect(deleteProductRow).toHaveBeenCalledWith({ orderId: 42, productRowId: 8, lockVersion: 2 })
   expect(requireWicketProductRowLockVersion(context)).toBe(6)
   expect(table.props('materials')).toEqual([])
-  const calculationTarget = document.createElement('div')
-  document.body.append(calculationTarget)
-  await wrapper.setProps({ calculationTarget })
   expect(wrapper.findAll('button').some(button => button.text() === 'Далее')).toBe(false)
-  expect(calculationTarget.textContent).toContain('К расчёту')
-  calculationTarget.querySelector('button')!.click()
-  expect(wrapper.emitted('next')).toHaveLength(1)
-  await wrapper.setProps({ calculationTarget: null })
-  expect(wrapper.findAll('button').some(button => button.text() === 'К расчёту')).toBe(true)
-  calculationTarget.remove()
   wrapper.unmount()
 })

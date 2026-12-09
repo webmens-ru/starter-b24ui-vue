@@ -8,6 +8,8 @@ import { WICKET_ROUTE_KEY } from '../../pages/wicket/wicketRoute'
 import { navigateToProductRows } from '../../app/productRowReturnNavigation'
 
 const props = defineProps<{
+  embedded?: boolean
+  disabled?: boolean
   orderButtonTarget?: HTMLElement | null
   calculateButtonTarget?: HTMLElement | null
 }>()
@@ -162,7 +164,7 @@ const sectionErrors = computed(() => {
 const allSectionsValid = computed(() => sectionErrors.value.length === 0)
 
 async function handleCalculate() {
-  if (calculating.value || deleting.value) return
+  if (props.disabled || calculating.value || deleting.value) return
   if (!allSectionsValid.value) {
     openErrModal(sectionErrors.value.join('\n'))
     return
@@ -181,6 +183,7 @@ async function handleCalculate() {
     await persistWizardProgress()
   } catch (e) {
     if (!isCurrentAction(generation)) return
+    if (props.embedded && isLockConflict(e)) return
     console.error('finalCalculate:', e)
     openErrModal(wicketFailureMessage(e, 'Произошла ошибка при выполнении расчёта.'))
   } finally {
@@ -219,6 +222,7 @@ async function confirmDelete() {
 
 // ─── Монтирование ─────────────────────────────────────────────────────────────
 onMounted(async () => {
+  if (props.embedded) return
   const generation = actionGeneration
   calc.setActivePage('page12')
   await persistWizardProgress()
@@ -236,7 +240,7 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <div class="flex flex-col gap-6">
+  <div :class="props.embedded ? 'contents' : 'flex flex-col gap-6'">
 
     <!-- Модалка: подтверждение удаления -->
     <B24Modal
@@ -267,7 +271,7 @@ onUnmounted(() => {
       </template>
     </B24Modal>
 
-    <div class="sticky-header-fill sticky top-0 z-10 grid grid-cols-[1fr_auto_1fr] items-center gap-2 border-b border-gray-200 bg-gray-50 pb-2">
+    <div v-if="!props.embedded" class="sticky-header-fill sticky top-0 z-10 grid grid-cols-[1fr_auto_1fr] items-center gap-2 border-b border-gray-200 bg-gray-50 pb-2">
       <B24Button label="Назад" color="air-secondary" class="justify-self-start" @click="emit('back')" />
       <h2 class="text-center text-2xl font-bold">Рассчитать</h2>
       <Teleport :to="props.orderButtonTarget ?? 'body'" :disabled="!props.orderButtonTarget">
@@ -282,14 +286,15 @@ onUnmounted(() => {
     </div>
 
     <!-- Сообщение -->
-    <div class="flex flex-col items-center gap-2 py-4 text-center">
+    <div v-if="!props.embedded" class="flex flex-col items-center gap-2 py-4 text-center">
       <h2 class="text-xl font-semibold">Параметры заполнены в полном объёме</h2>
       <h3 class="text-base text-gray-500">Выберите дальнейшие действия</h3>
     </div>
 
     <!-- Кнопки действий -->
-    <div class="flex flex-wrap gap-4 justify-center">
+    <div :class="props.embedded ? 'flex justify-end' : 'flex flex-wrap gap-4 justify-center'">
       <B24Button
+        v-if="!props.embedded"
         color="danger"
         size="lg"
         @click="showDeleteModal = true"
@@ -303,7 +308,7 @@ onUnmounted(() => {
           size="lg"
           :class="{ 'w-full justify-center': props.calculateButtonTarget }"
           :loading="calculating"
-          :disabled="loadingSavedPrice"
+          :disabled="loadingSavedPrice || props.disabled"
           @click="handleCalculate"
         >
           Рассчитать
@@ -314,7 +319,7 @@ onUnmounted(() => {
     <!-- Результат расчёта -->
     <Transition name="fade">
       <div
-        v-if="calculated"
+        v-if="calculated && !props.embedded"
         class="mx-auto mt-4 rounded-xl border border-blue-200 bg-blue-50 px-8 py-6 text-center shadow-sm"
       >
         <p class="text-sm text-gray-500 mb-3 font-medium uppercase tracking-wide">Результат расчёта</p>

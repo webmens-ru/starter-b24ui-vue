@@ -3,7 +3,6 @@ import { createPinia, setActivePinia } from 'pinia'
 import { reactive } from 'vue'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-import End from './End.vue'
 import WicketWizardPage from '../../pages/wicket/WicketWizardPage.vue'
 import type { WicketRouteDefinition } from '../../pages/wicket/wicketRoute'
 
@@ -61,7 +60,7 @@ describe('End lock-conflict integration', () => {
           modelId: '1',
           lockVersion: 4,
           activePage: 'page12',
-          visitedPages: ['page12'],
+          visitedPages: ['page7', 'page_additional_materials', 'page12'],
         }))
       }
       if (url === '/api/order/saved-price') {
@@ -77,52 +76,41 @@ describe('End lock-conflict integration', () => {
           orderTotals: { priceRetail: 0, priceDealer: 0 },
         }))
       }
+      if (url === '/api/product-row/index') return Promise.resolve(response({ productRows: [] }))
       return Promise.resolve(response({ items: [] }))
     })
-    api.post
-      .mockResolvedValueOnce(response({ lockVersion: 5 }))
-      .mockRejectedValueOnce({ response: { status: 409 } })
+    api.post.mockRejectedValueOnce({ response: { status: 409 } })
   })
 
-  it('propagates an End delete 409 through the registry to the wizard reload modal without retrying', async () => {
+  it('propagates a calculation conflict from materials to the wizard reload modal', async () => {
+    const MenuStub = { emits: ['select'], template: '<button @click="$emit(\'select\', { page: \'page_additional_materials\' })">Материалы</button>' }
     const wrapper = mount(WicketWizardPage, {
-      props: { stepComponents: { page1: EmptyStep, page12: End }, route: wicketRoute },
+      props: { stepComponents: { page7: EmptyStep }, route: wicketRoute },
       global: {
         stubs: {
           App: { template: '<div><slot /></div>' },
           B24App: { template: '<div><slot /></div>' },
           B24Button: ButtonStub,
+          Button: ButtonStub,
           B24Modal: ModalStub,
-          WicketMenu: true,
+          WicketMenu: MenuStub,
           DrawingPanel: true,
           CalculateTable: true,
           Transition: false,
         },
       },
     })
-    await vi.waitFor(() => expect(api.post).toHaveBeenCalledTimes(1))
+    await flushPromises()
+    await wrapper.findAll('button').find(button => button.text() === 'Материалы')!.trigger('click')
+    await flushPromises()
+    await wrapper.findAll('button').find(button => button.text() === 'Рассчитать')!.trigger('click')
     await flushPromises()
 
-    const deleteButton = wrapper.findAll('button').find(button => button.text().includes('Не сохранять расчёт'))
-    expect(deleteButton).toBeDefined()
-    await deleteButton!.trigger('click')
-    await flushPromises()
-
-    const confirmButton = [...document.body.querySelectorAll('button')]
-      .find(button => button.textContent?.includes('Да, удалить'))
-    expect(confirmButton).toBeDefined()
-    confirmButton!.click()
-    await flushPromises()
-
-    expect(api.post).toHaveBeenCalledTimes(2)
-    expect(api.post).toHaveBeenLastCalledWith('/api/wicket/type1/delete', {
-      orderId: 42,
-      productRowId: 7,
-      modelId: '1',
-      lockVersion: 5,
-    })
+    expect(api.post).toHaveBeenCalledTimes(1)
+    expect(api.post).toHaveBeenLastCalledWith('/api/order/calculate', expect.objectContaining({
+      orderId: 42, productRowId: 7, modelId: '1', lockVersion: 4,
+    }))
     expect(document.body.innerHTML).toContain('Требуется перезагрузка')
-    expect(document.body.innerHTML).not.toContain('Произошла ошибка при удалении расчёта.')
     wrapper.unmount()
   })
 })

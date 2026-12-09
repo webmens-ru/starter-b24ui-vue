@@ -9,11 +9,12 @@ import {
 } from '../../app/api/wicketProductRowLockVersion'
 import { useCalculation } from '../../composables/useCalculation'
 import AddMaterialProductRow, { type StandaloneMaterialSubmission } from '../order/AddMaterialProductRow.vue'
+import End from './End.vue'
 import WicketMaterialsTable from '../order/WicketMaterialsTable.vue'
 import { compositionPrice, formatOrderPrice } from '../order/orderPrice'
 
 const props = defineProps<{ calculationTarget?: HTMLElement | null }>()
-const emit = defineEmits<{ next: []; back: [] }>()
+const emit = defineEmits<{ back: [] }>()
 const calc = useCalculation()
 const context = calc.getCurrentProductRowContext()
 const result = ref<ProductRowListResponse | null>(null)
@@ -125,11 +126,7 @@ onUnmounted(() => { mounted = false })
       <h2 class="text-center text-xl font-bold sm:text-2xl">Дополнительные материалы</h2>
     </div>
 
-    <Teleport :to="props.calculationTarget ?? 'body'" :disabled="!props.calculationTarget">
-      <B24Button label="К расчёту" color="air-primary"
-        :class="props.calculationTarget ? 'w-full justify-center' : 'self-end'"
-        :disabled="busy" @click="emit('next')" />
-    </Teleport>
+    <End embedded :disabled="busy" :calculate-button-target="props.calculationTarget" />
     <B24Button v-if="canAdd && !adding" label="Добавить материал" color="air-primary" class="self-start" @click="adding = true" />
     <p v-if="loading" role="status">Загрузка материалов…</p>
     <div v-if="error" class="flex flex-wrap items-center gap-2">

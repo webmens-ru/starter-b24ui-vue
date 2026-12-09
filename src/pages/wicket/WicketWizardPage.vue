@@ -5,7 +5,6 @@ import { ru } from '@bitrix24/b24ui-nuxt/locale'
 import { withoutSummaryBlock } from '../../app/summaryCodes'
 import { isPositiveSafeInteger, parsePositiveDecimalId } from '../../app/positiveDecimalId'
 import { navigateToProductRows } from '../../app/productRowReturnNavigation'
-import { coverStripError } from '../../components/wicket/coverStripState'
 import { useCalculation } from '../../composables/useCalculation'
 import { useWicketLockCatalogStore } from '../../stores/wicket/wicketLockCatalogStore'
 import {
@@ -18,7 +17,6 @@ import {
 import type { ProductRowContext } from '../../app/api/productRows'
 import { WICKET_CALCULATION_KEY, type WicketCalculationApi } from './wicketCalculationInjection'
 import type { WicketSharedNavState } from './wicketNavTypes'
-import { needsStandardPenCatalog, needsStandardPenSelection } from './penNavigationState'
 import { WICKET_ROUTE_KEY, type WicketMenuItem, type WicketRouteDefinition } from './wicketRoute'
 import type { WicketStepNavigationGuard } from './wicketStepNavigationGuard'
 
@@ -164,18 +162,7 @@ async function initCalculation(): Promise<void> {
     calc.orderId.value = context.orderId
     calc.productRowId.value = context.productRowId
     calc.modelId.value = context.modelId
-    let restoredPage = calc.activePage.value === 'page12' && coverStripError(calc.coverStripDrafts.value)
-      ? 'page_cover_strip' : calc.activePage.value
-    const navState = getNavState()
-    if (navState.providesMaterial === 'customer' && restoredPage.startsWith('page2_')) restoredPage = 'page2'
-    const penSection = props.route.sections.findIndex(section => section.pages.includes('page_pen_catalog'))
-    if (penSection >= 0) {
-      const restoredSection = props.route.sections.findIndex(section => section.pages.includes(restoredPage))
-      if (restoredPage === 'page_pen_catalog' && !needsStandardPenCatalog(navState)) restoredPage = 'page10'
-      else if (restoredSection > penSection && needsStandardPenSelection(navState)) restoredPage = 'page_pen_catalog'
-    }
-    switchTo(navState.fillingNeedsRecalculation
-      && props.route.canNavigate?.('page2', restoredPage, navState) === false ? 'page2' : restoredPage)
+    switchTo('page7')
   } catch (e: unknown) {
     if (!isCurrentInitialization(generation)) return
     loadError.value = 'Ошибка загрузки расчёта'
@@ -228,18 +215,10 @@ watch(routeContextKey, () => {
 
 const showWarningModal = ref(false)
 const showSummary = ref(windowWidth.value >= 1024)
-const orderButtonTarget = ref<HTMLElement | null>(null)
 const calculateButtonTarget = ref<HTMLElement | null>(null)
-const calculationActions = computed(() => {
-  if (!showSummary.value) return {}
-  if (activePage.value === 'page12') {
-    return { orderButtonTarget: orderButtonTarget.value, calculateButtonTarget: calculateButtonTarget.value }
-  }
-  if (activePage.value === 'page_additional_materials') {
-    return { calculationTarget: calculateButtonTarget.value }
-  }
-  return {}
-})
+const calculationActions = computed(() => activePage.value === 'page_additional_materials'
+  ? { calculationTarget: showSummary.value ? calculateButtonTarget.value : null }
+  : {})
 const menuCollapsed = ref(false)
 const menuOpen = ref(false)
 
@@ -257,7 +236,7 @@ const sectionValidations = computed(() =>
 const activeMenuPage = computed(() => props.route.sections.find(section => section.pages.includes(activePage.value))?.menu.page ?? activePage.value)
 
 const menuItems = computed(() =>
-  props.route.menu(sectionState.value).filter(item => item.page !== 'page12'),
+  props.route.menu(sectionState.value),
 )
 
 const summaryBlockOrder = computed(() =>
@@ -324,10 +303,7 @@ function getPrevPage(from: string): string | null {
 }
 
 function switchTo(page: string) {
-  if (page === 'page12' && coverStripError(calc.coverStripDrafts.value)) {
-    showWarningModal.value = true
-    return
-  }
+  if (page === 'page12') return
   const component = page === 'page_additional_materials' ? AdditionalMaterials : props.stepComponents[page]
   if (component) {
     currentComponent.value = component
@@ -601,7 +577,7 @@ async function goBack(): Promise<void> {
 
       <!-- Center: Current form step -->
       <div class="flex min-w-0 flex-1 flex-col bg-gray-50">
-        <div v-if="!loadPending && !showSummary && activePage !== 'page12'"
+        <div v-if="!loadPending && !showSummary"
           class="flex justify-end border-b border-gray-200 px-3 py-2">
           <B24Button label="К заказу" color="air-secondary" data-testid="wizard-order-return"
             :disabled="!isPositiveSafeInteger(calc.orderId.value)" @click="returnToOrder" />
@@ -645,14 +621,14 @@ async function goBack(): Promise<void> {
         "
       >
         <div class="flex-1">
-          <div v-if="!loadPending" ref="orderButtonTarget"
+          <div v-if="!loadPending"
             class="sticky top-0 z-10 flex justify-center border-b border-gray-200 bg-white px-3 py-2">
-            <B24Button v-if="showSummary && activePage !== 'page12'" label="К заказу" color="air-secondary"
+            <B24Button v-if="showSummary" label="К заказу" color="air-secondary"
               class="w-full justify-center" data-testid="wizard-order-return"
               :disabled="!isPositiveSafeInteger(calc.orderId.value)" @click="returnToOrder" />
           </div>
           <PricePanel />
-          <div v-if="!loadPending && (activePage === 'page12' || activePage === 'page_additional_materials')" ref="calculateButtonTarget"
+          <div v-if="!loadPending && activePage === 'page_additional_materials'" ref="calculateButtonTarget"
             class="flex justify-center border-b border-gray-200 px-3 py-2" />
           <DrawingPanel />
           <CalculateTable

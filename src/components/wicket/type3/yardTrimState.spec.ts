@@ -36,7 +36,7 @@ it('rejects an invalid display caption during restoration', () => {
 
 it('guards route navigation against missing, wrong-orientation and unavailable facade cuts', () => {
   const state = { materialFacadeGlob: 'fence', materialYardGlob: null, isThereLock: 0, providesLock: 'manufacturer', availableSections: [], modelId: '3', fillSide: 1, gapName: 0, idFacade: 10, layingFacadeCode: 'butt' as const, raspolozheniyePolotna: 'vertical', facadeButtTrimCode: 'single' as const }
-  expect(type3Route.canNavigate?.('page2', 'page12', state)).toBe(false)
+  expect(type3Route.canNavigate?.('page2', 'page_additional_materials', state)).toBe(false)
   expect(type3Route.validations({ ...state, facadeButtTrimSide: 'top' }).get('page2')?.valid).toBe(false)
   expect(type3Route.validations({ ...state, facadeButtTrimSide: 'lock' }).get('page2')?.valid).toBe(true)
   expect(type3Route.validations({ ...state, facadeButtTrimCode: null, facadeButtTrim: { mode: 'unavailable' } }).get('page2')?.valid).toBe(false)
