@@ -36,6 +36,8 @@ const { geometry, error: drawingError } = useDrawingGeometry(() => buildType3Geo
   shieldType: calc.shieldType.value,
   heightTopPart: calc.heightTopPart.value,
   heightLowerPart: calc.heightLowerPart.value,
+  topNetSpaceFilled: calc.netWidthProviderTop.value !== '',
+  lowerNetSpaceFilled: calc.netWidthProviderLower.value !== '',
   widthSidePart: calc.widthSidePart.value,
   numberOfSticks: calc.fillSide.value === 0 ? 0 : calc.numberOfSticks.value,
   gapName: calc.gapName.value,

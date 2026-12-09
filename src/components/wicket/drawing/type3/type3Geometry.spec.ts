@@ -292,6 +292,16 @@ it('keeps butt geometry unchanged even with stale edge trim selection', () => {
 })
 
 describe('facade butt edge cuts', () => {
+  it('draws horizontal butt pickets with the manufacturing clearance above the lower net', () => {
+    const geometry = buildType3Geometry({
+      ...base, heightProyema: 2000, clearanceProyema: 30, shieldType: 'lowerNet',
+      heightLowerPart: 300, lowerNetSpaceFilled: true, raspolozheniyePolotna: 'horizontal',
+      layingFacadeCode: 'butt', gapName: 0, thicknessFacade: 118, facadeButtTrimCode: 'both',
+      facadeButtTrim: { mode: 'both', widthMm: 51.5, quantity: 14, requiresSide: false },
+    })
+    expect(geometry.facadePickets.map(picket => picket.height)).toEqual([51.5, ...Array(12).fill(118), 51.5])
+  })
+
   it.each(['vertical', 'horizontal'])('fills the complete %s span with two equal edge strips', direction => {
     const source = { ...base, raspolozheniyePolotna: direction, layingFacadeCode: 'butt', gapName: 0 }
     const old = buildType3Geometry(source)

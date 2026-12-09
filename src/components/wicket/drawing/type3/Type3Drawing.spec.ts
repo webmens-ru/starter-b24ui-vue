@@ -253,7 +253,7 @@ describe('Type3Drawing', () => {
     store.lowerGrilleNetImage = '/lower.png'
     await wrapper.vm.$nextTick()
     const net = wrapper.get('[data-testid="type3-lower-net"]')
-    expect(net.attributes('height')).toBe('300')
+    expect(net.attributes('height')).toBe('301')
     expect(wrapper.get('[data-testid="type3-lower-net-image"]').attributes('href')).toBe('/lower.png')
     await wrapper.get('[data-testid="type3-drawing-view-yard"]').setValue()
     expect(wrapper.find('[data-testid="type3-lower-net"]').exists()).toBe(true)
@@ -330,19 +330,19 @@ describe('Type3Drawing', () => {
     const wrapper = mount(Type3Drawing)
     const pattern = wrapper.get('[data-testid="type3-upper-net-image"]').element.parentElement
 
-    expect(pattern?.getAttribute('width')).toBe('300')
+    expect(pattern?.getAttribute('width')).toBe('301')
     store.upperGrilleNetImage = '/new.png'
     await wrapper.vm.$nextTick()
     expect(NetImage.pending).toHaveLength(2)
 
     NetImage.pending[0]?.onload?.()
     await wrapper.vm.$nextTick()
-    expect(pattern?.getAttribute('width')).toBe('300')
+    expect(pattern?.getAttribute('width')).toBe('301')
 
     NetImage.pending[1]?.onload?.()
     await wrapper.vm.$nextTick()
-    expect(pattern?.getAttribute('width')).toBe('900')
-    expect(wrapper.get('[data-testid="type3-upper-net-image"]').attributes('width')).toBe('900')
+    expect(pattern?.getAttribute('width')).toBe('903')
+    expect(wrapper.get('[data-testid="type3-upper-net-image"]').attributes('width')).toBe('903')
   })
 })
 

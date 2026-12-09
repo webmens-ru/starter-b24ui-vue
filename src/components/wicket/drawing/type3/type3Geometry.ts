@@ -18,6 +18,8 @@ export interface Type3DrawingSource extends DrawingPipeSource {
   shieldType?: unknown
   heightTopPart?: unknown
   heightLowerPart?: unknown
+  topNetSpaceFilled?: boolean
+  lowerNetSpaceFilled?: boolean
   widthSidePart?: unknown
   yardButtTrimCode?: unknown
   yardButtTrimSide?: unknown
@@ -120,8 +122,11 @@ export function buildType3Geometry(source: Type3DrawingSource): Type3Geometry {
   const lowerVisible = capabilities.lower
   const upperVisible = capabilities.top
   const verticalVisible = capabilities.side
-  const lowerHeight = numberValue(source.heightLowerPart, 0, 0, fillArea.height)
-  const upperHeight = numberValue(source.heightTopPart, 0, 0, fillArea.height)
+  const lowerSize = numberValue(source.heightLowerPart, 0, 0, fillArea.height)
+  const upperSize = numberValue(source.heightTopPart, 0, 0, fillArea.height)
+  // Match WicketManufacturingClearance::netAreaSize used for the horizontal fence span.
+  const lowerHeight = Math.min(fillArea.height, lowerSize + (source.lowerNetSpaceFilled && lowerSize > 0 ? 1 : 0))
+  const upperHeight = Math.min(fillArea.height, upperSize + (source.topNetSpaceFilled && upperSize > 0 ? 1 : 0))
   const upperSectionHeight = upperVisible && !lowerVisible
     ? Math.min(upperHeight, Math.max(0, fillArea.height - rail - inner))
     : upperHeight
