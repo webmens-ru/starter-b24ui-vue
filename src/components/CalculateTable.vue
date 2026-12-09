@@ -100,7 +100,7 @@ const orderedBlocks = computed(() => {
     <div
       v-if="isSummaryOpen"
       id="calculation-summary-content"
-      class="flex flex-col gap-4 p-[10px]"
+      class="flex flex-col gap-4 px-[10px] pt-[10px] pb-6"
     >
 
     <!-- Шапка -->
