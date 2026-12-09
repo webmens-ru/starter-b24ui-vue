@@ -12,20 +12,21 @@ const create = (props = {}, slots = {}) => mount(LouverMaterialTable, {
   global: { stubs: { MaterialFilterMenu: true } },
 })
 
-it('renders five columns and selects by ID through rows and checkboxes', async () => {
+it('renders five columns and selects by ID only through checkboxes', async () => {
   const wrapper = create({ selectedId: 2 })
   expect(wrapper.findAll('thead th')).toHaveLength(5)
   expect(wrapper.text()).toContain('Цена за пог. м')
   expect(wrapper.text().replace(/\s/g, ' ')).toContain('1 250,50 ₽')
   expect(wrapper.findAll('tbody tr')[1]!.classes()).toContain('selected')
   await wrapper.findAll('tbody tr')[0]!.trigger('click')
-  expect(wrapper.emitted('select')?.[0]).toEqual([first])
+  await wrapper.findAll('tbody tr')[0]!.trigger('keydown', { key: 'Enter' })
+  await wrapper.findAll('tbody tr')[1]!.trigger('click')
+  expect(wrapper.emitted('select')).toBeUndefined()
+  expect(wrapper.emitted('deselect')).toBeUndefined()
+  await wrapper.findAll('tbody input')[0]!.setValue(true)
+  expect(wrapper.emitted('select')).toEqual([[first]])
   await wrapper.findAll('tbody input')[1]!.setValue(false)
   expect(wrapper.emitted('deselect')).toHaveLength(1)
-  await wrapper.findAll('tbody tr')[0]!.trigger('keydown', { key: 'Enter' })
-  await wrapper.findAll('tbody tr')[1]!.trigger('keydown', { key: ' ' })
-  expect(wrapper.emitted('select')).toHaveLength(2)
-  expect(wrapper.emitted('deselect')).toHaveLength(2)
 })
 
 it('filters available rows by manufacturer, form and coating IDs despite identical captions', async () => {
@@ -37,7 +38,7 @@ it('filters available rows by manufacturer, form and coating IDs despite identic
     filters[index]!.vm.$emit('update:modelValue', [String([11, 21, 31][index])])
     await wrapper.vm.$nextTick()
     expect(wrapper.findAll('tbody tr')).toHaveLength(1)
-    await wrapper.get('tbody tr').trigger('click')
+    await wrapper.get('tbody input').setValue(true)
     expect(wrapper.emitted('select')?.[0]).toEqual([second])
   }
 })

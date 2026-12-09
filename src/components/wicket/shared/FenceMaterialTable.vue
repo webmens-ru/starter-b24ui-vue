@@ -96,12 +96,10 @@ const displayedRows = computed(() => {
           <template v-for="row in displayedRows" :key="String(row.id)">
             <tr
               :class="{ selected: isSelected(row), 'catalog-table-hoverable': !selectionLocked, 'opacity-60': selectionLocked && !isSelected(row) }"
-              @click="toggleRow(row)"
             >
               <td class="text-center">
                 <input
                   type="checkbox"
-                  @click.stop
                   :checked="isSelected(row)"
                   :disabled="selectionLocked"
                   class="accent-blue-600"

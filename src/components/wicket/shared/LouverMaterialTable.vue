@@ -39,12 +39,6 @@ function toggle(row: LouverMaterial): void {
   if (props.selectedId === row.id) emit('deselect')
   else emit('select', row)
 }
-function onKeydown(event: KeyboardEvent, row: LouverMaterial): void {
-  if (event.target !== event.currentTarget || !['Enter', ' '].includes(event.key)) return
-  event.preventDefault()
-  toggle(row)
-}
-
 const columns = [
   { code: 'selected', label: 'Выбрать', value: (row: LouverMaterial) => props.selectedId === row.id },
   { code: 'formName', label: 'Форма', value: (row: LouverMaterial) => row.formName },
@@ -81,12 +75,11 @@ const displayedRows = computed(() => {
             <template v-for="row in displayedRows" :key="row.id">
               <tr :data-material-id="row.id"
                 class="catalog-table-hoverable" :class="{ selected: selectedId === row.id }"
-                :tabindex="blocked ? -1 : 0" :aria-selected="selectedId === row.id" :aria-disabled="blocked"
-                @click="toggle(row)" @keydown="onKeydown($event, row)">
+                :aria-selected="selectedId === row.id" :aria-disabled="blocked">
                 <td class="text-center">
                   <input type="checkbox" :checked="selectedId === row.id" :disabled="blocked"
                     :aria-label="`Выбрать материал ${row.manufacturerName} ${row.formName} ${row.marking}`"
-                    class="accent-blue-600" @click.stop @change="toggle(row)" />
+                    class="accent-blue-600" @change="toggle(row)" />
                 </td>
                 <td>{{ row.formName }}</td>
                 <td>{{ row.material }}</td>
