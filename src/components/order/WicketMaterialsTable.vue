@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
+import MaterialFilterMenu from '../wicket/shared/MaterialFilterMenu.vue'
 import MaterialSortHeader from '../wicket/shared/MaterialSortHeader.vue'
 import { useMaterialTableSort } from '../wicket/shared/materialTableSort'
 import type { ProductRowSummary } from '../../app/api/productRows'
@@ -9,6 +10,20 @@ import { formatOrderPrice } from './orderPrice'
 type MaterialRow = { productRow: ProductRowSummary; disabled: boolean }
 const props = defineProps<{ presentation?: 'wizard'; productRowId: number; materials: MaterialRow[] }>()
 const search = ref('')
+const selectedTypeIds = ref<string[]>([])
+const materialTypes = computed(() => {
+  const types = new Map<string, string>()
+  for (const { productRow } of props.materials) {
+    if (productRow.materialTypeId != null && productRow.materialTypeName) {
+      types.set(String(productRow.materialTypeId), productRow.materialTypeName)
+    }
+  }
+  return Array.from(types, ([id, name]) => ({ id, name }))
+    .sort((left, right) => left.name.localeCompare(right.name, 'ru'))
+})
+watch(materialTypes, (types) => {
+  selectedTypeIds.value = selectedTypeIds.value.filter(id => types.some(type => type.id === id))
+})
 const columns = [
   { code: 'name', label: 'Материал', value: ({ productRow }: MaterialRow) => productRow.name },
   { code: 'type', label: 'Тип', value: ({ productRow }: MaterialRow) => productRow.materialTypeName },
@@ -20,7 +35,7 @@ const { sortedRows, sortColumn, sortDirection, sortBy } = useMaterialTableSort((
   const query = search.value.trim().toLocaleLowerCase('ru')
   return props.materials.filter(({ productRow }) =>
     productRow.name.toLocaleLowerCase('ru').includes(query)
-    || productRow.materialTypeName?.toLocaleLowerCase('ru').includes(query),
+    && (!selectedTypeIds.value.length || selectedTypeIds.value.includes(String(productRow.materialTypeId))),
   )
 }, columns, undefined, undefined, 'total')
 const displayedRows = computed(() => props.presentation === 'wizard' ? sortedRows.value : props.materials)
@@ -47,9 +62,12 @@ function saveMaterialQuantity(material: ProductRowSummary): void {
 </script>
 
 <template>
-  <input v-if="presentation === 'wizard' && materials.length" v-model="search" type="search"
-    aria-label="Поиск по названию или типу материала" placeholder="Поиск по названию или типу материала"
-    class="m-3 w-[calc(100%_-_1.5rem)] rounded-md border border-gray-300 bg-white px-3 py-2" />
+  <div v-if="presentation === 'wizard' && materials.length" class="grid gap-3 p-3 sm:grid-cols-2">
+    <input v-model="search" type="search"
+      aria-label="Поиск по названию материала" placeholder="Поиск по названию материала"
+      class="w-full rounded-md border border-gray-300 bg-white px-3 py-2" />
+    <MaterialFilterMenu v-model="selectedTypeIds" label="Тип" :options="materialTypes" />
+  </div>
   <p v-if="!materials.length" class="py-3 text-sm text-gray-500">Материалы ещё не добавлены.</p>
   <table v-else :aria-label="`Материалы товарной позиции ${productRowId}`" class="w-full table-fixed text-left [overflow-wrap:anywhere]" :class="presentation === 'wizard' ? 'catalog-table' : 'materials-table text-sm'">
     <colgroup>

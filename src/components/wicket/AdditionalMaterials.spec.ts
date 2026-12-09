@@ -1,3 +1,4 @@
+import { nextTick } from 'vue'
 import { flushPromises, mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { expect, it, vi } from 'vitest'
@@ -30,7 +31,7 @@ it('adds, updates and removes materials of the current wicket using the order ro
   } as ProductRowSummary
   const material = {
     ...parent, id: 8, isActual: true, name: 'Петля', parentProductRowId: 7, relationRole: 'wicket_material',
-    lockVersion: 1, quantity: 1, article: 'hinge-16', materialTypeName: 'Комплектующие',
+    lockVersion: 1, quantity: 1, article: 'hinge-16', materialTypeId: 12, materialTypeName: 'Комплектующие',
     finalDealerUnitPrice: 100, finalRetailUnitPrice: 120, dealerTotalPrice: 100, retailTotalPrice: 120,
   } as ProductRowSummary
   const other = { ...material, id: 9, parentProductRowId: 90 }
@@ -75,7 +76,15 @@ it('adds, updates and removes materials of the current wicket using the order ro
   await search.setValue('другое')
   expect(table.text()).toContain('Материалы не найдены')
   await search.setValue('  КОМПЛЕКТ  ')
+  expect(table.text()).toContain('Материалы не найдены')
+  await search.setValue('ПЕТ')
+  const typeFilter = table.getComponent({ name: 'MaterialFilterMenu' })
+  expect(typeFilter.props('options')).toEqual([{ id: '12', name: 'Комплектующие' }])
+  typeFilter.vm.$emit('update:modelValue', ['12'])
+  await nextTick()
   expect(table.get('tbody tr th').text()).toBe('Петля')
+  await search.setValue('другое')
+  expect(table.text()).toContain('Материалы не найдены')
   await search.setValue('ПЕТ')
   expect(table.findAll('tbody tr')).toHaveLength(1)
   await table.get('[data-material-sort="name"]').trigger('click')

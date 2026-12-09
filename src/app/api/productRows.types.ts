@@ -39,6 +39,7 @@ export interface ProductRowContext {
 
 export interface ProductRowSummary {
   materialTypeName?: string | null
+  materialTypeId?: number | null
   materialParameters?: MaterialParameterSnapshot[]
   id: number
   orderId: number
