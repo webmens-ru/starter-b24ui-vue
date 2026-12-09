@@ -57,12 +57,6 @@ const displayedRows = computed(() => {
       <MaterialFilterMenu label="Форма" :url="profnastilFilterDataUrl" data-key="profnastilForm"
         :model-value="filters.profnastilForm ?? []" @update:model-value="updateFilter('profnastilForm', $event)" />
       <MaterialFilterMenu
-        label="Тип"
-        :url="profnastilFilterDataUrl"
-        data-key="material"
-        :model-value="filters.materials" @update:model-value="updateFilter('materials', $event)"
-      />
-      <MaterialFilterMenu
         label="Тип покрытия"
         :url="profnastilFilterDataUrl"
         data-key="typeOfCoating"
