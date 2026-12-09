@@ -22,7 +22,7 @@ beforeEach(() => {
   vi.mocked(getFenceGapOptions).mockReset().mockResolvedValue([{ id: 3, gapMm: 28, label: 'Имя не используется', quantity: 7 }, { id: 4, gapMm: 0, label: 'Без числа', quantity: 6 }])
   vi.mocked(saveWicketData).mockReset().mockResolvedValue(undefined as never)
 })
-function page() { return mount(T3FenceYard, { global: { stubs: { B24Button: true, B24Modal: true, MaterialFilterMenu: { props: ['label'], template: '<span>{{ label }}</span>' } } } }) }
+function page() { return mount(T3FenceYard, { global: { stubs: { B24Button: true, B24Modal: true, MaterialFilterMenu: { name: 'MaterialFilterMenu', props: ['label', 'disabled', 'modelValue'], template: '<span>{{ label }}</span>' } } } }) }
 it('filters the complete server-side catalog to the facade width and saves inherited laying', async () => {
   const wrapper = page(); await flushPromises()
   expect(getFenceTable).toHaveBeenLastCalledWith('3', expect.objectContaining({ widthFence: ['100'] }), 1)
@@ -146,13 +146,12 @@ it('locks the exact facade material for a double-sided gap while keeping appeara
   expect(w.get('th[aria-sort="descending"] button').attributes('data-material-sort')).toBe('selected')
   const material = w.get('tbody tr:first-child.selected')
   expect(material.text()).toContain('Материал фасада')
-  expect(material.get('input').element.checked).toBe(true)
-  expect(material.get('input').element.disabled).toBe(true)
-  const other = w.get('tbody tr:not(.selected):has(input)')
-  expect(other.text()).toContain('Другой материал')
-  expect(other.get('input').element.disabled).toBe(true)
-  await other.trigger('click')
-  await material.trigger('click')
+  expect(material.find('[aria-label="Выбрано"]').exists()).toBe(true)
+  expect(w.findAll('tbody tr:has(input[type="checkbox"])')).toHaveLength(0)
+  expect(w.text()).not.toContain('Другой материал')
+  const lockedFilter = w.getComponent({ name: 'MaterialFilterMenu' })
+  expect(lockedFilter.props('disabled')).toBe(true)
+  expect(lockedFilter.props('modelValue')).toEqual(['2'])
   expect(c.idYard.value).toBe(2)
   const appearance = w.getComponent(FillingAppearanceFields)
   expect(material.element.nextElementSibling?.contains(appearance.element)).toBe(true)

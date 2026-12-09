@@ -63,6 +63,18 @@ const selectedRow  = ref<FenceRow | null>(null)
 const tableLoading = ref(false)
 let tableRevision = 0
 const pagination   = ref<SidingPagination>({ page: 1, pageSize: 100, totalCount: 0, pageCount: 1 })
+const lockedMaterial = computed(() => {
+  if (!materialLocked.value) return null
+  const id = String(calc.idFacade.value)
+  const row = rows.value.find(option => String(option.id) === id)
+  return { id, name: row?.profileMarking ?? row?.material ?? calc.materialFacade.value }
+})
+const visibleRows = computed(() => lockedMaterial.value
+  ? rows.value.filter(row => String(row.id) === lockedMaterial.value?.id)
+  : rows.value)
+const visiblePagination = computed(() => lockedMaterial.value
+  ? { page: 1, pageSize: 100, totalCount: visibleRows.value.length || Number(selectedRow.value !== null), pageCount: 1 }
+  : pagination.value)
 
 async function loadTable() {
   const revision = ++tableRevision
@@ -298,8 +310,8 @@ onMounted(async () => {
     <p v-if="saveError" role="alert" class="text-red-700">{{ saveError }}</p>
 
     <FenceMaterialTable
-      :selection-locked="materialLocked" :selected-first="widthLocked" :model-id="calc.modelId.value" :rows="rows" :selected-row="selectedRow"
-      :loading="tableLoading" :filters="filters" :pagination="pagination"
+      :locked-material="lockedMaterial" :selected-first="widthLocked" :model-id="calc.modelId.value" :rows="visibleRows" :selected-row="selectedRow"
+      :loading="tableLoading" :filters="filters" :pagination="visiblePagination"
       @update:filters="Object.assign(filters, $event)"
       @select="selectRow" @deselect="deselectRow" @page="goToPage"
     >

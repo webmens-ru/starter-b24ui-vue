@@ -10,7 +10,7 @@ import { wicketFenceFilterDataUrl } from './wicketMaterialApiPaths'
 
 type Filters = { fenceForm?: string[]; profileIds?: string[]; typeOfCoating: string[] }
 const props = defineProps<{
-  selectionLocked?: boolean
+  lockedMaterial?: { id: string; name: string } | null
   selectedFirst?: boolean
   modelId: string | number
   rows: FenceRow[]
@@ -33,7 +33,7 @@ function isSelected(row: FenceRow): boolean {
   return props.selectedRow !== null && String(props.selectedRow.id) === String(row.id)
 }
 function toggleRow(row: FenceRow): void {
-  if (props.selectionLocked) return
+  if (props.lockedMaterial) return
   if (isSelected(row)) emit('deselect')
   else emit('select', row)
 }
@@ -62,20 +62,24 @@ const displayedRows = computed(() => {
 <template>
   <div class="flex flex-col gap-3">
     <div class="flex gap-2 flex-wrap bg-gray-50 py-2 px-1 rounded border border-gray-200">
-      <MaterialFilterMenu label="Форма" :url="fenceFilterDataUrl" data-key="fenceForm"
-        :model-value="filters.fenceForm ?? []" @update:model-value="updateFilter('fenceForm', $event)" />
-      <MaterialFilterMenu
-        label="Тип"
-        :url="fenceFilterDataUrl"
-        data-key="profile"
-        :model-value="filters.profileIds ?? []" @update:model-value="updateFilter('profileIds', $event)"
-      />
-      <MaterialFilterMenu
-        label="Тип покрытия"
-        :url="fenceFilterDataUrl"
-        data-key="typeOfCoating"
-        :model-value="filters.typeOfCoating" @update:model-value="updateFilter('typeOfCoating', $event)"
-      />
+      <MaterialFilterMenu v-if="lockedMaterial" :label="`Материал фасада: ${lockedMaterial.name}`"
+        :options="[lockedMaterial]" :model-value="[lockedMaterial.id]" :disabled="true" />
+      <template v-else>
+        <MaterialFilterMenu label="Форма" :url="fenceFilterDataUrl" data-key="fenceForm"
+          :model-value="filters.fenceForm ?? []" @update:model-value="updateFilter('fenceForm', $event)" />
+        <MaterialFilterMenu
+          label="Тип"
+          :url="fenceFilterDataUrl"
+          data-key="profile"
+          :model-value="filters.profileIds ?? []" @update:model-value="updateFilter('profileIds', $event)"
+        />
+        <MaterialFilterMenu
+          label="Тип покрытия"
+          :url="fenceFilterDataUrl"
+          data-key="typeOfCoating"
+          :model-value="filters.typeOfCoating" @update:model-value="updateFilter('typeOfCoating', $event)"
+        />
+      </template>
     </div>
 
     <div class="catalog-table-container filling-table-scroll" tabindex="0" :aria-busy="loading">
@@ -95,13 +99,13 @@ const displayedRows = computed(() => {
 
           <template v-for="row in displayedRows" :key="String(row.id)">
             <tr
-              :class="{ selected: isSelected(row), 'catalog-table-hoverable': !selectionLocked, 'opacity-60': selectionLocked && !isSelected(row) }"
+              :class="{ selected: isSelected(row), 'catalog-table-hoverable': !lockedMaterial }"
             >
               <td class="text-center">
-                <input
+                <span v-if="lockedMaterial && isSelected(row)" role="img" aria-label="Выбрано">✓</span>
+                <input v-else-if="!lockedMaterial"
                   type="checkbox"
                   :checked="isSelected(row)"
-                  :disabled="selectionLocked"
                   class="accent-blue-600"
                   @change="toggleRow(row)"
                 />
