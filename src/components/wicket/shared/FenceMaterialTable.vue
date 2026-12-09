@@ -11,6 +11,7 @@ import { wicketFenceFilterDataUrl } from './wicketMaterialApiPaths'
 type Filters = { fenceForm?: string[]; profileIds?: string[]; typeOfCoating: string[] }
 const props = defineProps<{
   selectionLocked?: boolean
+  selectedFirst?: boolean
   modelId: string | number
   rows: FenceRow[]
   selectedRow: FenceRow | null
@@ -45,7 +46,13 @@ const columns = [
   { code: 'typeOfCoating', label: 'Тип покрытия', value: (row: FenceRow) => row.typeOfCoating },
   { code: 'price', label: 'Цена за пог. м', value: (row: FenceRow) => numericMaterialValue(row.price) },
 ]
-const { sortColumn, sortDirection, sortedRows, sortBy } = useMaterialTableSort(() => props.rows, columns, () => props.pagination, () => goToPage(1))
+const { sortColumn, sortDirection, sortedRows, sortBy } = useMaterialTableSort(
+  () => props.rows,
+  columns,
+  () => props.pagination,
+  () => goToPage(1),
+  props.selectedFirst ? 'selected' : 'price',
+)
 const displayedRows = computed(() => {
   const selected = props.selectedRow
   return selected && !sortedRows.value.some(isSelected) ? [selected, ...sortedRows.value] : sortedRows.value

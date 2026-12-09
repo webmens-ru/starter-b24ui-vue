@@ -134,8 +134,8 @@ it('locks the exact facade material for a double-sided gap while keeping appeara
   c.fenceEdgeOptions.value = [{ id: 7, name: 'Первый', isHorizontal: 1, isVertical: 1, maskFile: null, materialIds: [2] }, { id: 8, name: 'Другой край', isHorizontal: 1, isVertical: 1, maskFile: null, materialIds: [2] }]
   vi.mocked(getFenceTable).mockResolvedValueOnce({
     table: [
-      { id: 2, company: 'Поставщик', material: 'Материал фасада', widthFence: '100', typeOfCoating: 'Глянец' },
-      { id: 3, company: 'Поставщик', material: 'Другой материал', widthFence: '100', typeOfCoating: 'Матовое' },
+      { id: 2, company: 'Поставщик', material: 'Материал фасада', widthFence: '100', typeOfCoating: 'Глянец', price: 100 },
+      { id: 3, company: 'Поставщик', material: 'Другой материал', widthFence: '100', typeOfCoating: 'Матовое', price: 200 },
     ],
     pagination: { page: 1, pageSize: 100, totalCount: 2, pageCount: 1 },
   })
@@ -143,7 +143,8 @@ it('locks the exact facade material for a double-sided gap while keeping appeara
   await flushPromises()
   expect(c.idYard.value).toBe(2)
   expect(c.colorYardId.value).toBe(8)
-  const material = w.get('tbody tr.selected')
+  expect(w.get('th[aria-sort="descending"] button').attributes('data-material-sort')).toBe('selected')
+  const material = w.get('tbody tr:first-child.selected')
   expect(material.text()).toContain('Материал фасада')
   expect(material.get('input').element.checked).toBe(true)
   expect(material.get('input').element.disabled).toBe(true)

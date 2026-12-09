@@ -298,7 +298,7 @@ onMounted(async () => {
     <p v-if="saveError" role="alert" class="text-red-700">{{ saveError }}</p>
 
     <FenceMaterialTable
-      :selection-locked="materialLocked" :model-id="calc.modelId.value" :rows="rows" :selected-row="selectedRow"
+      :selection-locked="materialLocked" :selected-first="widthLocked" :model-id="calc.modelId.value" :rows="rows" :selected-row="selectedRow"
       :loading="tableLoading" :filters="filters" :pagination="pagination"
       @update:filters="Object.assign(filters, $event)"
       @select="selectRow" @deselect="deselectRow" @page="goToPage"

@@ -18,8 +18,9 @@ export function useMaterialTableSort<Row>(
   columns: Column<Row>[],
   paginate?: () => SidingPagination,
   resetPage?: () => void,
+  initialColumn = 'price',
 ) {
-  const sortColumn = ref('price')
+  const sortColumn = ref(initialColumn)
   const sortDirection = ref<SortDirection>('descending')
 
   function sortBy(code: string): void {
