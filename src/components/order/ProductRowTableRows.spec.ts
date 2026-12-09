@@ -19,7 +19,7 @@ function makeProductRow(overrides: Partial<ProductRowSummary> = {}): ProductRowS
   }
 }
 
-function mountRows(productRow = makeProductRow(), props: { disabled?: boolean; reorderDisabled?: boolean; canMoveUp?: boolean; canMoveDown?: boolean; costDetailsUrl?: string; pdfUrl?: string; htmlUrl?: string } = {}) {
+function mountRows(productRow = makeProductRow(), props: { disabled?: boolean; reorderDisabled?: boolean; canMoveUp?: boolean; canMoveDown?: boolean; editUrl?: string; costDetailsUrl?: string; pdfUrl?: string; htmlUrl?: string } = {}) {
   return mount(ProductRowTableRows, { props: { productRow, canMoveUp: false, canMoveDown: false, ...props } })
 }
 
@@ -28,6 +28,15 @@ async function openActions(wrapper: ReturnType<typeof mountRows>, id = 7): Promi
 }
 
 describe('ProductRowTableRows', () => {
+  it.each([
+    { allowed: false, disabled: false },
+    { allowed: true, disabled: true },
+  ])('shows a plain title when editing is unavailable (%j)', ({ allowed, disabled }) => {
+    const wrapper = mountRows(makeProductRow({ allowedActions: allowed ? ['product_row.edit_configuration'] : [] }),
+      { disabled, editUrl: '/dealer/orders/product-update?id=42&productRowId=7' })
+    expect(wrapper.get('[data-product-row-title]').find('a').exists()).toBe(false)
+  })
+
   it('displays immutable material parameter labels as escaped text', () => {
     const wrapper = mountRows(makeProductRow({ materialParameters: [{ attributeId: 7, code: 'finish', name: '<b>Цвет</b>', dataType: 'color', valueId: 29, valueName: '<img src=x onerror=alert(1)>' }] }))
     expect(wrapper.get('[data-material-parameters]').text()).toContain('<b>Цвет</b>: <img src=x onerror=alert(1)>')

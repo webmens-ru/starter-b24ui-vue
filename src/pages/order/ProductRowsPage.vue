@@ -367,17 +367,26 @@ async function runReloadingProductRowAction(
   }
 }
 
-function editProductRow(productRow: ProductRowSummary): void {
-  if (!Number.isSafeInteger(productRow.id) || productRow.id <= 0) {
-    configurationNavigationError()
-    return
-  }
+function productRowEditUrl(productRow: ProductRowSummary): string | undefined {
+  if (!validOrderId() || !Number.isSafeInteger(productRow.id) || productRow.id <= 0) return undefined
   const template = window._PARAMS_?.placementOptions?.params?.productRowUpdateUrlTemplate
-  if (typeof template !== 'string' || !template.includes('{productRowId}')) {
-    configurationNavigationError()
-    return
+  if (typeof template !== 'string' || (template.match(/\{productRowId\}/g) ?? []).length !== 1) return undefined
+
+  const url = template.replace('{productRowId}', String(productRow.id))
+  try {
+    if (!isSameOriginProductRowUrl(url, orderId.value)) return undefined
+    const params = new URL(url, window.location.origin).searchParams
+    if (params.getAll('id').length !== 1
+      || params.getAll('productRowId').length !== 1
+      || params.get('productRowId') !== String(productRow.id)) return undefined
+    return url
+  } catch {
+    return undefined
   }
-  navigateToConfiguration(template.replace('{productRowId}', String(productRow.id)))
+}
+
+function editProductRow(productRow: ProductRowSummary): void {
+  navigateToConfiguration(productRowEditUrl(productRow))
 }
 
 async function copyProductRowAction(productRow: ProductRowSummary): Promise<void> {
@@ -840,6 +849,7 @@ watch(orderIdParam, () => {
                   :composition-totals="group.compositionTotals"
                   :disabled="staleView || busyProductRowIds.has(group.root.id)"
                   :reorder-disabled="staleView || reorderBusy"
+                  :edit-url="productRowEditUrl(group.root)"
                   :cost-details-url="costDetailsUrl(group.root.id)"
                   :pdf-url="staleView || busyProductRowIds.has(group.root.id) ? undefined : productRowPdfUrl(group.root)"
                   :html-url="staleView || busyProductRowIds.has(group.root.id) ? undefined : productRowHtmlUrl(group.root)"

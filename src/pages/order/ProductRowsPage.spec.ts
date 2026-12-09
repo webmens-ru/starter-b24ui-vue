@@ -808,6 +808,20 @@ describe('ProductRowsPage', () => {
     expect(wrapper.find('[aria-label="Открыть детализацию цены товарной позиции 7"]').exists()).toBe(false)
   })
 
+  it('links the title only when configuration editing is available', async () => {
+    const wrapper = mountPage()
+    await flushPromises()
+    expect(wrapper.get('[data-product-row="7"] [data-product-row-title] a').attributes('href'))
+      .toBe('/dealer/orders/product-update?id=42&productRowId=7')
+    expect(wrapper.get('[data-product-row-title] a').attributes('target')).toBe('_top')
+  })
+
+  it('renders the title as text when the configuration link is unavailable', async () => {
+    const wrapper = mountPage({ placementParams: { productRowUpdateUrlTemplate: '/dealer/orders/product-update?id=41&productRowId={productRowId}' } })
+    await flushPromises()
+    expect(wrapper.get('[data-product-row="7"] [data-product-row-title]').find('a').exists()).toBe(false)
+  })
+
   it.each([
     ['missing create URL', { productRowCreateUrl: undefined }, '[aria-label="Добавить товарную позицию в заказ 42"]'],
     [

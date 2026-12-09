@@ -16,6 +16,7 @@ const props = withDefaults(defineProps<{
     disabled: boolean
   }>
   compositionTotals?: { dealer: number | null, retail: number | null }
+  editUrl?: string
   costDetailsUrl?: string
   technicalSpecificationUrl?: string
   pdfUrl?: string
@@ -147,7 +148,10 @@ function emitDeadline(): void {
         <div data-mobile-cell-value class="mt-2 block w-full min-w-0">
           <div data-product-row-eyebrow class="text-sm text-gray-500">Позиция №{{ productRow.id }}</div>
           <div data-product-row-title class="font-medium text-gray-800">
-            {{ productRow.name }}<template v-if="productRow.article"> · {{ productRow.article }}</template>
+            <a v-if="editUrl && isAllowed('product_row.edit_configuration')" :href="editUrl" target="_top"
+              class="text-sky-700 hover:underline">{{ productRow.name }}</a>
+            <template v-else>{{ productRow.name }}</template>
+            <template v-if="productRow.article"> · {{ productRow.article }}</template>
           </div>
           <ul v-if="productRow.materialParameters?.length" data-material-parameters class="mt-1 text-sm text-gray-600">
             <li v-for="parameter in productRow.materialParameters" :key="parameter.attributeId">{{ parameter.name }}: {{ parameter.valueName }}</li>
