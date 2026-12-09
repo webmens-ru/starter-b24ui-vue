@@ -174,7 +174,7 @@ async function loadStolbOptions() {
     if (!isCurrent()) return
     stolbOptions.value = res.assortmentPipe
   } catch (e) {
-    if (isCurrent()) stolbError.value = 'Не удалось загрузить сортамент столбов.'
+    if (isCurrent()) stolbError.value = 'Не удалось загрузить варианты труб для столбов.'
   } finally {
     if (isCurrent()) stolbLoading.value = false
   }
@@ -210,7 +210,7 @@ async function loadSortamentOptions(): Promise<boolean> {
     sortamentOptions.value = res.assortmentJumper
     return true
   } catch (e) {
-    if (isCurrent() && version === sortamentRequestVersion) sortamentError.value = 'Не удалось загрузить сортамент перемычки.'
+    if (isCurrent() && version === sortamentRequestVersion) sortamentError.value = 'Не удалось загрузить варианты труб для перемычки.'
     return false
   } finally {
     if (isCurrent() && version === sortamentRequestVersion) sortamentLoading.value = false
@@ -337,7 +337,7 @@ function buildBlock() {
     { paramCode: 'postsPresence', name: 'Наличие столбов', value: calc.nalichieStolbovName.value },
   ]
   if (postsChoice.value === 1 && calc.stolbName.value) {
-    params.push({ paramCode: 'postProfile', name: 'Сортамент столбов', value: calc.stolbName.value })
+    params.push({ paramCode: 'postProfile', name: 'Профиль столбов', value: calc.stolbName.value })
   }
   if (calc.openingOptionName.value) {
     params.push({ paramCode: 'openingOption', name: 'Вариант открытия', value: calc.openingOptionName.value })
@@ -346,15 +346,15 @@ function buildBlock() {
     params.push({ paramCode: 'jumperPlacement', name: 'Положение перемычки', value: calc.peremichkaPolozheniyeName.value })
   }
   if (calc.peremichkaSortamentName.value) {
-    params.push({ paramCode: 'jumperProfile', name: 'Сортамент перемычки', value: calc.peremichkaSortamentName.value })
+    params.push({ paramCode: 'jumperProfile', name: 'Профиль перемычки', value: calc.peremichkaSortamentName.value })
   }
   calc.updateOrCreateBlock('postsOpeningJumper', params, 'Столбы / вариант открытия / перемычка')
 }
 
 function selectionProblem(): string {
   return openingProblem.value || (openingOptionId.value === null ? '' : jumperProblem.value)
-    || (postsChoice.value === 1 ? (stolbLoading.value ? 'Сортамент столбов загружается.' : stolbError.value) : '')
-    || (showSortament.value ? (sortamentLoading.value ? 'Сортамент перемычки загружается.' : sortamentError.value) : '')
+    || (postsChoice.value === 1 ? (stolbLoading.value ? 'Загружаем варианты труб для столбов.' : stolbError.value) : '')
+    || (showSortament.value ? (sortamentLoading.value ? 'Загружаем варианты труб для перемычки.' : sortamentError.value) : '')
     || calc.postsPresenceProblem.value?.message || ''
 }
 
@@ -451,7 +451,7 @@ async function validateAndSave(): Promise<boolean> {
     return false
   }
   if (!isComplete()) {
-    openModal('Выберите действующее положение перемычки и необходимый сортамент.')
+    openModal('Выберите положение перемычки и трубу для неё.')
     return false
   }
   return await save()

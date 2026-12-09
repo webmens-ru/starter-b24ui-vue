@@ -1273,7 +1273,7 @@ const fieldsFilled = ref<number>(0)
       { paramCode: 'postsPresence', name: 'Наличие столбов', value: nalichieStolbovName.value },
     ]
     if (hasStolby.value === 1 && stolbName.value) {
-      stolbParams.push({ paramCode: 'postProfile', name: 'Сортамент столбов', value: stolbName.value })
+      stolbParams.push({ paramCode: 'postProfile', name: 'Профиль столбов', value: stolbName.value })
     }
     if (openingOptionName.value) {
       stolbParams.push({ paramCode: 'openingOption', name: 'Вариант открытия', value: openingOptionName.value })
@@ -1282,7 +1282,7 @@ const fieldsFilled = ref<number>(0)
       stolbParams.push({ paramCode: 'jumperPlacement', name: 'Положение перемычки', value: peremichkaPolozheniyeName.value })
     }
     if (peremichkaSortamentName.value) {
-      stolbParams.push({ paramCode: 'jumperProfile', name: 'Сортамент перемычки', value: peremichkaSortamentName.value })
+      stolbParams.push({ paramCode: 'jumperProfile', name: 'Профиль перемычки', value: peremichkaSortamentName.value })
     }
     blocks.push({ blockCode: 'postsOpeningJumper', blockName: 'Столбы / вариант открытия / перемычка', params: stolbParams })
 
