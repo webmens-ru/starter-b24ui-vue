@@ -56,9 +56,16 @@ const paintingBehavior = computed(() => selectedPaint.value ?? selectedCategory.
 const individual = computed(() => paintingBehavior.value?.isFixedColor === false)
 const requiresNote = computed(() => paintingBehavior.value?.requiresColorNote === true)
 const primers = computed(() => selectedPaint.value?.primers ?? [])
-const paintItems = computed(() => paints.value
-  .filter(item => category.value == null || item.paintCategoryId === category.value)
-  .map(item => ({ id: String(item.id), label: materialLabel(item.name, item.priceM2) })))
+const paintItems = computed(() => paints.value.filter(item => category.value == null || item.paintCategoryId === category.value))
+const paintSearch = ref('')
+const paintColumns = [
+  { code: 'name', label: 'Наименование', value: (item: PaintItem) => item.name },
+  { code: 'price', label: 'Цена за м²', value: (item: PaintItem) => numericMaterialValue(item.priceM2) },
+]
+const { sortedRows: sortedPaints, sortColumn: paintSortColumn, sortDirection: paintSortDirection, sortBy: sortPaints } = useMaterialTableSort(() => {
+  const query = paintSearch.value.trim().toLocaleLowerCase('ru')
+  return paintItems.value.filter(item => item.name.toLocaleLowerCase('ru').includes(query))
+}, paintColumns)
 const colorItems = computed(() => (selectedPaint.value?.colors ?? []).map(item => ({ id: String(item.id), label: item.label ?? item.name, hex: item.hex })))
 const primerSearch = ref('')
 const primerColumns = [
@@ -69,14 +76,12 @@ const { sortedRows: sortedPrimers, sortColumn, sortDirection, sortBy } = useMate
   const query = primerSearch.value.trim().toLocaleLowerCase('ru')
   return primers.value.filter(item => item.name.toLocaleLowerCase('ru').includes(query))
 }, primerColumns)
-function materialLabel(name: string, priceM2: number | null | undefined): string {
-  return priceM2 == null ? name : `${name} — ${formatMaterialPrice(priceM2)}/м²`
-}
 const unchangedUnavailable = computed(() => calc.paintSelectionUnavailable.value && calc.paintSelection.value?.isPaintAvailable === true && draftPaintId.value === calc.paintId.value && draftColorId.value === calc.paintColorId.value)
 function numberId(value: string | number | null): number | null { return value == null || value === '' ? null : Number(value) }
 async function onCategoryChange(id: number): Promise<void> {
   if (saving.value || category.value === id) return
   category.value = id
+  paintSearch.value = ''
   if (selectedPaint.value?.paintCategoryId !== id && !(tableMode.value && selectedPaint.value?.isFixedColor && !selectedPaint.value.isCustomerSupplied)) {
     draftPaintId.value = null
     draftColorId.value = null
@@ -93,9 +98,12 @@ async function onTableSelect(paintId: number, colorId: number): Promise<void> {
   if (!paint.requiresColorNote) draftNote.value = ''
   await save()
 }
-async function onPaintChange(value: string | number | null): Promise<void> {
-  if (saving.value) return
-  draftPaintId.value = numberId(value)
+async function onPaintChange(id: number, event: MouseEvent): Promise<void> {
+  if (loading.value || saving.value || draftPaintId.value === id) {
+    event.preventDefault()
+    return
+  }
+  draftPaintId.value = id
   if (selectedPaint.value?.isFixedColor && !selectedPaint.value.requiresColorNote) draftNote.value = ''
   draftColorId.value = selectPaintColor(selectedPaint.value?.colors ?? [], draftColorId.value)
   if (selectedPaint.value && (!selectedPaint.value.isFixedColor || draftColorId.value != null)) await save()
@@ -244,9 +252,36 @@ onMounted(async () => { calc.setActivePage(primerStep.value ? 'page_priming' : '
       <p v-if="!loading && !(tableMode ? tablePaints.length : paintItems.length)" role="status">В этой категории пока нет доступных красок.</p>
       <div v-if="error || catalogError" role="alert" class="text-red-600 whitespace-pre-line">{{ error || catalogError }}<B24Button v-if="catalogError" label="Повторить загрузку" :disabled="saving" @click="load" /></div>
       <PaintCatalogTable v-if="tableMode" :paints="tablePaints" :paint-id="draftPaintId" :color-id="draftColorId" :disabled="loading || saving" @select="onTableSelect" />
-      <label v-else class="flex flex-col gap-2"><span class="font-semibold">Краска</span>
-        <B24SelectMenu data-testid="paint-product" :model-value="draftPaintId == null ? '' : String(draftPaintId)" :items="paintItems" value-key="id" placeholder="Выберите краску" :disabled="loading || saving" @update:model-value="onPaintChange" />
-      </label>
+      <div v-else-if="paintItems.length" class="flex flex-col gap-2">
+        <input v-model="paintSearch" type="search" aria-label="Поиск по названию краски"
+          placeholder="Поиск по названию краски" class="w-full rounded-md border border-gray-300 bg-white px-3 py-2" />
+        <div class="catalog-table-container filling-table-scroll" tabindex="0" role="region" aria-label="Доступные краски">
+          <table class="catalog-table" data-testid="paint-product">
+            <thead class="sticky top-0 z-[9]">
+              <tr>
+                <th scope="col" class="catalog-table-choice">Выбрать</th>
+                <MaterialSortHeader v-for="column in paintColumns" :key="column.code"
+                  :code="column.code" :label="column.label" :class="{ 'text-right': column.code === 'price' }"
+                  :direction="paintSortColumn === column.code ? paintSortDirection : undefined" @sort="sortPaints" />
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-for="item in sortedPaints" :key="item.id" class="catalog-table-hoverable"
+                :class="{ selected: draftPaintId === item.id }">
+                <td class="catalog-table-choice">
+                  <input type="checkbox" :value="item.id" :aria-label="item.name" :data-paint-product-checkbox="item.id"
+                    :checked="draftPaintId === item.id" :disabled="loading || saving" @click="onPaintChange(item.id, $event)" />
+                </td>
+                <td class="font-semibold">{{ item.name }}</td>
+                <td class="text-right whitespace-nowrap">{{ formatMaterialPrice(item.priceM2) }}</td>
+              </tr>
+              <tr v-if="!sortedPaints.length">
+                <td colspan="3" class="text-center text-gray-600">Краски не найдены</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
       <label v-if="!tableMode && !individual" class="flex flex-col gap-2"><span class="font-semibold">Цвет рамы</span>
         <ColorSelectMenu data-testid="paint-color" :model-value="draftColorId == null ? '' : String(draftColorId)" :items="colorItems" value-key="id" placeholder="Выберите цвет" :disabled="loading || saving || !selectedPaint" @update:model-value="onColorChange($event ?? null)" />
       </label>

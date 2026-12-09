@@ -26,7 +26,7 @@ async function choosePaint(w: VueWrapper, id: string): Promise<void> {
   await w.get(`[data-paint-checkbox="${id}:${colorId}"]`).trigger('click')
  } else {
   if (!w.find('[data-testid="paint-product"]').exists()) await w.get(`[data-paint-category="${item.paintCategoryId}"]`).trigger('click')
-  await w.get('[data-testid="paint-product"]').setValue(id)
+  await w.get(`[data-paint-product-checkbox="${id}"]`).trigger('click')
  }
 }
 async function chooseColor(w: VueWrapper, id: string): Promise<void> {
@@ -46,12 +46,16 @@ describe('separate paint and color', () => {
   await flushPromises()
   await w.get('[data-paint-category="32"]').trigger('click')
 
-  const options = w.get('[data-testid="paint-product"]').findAll('option').slice(1)
-  expect(options.map(option => option.attributes('value'))).toEqual(['81', '82'])
-  expect(options.map(option => option.text().replace(/\s/g, ' '))).toEqual([
-    'Paint 81 — 1 012,00 ₽/м²',
-    'Paint 82 — 880,00 ₽/м²',
+  const table = w.get('[data-testid="paint-product"]')
+  const ids = () => table.findAll('[data-paint-product-checkbox]').map(option => option.attributes('value'))
+  expect(ids()).toEqual(['81', '82'])
+  expect(table.findAll('tbody tr').map(row => row.get('td:last-child').text().replace(/\s/g, ' '))).toEqual([
+    '1 012,00 ₽', '880,00 ₽',
   ])
+  await table.get('[data-material-sort="price"]').trigger('click')
+  expect(ids()).toEqual(['82', '81'])
+  await w.get('input[aria-label="Поиск по названию краски"]').setValue('Paint 81')
+  expect(ids()).toEqual(['81'])
   w.unmount()
  })
  it('renders color labels while storing the raw name and ID', async () => {
