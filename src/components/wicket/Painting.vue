@@ -9,6 +9,7 @@ import { formatMaterialPrice } from './shared/materialPrice'
 import { participantRoleLabel } from '../../app/participantRoles'
 import { withoutSummaryBlock } from '../../app/summaryCodes'
 import PaintingProviders from './PaintingProviders.vue'
+import PaintNoteField from './PaintNoteField.vue'
 import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { useCalculation } from '../../composables/useCalculation'
 import { getColorShield, recalculate, saveWicketData } from '../../app/api/wicket'
@@ -148,6 +149,7 @@ async function saveSelection(): Promise<boolean> {
   const acceptsNote = paint != null && (!paint.isFixedColor || paint.requiresColorNote)
   const editNote = !customerPainting.value && acceptsNote
   if (editNote && paint?.requiresColorNote && !draftNote.value.trim()) {
+    if (!tableMode.value && !sortedPaints.value.some(item => item.id === paint.id)) paintSearch.value = ''
     error.value = 'Укажите требования к индивидуальной окраске'
     return false
   }
@@ -251,7 +253,12 @@ onMounted(async () => { calc.setActivePage(primerStep.value ? 'page_priming' : '
       <p v-if="loading">Загрузка красок…</p>
       <p v-if="!loading && !(tableMode ? tablePaints.length : paintItems.length)" role="status">В этой категории пока нет доступных красок.</p>
       <div v-if="error || catalogError" role="alert" class="text-red-600 whitespace-pre-line">{{ error || catalogError }}<B24Button v-if="catalogError" label="Повторить загрузку" :disabled="saving" @click="load" /></div>
-      <PaintCatalogTable v-if="tableMode" :paints="tablePaints" :paint-id="draftPaintId" :color-id="draftColorId" :disabled="loading || saving" @select="onTableSelect" />
+      <PaintCatalogTable v-if="tableMode" :paints="tablePaints" :paint-id="draftPaintId" :color-id="draftColorId" :disabled="loading || saving" @select="onTableSelect">
+        <template v-if="selectedPaint && requiresNote" #appearance>
+          <PaintNoteField v-model="draftNote" :disabled="saving" :required="requiresNote"
+            :submitted="submitted" @change="save" />
+        </template>
+      </PaintCatalogTable>
       <div v-else-if="paintItems.length" class="flex flex-col gap-2">
         <input v-model="paintSearch" type="search" aria-label="Поиск по названию краски"
           placeholder="Поиск по названию краски" class="w-full rounded-md border border-gray-300 bg-white px-3 py-2" />
@@ -266,15 +273,23 @@ onMounted(async () => { calc.setActivePage(primerStep.value ? 'page_priming' : '
               </tr>
             </thead>
             <tbody>
-              <tr v-for="item in sortedPaints" :key="item.id" class="catalog-table-hoverable"
-                :class="{ selected: draftPaintId === item.id }">
-                <td class="catalog-table-choice">
-                  <input type="checkbox" :value="item.id" :aria-label="item.name" :data-paint-product-checkbox="item.id"
-                    :checked="draftPaintId === item.id" :disabled="loading || saving" @click="onPaintChange(item.id, $event)" />
-                </td>
-                <td class="font-semibold">{{ item.name }}</td>
-                <td class="text-right whitespace-nowrap">{{ formatMaterialPrice(item.priceM2) }}</td>
-              </tr>
+              <template v-for="item in sortedPaints" :key="item.id">
+                <tr class="catalog-table-hoverable"
+                  :class="{ selected: draftPaintId === item.id }">
+                  <td class="catalog-table-choice">
+                    <input type="checkbox" :value="item.id" :aria-label="item.name" :data-paint-product-checkbox="item.id"
+                      :checked="draftPaintId === item.id" :disabled="loading || saving" @click="onPaintChange(item.id, $event)" />
+                  </td>
+                  <td class="font-semibold">{{ item.name }}</td>
+                  <td class="text-right whitespace-nowrap">{{ formatMaterialPrice(item.priceM2) }}</td>
+                </tr>
+                <tr v-if="draftPaintId === item.id && (individual || requiresNote)" class="bg-gray-50">
+                  <td colspan="3">
+                    <PaintNoteField v-model="draftNote" :disabled="saving" :required="requiresNote"
+                      :submitted="submitted" @change="save" />
+                  </td>
+                </tr>
+              </template>
               <tr v-if="!sortedPaints.length">
                 <td colspan="3" class="text-center text-gray-600">Краски не найдены</td>
               </tr>
@@ -284,10 +299,6 @@ onMounted(async () => { calc.setActivePage(primerStep.value ? 'page_priming' : '
       </div>
       <label v-if="!tableMode && !individual" class="flex flex-col gap-2"><span class="font-semibold">Цвет рамы</span>
         <ColorSelectMenu data-testid="paint-color" :model-value="draftColorId == null ? '' : String(draftColorId)" :items="colorItems" value-key="id" placeholder="Выберите цвет" :disabled="loading || saving || !selectedPaint" @update:model-value="onColorChange($event ?? null)" />
-      </label>
-      <label v-if="individual || requiresNote" class="flex flex-col gap-2"><span class="font-semibold">Комментарий к окраске <span v-if="requiresNote" class="text-red-600">*</span><span v-else>(необязательно)</span></span>
-        <textarea class="w-full px-3 py-2 border rounded border-gray-300 bg-white" v-model="draftNote" :disabled="saving" :required="requiresNote" :placeholder="requiresNote ? 'Укажите цвет, образец или требования к окраске' : 'При необходимости опишите предоставленную краску'" maxlength="1000" rows="3" :aria-invalid="submitted && requiresNote && !draftNote.trim()" @change="save" />
-        <span v-if="submitted && requiresNote && !draftNote.trim()" role="alert">Укажите требования к индивидуальной окраске</span>
       </label>
       </template>
       <p v-if="primerStep && loading">Загрузка грунтовок…</p>
