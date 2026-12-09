@@ -1,10 +1,26 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
+import MaterialSortHeader from '../wicket/shared/MaterialSortHeader.vue'
+import { useMaterialTableSort } from '../wicket/shared/materialTableSort'
 import type { ProductRowSummary } from '../../app/api/productRows'
 import ProductRowActionsMenu from './ProductRowActionsMenu.vue'
 import { formatOrderPrice } from './orderPrice'
 
-defineProps<{ presentation?: 'wizard'; productRowId: number; materials: { productRow: ProductRowSummary; disabled: boolean }[] }>()
+type MaterialRow = { productRow: ProductRowSummary; disabled: boolean }
+const props = defineProps<{ presentation?: 'wizard'; productRowId: number; materials: MaterialRow[] }>()
+const search = ref('')
+const columns = [
+  { code: 'name', label: 'Материал', value: ({ productRow }: MaterialRow) => productRow.name },
+  { code: 'type', label: 'Тип', value: ({ productRow }: MaterialRow) => productRow.materialTypeName },
+  { code: 'quantity', label: 'Количество', value: ({ productRow }: MaterialRow) => productRow.quantity },
+  { code: 'unitPrice', label: 'Цена за единицу', value: ({ productRow }: MaterialRow) => productRow.isActual ? productRow.finalRetailUnitPrice : null },
+  { code: 'total', label: 'Сумма', value: ({ productRow }: MaterialRow) => productRow.isActual ? productRow.retailTotalPrice : null },
+]
+const { sortedRows, sortColumn, sortDirection, sortBy } = useMaterialTableSort(() => {
+  const query = search.value.trim().toLocaleLowerCase('ru')
+  return props.materials.filter(({ productRow }) => productRow.name.toLocaleLowerCase('ru').includes(query))
+}, columns, undefined, undefined, 'total')
+const displayedRows = computed(() => props.presentation === 'wizard' ? sortedRows.value : props.materials)
 const emit = defineEmits<{
   updateQuantity: [material: ProductRowSummary, quantity: number]
   delete: [material: ProductRowSummary]
@@ -28,10 +44,14 @@ function saveMaterialQuantity(material: ProductRowSummary): void {
 </script>
 
 <template>
+  <input v-if="presentation === 'wizard' && materials.length" v-model="search" type="search"
+    aria-label="Поиск по названию материала" placeholder="Поиск по названию материала"
+    class="m-3 w-[calc(100%_-_1.5rem)] rounded-md border border-gray-300 bg-white px-3 py-2" />
   <p v-if="!materials.length" class="py-3 text-sm text-gray-500">Материалы ещё не добавлены.</p>
   <table v-else :aria-label="`Материалы товарной позиции ${productRowId}`" class="w-full table-fixed text-left [overflow-wrap:anywhere]" :class="presentation === 'wizard' ? 'catalog-table' : 'materials-table text-sm'">
     <colgroup>
-      <col class="w-[40%]">
+      <col :class="presentation === 'wizard' ? 'w-[28%]' : 'w-[40%]'">
+      <col v-if="presentation === 'wizard'" class="w-[12%]">
       <col class="w-[12%]">
       <col class="w-[20%]">
       <col class="w-[20%]">
@@ -39,16 +59,25 @@ function saveMaterialQuantity(material: ProductRowSummary): void {
     </colgroup>
     <thead :class="presentation !== 'wizard' && 'bg-gray-50 text-gray-600'">
       <tr>
-        <th scope="col" class="px-2 py-2">Материал</th>
-        <th scope="col" class="px-2 py-2 text-right">Количество</th>
-        <th scope="col" class="px-2 py-2 text-right">Цена за единицу</th>
-        <th scope="col" class="px-2 py-2 text-right">Сумма</th>
+        <template v-if="presentation === 'wizard'">
+          <MaterialSortHeader v-for="column in columns" :key="column.code"
+            :code="column.code" :label="column.label"
+            :class="{ 'text-right': column.code !== 'name' && column.code !== 'type' }"
+            :direction="sortColumn === column.code ? sortDirection : undefined" @sort="sortBy" />
+        </template>
+        <template v-else>
+          <th scope="col" class="px-2 py-2">Материал</th>
+          <th scope="col" class="px-2 py-2 text-right">Количество</th>
+          <th scope="col" class="px-2 py-2 text-right">Цена за единицу</th>
+          <th scope="col" class="px-2 py-2 text-right">Сумма</th>
+        </template>
         <th scope="col" class="px-2 py-2 text-right">Действия</th>
       </tr>
     </thead>
     <tbody>
+      <tr v-if="!displayedRows.length"><td colspan="6" class="text-center">Материалы не найдены</td></tr>
       <tr
-        v-for="{ productRow: material, disabled: materialDisabled } in materials"
+        v-for="{ productRow: material, disabled: materialDisabled } in displayedRows"
         :key="material.id"
         :data-product-row="material.id"
         data-product-row-depth="1"
@@ -58,6 +87,7 @@ function saveMaterialQuantity(material: ProductRowSummary): void {
         <th scope="row" class="px-2 py-2 font-medium">
           {{ material.name }}<span v-if="presentation !== 'wizard' && material.article" class="text-gray-500"> · {{ material.article }}</span>
         </th>
+        <td v-if="presentation === 'wizard'">{{ material.materialTypeName || '—' }}</td>
         <td class="px-2 py-2 text-right tabular-nums">
           <form v-if="editingMaterialId === material.id" class="inline-flex flex-wrap justify-end gap-1" @submit.prevent="saveMaterialQuantity(material)">
             <input

@@ -30,7 +30,7 @@ it('adds, updates and removes materials of the current wicket using the order ro
   } as ProductRowSummary
   const material = {
     ...parent, id: 8, isActual: true, name: 'Петля', parentProductRowId: 7, relationRole: 'wicket_material',
-    lockVersion: 1, quantity: 1, article: 'hinge-16',
+    lockVersion: 1, quantity: 1, article: 'hinge-16', materialTypeName: 'Комплектующие',
     finalDealerUnitPrice: 100, finalRetailUnitPrice: 120, dealerTotalPrice: 100, retailTotalPrice: 120,
   } as ProductRowSummary
   const other = { ...material, id: 9, parentProductRowId: 90 }
@@ -70,7 +70,15 @@ it('adds, updates and removes materials of the current wicket using the order ro
   expect(table.get('table').classes()).toContain('catalog-table')
   const row = table.get('tbody tr')
   expect(row.get('th').text()).toBe('Петля')
-  expect(row.findAll('td').slice(1, 3).map(cell => cell.text())).toEqual(['120,00 ₽', '120,00 ₽'])
+  expect(row.findAll('td')[0]!.text()).toBe('Комплектующие')
+  const search = table.get('input[type="search"]')
+  await search.setValue('другое')
+  expect(table.text()).toContain('Материалы не найдены')
+  await search.setValue('ПЕТ')
+  expect(table.findAll('tbody tr')).toHaveLength(1)
+  await table.get('[data-material-sort="name"]').trigger('click')
+  expect(table.get('th[aria-sort="ascending"]').text()).toContain('Материал')
+  expect(row.findAll('td').slice(2, 4).map(cell => cell.text())).toEqual(['120,00 ₽', '120,00 ₽'])
   expect(wrapper.text()).not.toContain('100,00 ₽')
   expect(wrapper.text()).toContain('120,00 ₽')
   expect(wrapper.text()).not.toContain('1 120,00')
