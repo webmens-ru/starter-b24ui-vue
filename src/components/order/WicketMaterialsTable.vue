@@ -18,7 +18,10 @@ const columns = [
 ]
 const { sortedRows, sortColumn, sortDirection, sortBy } = useMaterialTableSort(() => {
   const query = search.value.trim().toLocaleLowerCase('ru')
-  return props.materials.filter(({ productRow }) => productRow.name.toLocaleLowerCase('ru').includes(query))
+  return props.materials.filter(({ productRow }) =>
+    productRow.name.toLocaleLowerCase('ru').includes(query)
+    || productRow.materialTypeName?.toLocaleLowerCase('ru').includes(query),
+  )
 }, columns, undefined, undefined, 'total')
 const displayedRows = computed(() => props.presentation === 'wizard' ? sortedRows.value : props.materials)
 const emit = defineEmits<{
@@ -45,7 +48,7 @@ function saveMaterialQuantity(material: ProductRowSummary): void {
 
 <template>
   <input v-if="presentation === 'wizard' && materials.length" v-model="search" type="search"
-    aria-label="Поиск по названию материала" placeholder="Поиск по названию материала"
+    aria-label="Поиск по названию или типу материала" placeholder="Поиск по названию или типу материала"
     class="m-3 w-[calc(100%_-_1.5rem)] rounded-md border border-gray-300 bg-white px-3 py-2" />
   <p v-if="!materials.length" class="py-3 text-sm text-gray-500">Материалы ещё не добавлены.</p>
   <table v-else :aria-label="`Материалы товарной позиции ${productRowId}`" class="w-full table-fixed text-left [overflow-wrap:anywhere]" :class="presentation === 'wizard' ? 'catalog-table' : 'materials-table text-sm'">

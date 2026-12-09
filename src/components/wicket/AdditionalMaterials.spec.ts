@@ -74,6 +74,8 @@ it('adds, updates and removes materials of the current wicket using the order ro
   const search = table.get('input[type="search"]')
   await search.setValue('другое')
   expect(table.text()).toContain('Материалы не найдены')
+  await search.setValue('  КОМПЛЕКТ  ')
+  expect(table.get('tbody tr th').text()).toBe('Петля')
   await search.setValue('ПЕТ')
   expect(table.findAll('tbody tr')).toHaveLength(1)
   await table.get('[data-material-sort="name"]').trigger('click')
