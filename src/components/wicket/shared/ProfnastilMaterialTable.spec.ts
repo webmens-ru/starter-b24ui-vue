@@ -11,18 +11,13 @@ it('selects by material ID when display names are identical and preserves the sa
     filters: { materials: [], typeOfCoating: [] },
     pagination: { page: 1, pageSize: 100, pageCount: 1, totalCount: 1 },
   }, global: { stubs: ['MaterialFilterMenu'] } })
-  expect(wrapper.findAll('material-filter-menu-stub').map(filter => filter.attributes('label'))).toEqual(['Форма', 'Тип покрытия'])
+  expect(wrapper.findAll('material-filter-menu-stub').map(filter => filter.attributes('label'))).toEqual(['Наименование', 'Форма', 'Тип покрытия'])
   expect(wrapper.findAll('tbody tr')).toHaveLength(2)
   expect(wrapper.findAll('thead th')).toHaveLength(4)
   expect(wrapper.findAll('thead th').map(cell => cell.text())).toEqual(['Выбор ↕', 'Наименование ↕', 'Тип покрытия ↕', 'Цена за м² ↓'])
   expect(wrapper.text()).not.toContain('Старое название')
   expect(wrapper.findAll('tbody tr').map(row => row.findAll('td')[1]!.text())).toEqual(['Одинаково', 'Одинаково'])
   expect(wrapper.findAll('tbody tr').map(row => row.findAll('td')[3]!.text().replace(/\s/g, ' '))).toEqual(['1 250,50 ₽', '1 250,50 ₽'])
-  const search = wrapper.get('input[aria-label="Поиск по наименованию"]')
-  await search.setValue('старое')
-  expect(wrapper.get('tbody').text()).toContain('Нет данных')
-  await search.setValue('  ОДИН  ')
-  expect(wrapper.findAll('tbody input')).toHaveLength(2)
   await wrapper.findAll('tbody input')[1]!.setValue(true)
   expect(wrapper.emitted('select')?.[0]).toEqual([row])
   const selected = wrapper.findAll('tbody input')[0]!
@@ -38,12 +33,15 @@ it('passes model-specific filter URLs and emits coating IDs without using captio
     pagination: { page: 1, pageSize: 100, pageCount: 1, totalCount: 0 },
   }, global: { stubs: ['MaterialFilterMenu'] } })
   const filters = wrapper.findAllComponents({ name: 'MaterialFilterMenu' })
-  expect(filters[0]!.props('dataKey')).toBe('profnastilForm')
-  expect(filters[1]!.props('url')).toContain('/type2/')
-  filters[1]!.vm.$emit('update:modelValue', ['707', '708'])
-  expect(wrapper.emitted('update:filters')?.[0]).toEqual([{ materials: [], typeOfCoating: ['707', '708'] }])
+  expect(filters[0]!.props('dataKey')).toBe('material')
+  expect(filters[1]!.props('dataKey')).toBe('profnastilForm')
+  expect(filters[0]!.props('url')).toContain('/type2/')
+  filters[0]!.vm.$emit('update:modelValue', ['17', '21'])
+  expect(wrapper.emitted('update:filters')?.[0]).toEqual([{ materials: ['17', '21'], typeOfCoating: [] }])
+  filters[2]!.vm.$emit('update:modelValue', ['707', '708'])
+  expect(wrapper.emitted('update:filters')?.[1]).toEqual([{ materials: [], typeOfCoating: ['707', '708'] }])
   await wrapper.setProps({ modelId: '1' })
-  expect(wrapper.findAllComponents({ name: 'MaterialFilterMenu' })[1]!.props('url')).toContain('/type1/')
+  expect(wrapper.findAllComponents({ name: 'MaterialFilterMenu' })[0]!.props('url')).toContain('/type1/')
 })
 
 it('spans all four columns for loading and empty states', async () => {
