@@ -130,11 +130,13 @@ onUnmounted(() => { mounted = false })
       <p role="alert" class="text-red-600">{{ error }}</p>
       <B24Button label="Обновить список" color="air-secondary" :disabled="loading || busy" @click="load" />
     </div>
-    <AddMaterialProductRow v-if="adding" :order-id="context.orderId" :wicket-model-id="Number(context.modelId)"
-      :disabled="!canAdd"
-      @submit="addMaterial" @close="adding = false" />
     <div v-if="parent" class="catalog-table-container additional-materials-table">
-      <WicketMaterialsTable presentation="wizard" :product-row-id="parent.id" :materials="materials" @update-quantity="updateQuantity" @delete="remove" />
+      <WicketMaterialsTable presentation="wizard" :product-row-id="parent.id" :materials="materials" @update-quantity="updateQuantity" @delete="remove">
+        <template v-if="adding" #addMaterial>
+          <AddMaterialProductRow inline :order-id="context.orderId" :wicket-model-id="Number(context.modelId)"
+            :disabled="!canAdd" @submit="addMaterial" @close="adding = false" />
+        </template>
+      </WicketMaterialsTable>
       <div v-if="retailTotal !== null" class="px-4 py-3 text-right">
         <p class="font-semibold">Сумма дополнительных материалов <strong class="whitespace-nowrap">{{ retailTotal }}</strong></p>
       </div>

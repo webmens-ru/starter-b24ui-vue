@@ -58,6 +58,7 @@ it('adds, updates and removes materials of the current wicket using the order ro
   const table = wrapper.getComponent(WicketMaterialsTable)
   expect(table.props('materials')).toEqual([])
   await wrapper.findAll('button').find(button => button.text() === 'Добавить материал')!.trigger('click')
+  expect(table.get('tbody tr:first-child').findComponent(AddMaterialProductRow).exists()).toBe(true)
   wrapper.getComponent(AddMaterialProductRow).vm.$emit('submit', {
     materialItemId: 15, quantity: 1, installationRole: null, customerOwned: false, parameters: [], materialNote: 'Установить со двора',
   })

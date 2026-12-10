@@ -72,7 +72,7 @@ function saveMaterialQuantity(material: ProductRowSummary): void {
       class="h-9 w-full rounded-md border border-gray-300 bg-white px-3" />
     <MaterialFilterMenu class="h-9" v-model="selectedTypeIds" label="Тип" :options="materialTypes" />
   </div>
-  <p v-if="!materials.length" class="py-3 text-sm text-gray-500">Материалы ещё не добавлены.</p>
+  <p v-if="!materials.length && !$slots.addMaterial" class="py-3 text-sm text-gray-500">Материалы ещё не добавлены.</p>
   <table v-else :aria-label="`Материалы товарной позиции ${productRowId}`" class="w-full table-fixed text-left [overflow-wrap:anywhere]" :class="presentation === 'wizard' ? 'catalog-table' : 'materials-table text-sm'">
     <colgroup>
       <col :class="presentation === 'wizard' ? 'w-[28%]' : 'w-[40%]'">
@@ -100,7 +100,10 @@ function saveMaterialQuantity(material: ProductRowSummary): void {
       </tr>
     </thead>
     <tbody>
-      <tr v-if="!displayedRows.length"><td colspan="6" class="text-center">Материалы не найдены</td></tr>
+      <tr v-if="$slots.addMaterial">
+        <td :colspan="presentation === 'wizard' ? 6 : 5"><slot name="addMaterial" /></td>
+      </tr>
+      <tr v-if="!displayedRows.length && (materials.length || !$slots.addMaterial)"><td :colspan="presentation === 'wizard' ? 6 : 5" class="text-center">Материалы не найдены</td></tr>
       <tr
         v-for="{ productRow: material, disabled: materialDisabled } in displayedRows"
         :key="material.id"

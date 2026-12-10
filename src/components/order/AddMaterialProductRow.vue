@@ -15,7 +15,7 @@ export interface StandaloneMaterialSubmission {
   parameters: MaterialParameterSelection[]
 }
 
-const props = defineProps<{ orderId: number, disabled?: boolean, wicketModelId?: number }>()
+const props = defineProps<{ orderId: number, disabled?: boolean, wicketModelId?: number, inline?: boolean }>()
 
 const emit = defineEmits<{
   submit: [submission: StandaloneMaterialSubmission]
@@ -137,16 +137,17 @@ onMounted(() => { void loadTypes() })
 </script>
 
 <template>
-  <section role="dialog" aria-modal="true" aria-labelledby="add-material-title" class="rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
+  <section :role="inline ? undefined : 'dialog'" :aria-modal="inline ? undefined : true" aria-labelledby="add-material-title"
+    :class="inline ? '' : 'rounded-xl border border-gray-200 bg-white p-5 shadow-sm'">
     <div class="flex items-start justify-between gap-4">
       <div :class="{ 'sr-only': wicketModelId !== undefined }">
         <h2 id="add-material-title" tabindex="-1" class="text-lg font-semibold text-gray-800">{{ wicketModelId === undefined ? 'Добавить материал' : 'Добавить материал к калитке' }}</h2>
         <p v-if="wicketModelId === undefined" class="mt-1 text-sm text-gray-500">Цены определяются сервером после добавления.</p>
       </div>
-      <button type="button" class="ml-auto" aria-label="Закрыть добавление материала" :disabled="disabled" @click="emit('close')">×</button>
+      <button v-if="!inline" type="button" class="ml-auto" aria-label="Закрыть добавление материала" :disabled="disabled" @click="emit('close')">×</button>
     </div>
     <p v-if="errorMessage" role="alert" class="mt-3 text-sm text-red-700">{{ errorMessage }}</p>
-    <div class="mt-4 grid gap-3">
+    <div class="grid gap-3" :class="{ 'mt-4': !inline }">
       <label class="text-sm text-gray-700">Тип материала
         <select v-model="selectedTypeCode" aria-label="Тип материала" :disabled="disabled || loadingTypes" class="mt-1 block w-full rounded border border-gray-300 px-3 py-2">
           <option value="">Выберите тип</option>
