@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { getAdditionalPens, saveWicketData, recalculate } from '../../app/api/wicket'
 import { useCalculation } from '../../composables/useCalculation'
 import Pen from './Pen.vue'
+import ColorSelectMenu from './shared/ColorSelectMenu.vue'
 
 vi.mock('../../app/api/wicket', async (importOriginal) => {
   const actual = await importOriginal<typeof import('../../app/api/wicket')>()
@@ -234,12 +235,20 @@ describe('independent additional pens', () => {
     expect(wrapper.findAll('input[type="checkbox"]')).toHaveLength(4)
     for (const side of ['street', 'yard']) {
       const handle = wrapper.get(`input[name="${side}-pen"][value="7"]`)
-      expect(wrapper.find(`select[name="${side}-pen-color"]`).exists()).toBe(false)
+      expect(wrapper.find(`[data-testid="${side}-pen-color"]`).exists()).toBe(false)
       await handle.setValue(true)
-      const color = wrapper.get(`select[name="${side}-pen-color"]`)
+      const color = wrapper.get(`[data-testid="${side}-pen-color"]`)
       expect(color.element.closest('tr')).toBe(handle.element.closest('tr')?.nextElementSibling)
       expect(color.element.closest('td')?.colSpan).toBe(3)
     }
+    const [streetColor] = wrapper.findAllComponents(ColorSelectMenu)
+    expect(streetColor!.props('items')).toEqual([{ id: 'frame', label: 'Цвет каркаса' }, { id: 4, label: 'Чёрный' }])
+    streetColor!.vm.$emit('update:modelValue', 4)
+    expect(await validateBeforeLeave(wrapper)).toBe(true)
+    expect(saveWicketData).toHaveBeenLastCalledWith(expect.objectContaining({ additionalPenStreetColorId: 4 }))
+    streetColor!.vm.$emit('update:modelValue', 'frame')
+    expect(await validateBeforeLeave(wrapper)).toBe(true)
+    expect(saveWicketData).toHaveBeenLastCalledWith(expect.objectContaining({ additionalPenStreetColorId: null }))
   })
 
   it('does not select a first model or save on mount', async () => {
@@ -362,7 +371,7 @@ describe('independent additional pens', () => {
     expect(getAdditionalPens).toHaveBeenCalledWith('1')
     await wrapper.get('input[name="street-pen"][value="9"]').setValue(true)
     await flushPromises()
-    expect(wrapper.find('select[name="street-pen-color"]').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="street-pen-color"]').exists()).toBe(false)
     const selected = wrapper.get('input[name="street-pen"][value="9"]').element.closest('tr')
     expect(selected?.nextElementSibling?.textContent).toContain('Чёрный')
     expect(selected?.nextElementSibling?.querySelector('td')?.colSpan).toBe(4)

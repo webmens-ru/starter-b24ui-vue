@@ -3,6 +3,7 @@ import './shared/wicketOptionButton.css'
 import './shared/catalogTable.css'
 import { formatMaterialPrice } from './shared/materialPrice'
 import MaterialSortHeader from './shared/MaterialSortHeader.vue'
+import ColorSelectMenu from './shared/ColorSelectMenu.vue'
 import { numericMaterialValue, useMaterialTableSort } from './shared/materialTableSort'
 import { computed, onMounted, reactive, ref } from 'vue'
 import { participantRoleLabel } from '../../app/participantRoles'
@@ -18,7 +19,7 @@ interface PenItem {
   mountingType?: 'welding' | 'threaded'
   price?: number | null
   canUseFrameColor: boolean
-  colors: { id: number; name: string; label?: string }[]
+  colors: { id: number; name: string; label?: string; hex?: string | null }[]
   imageUrls?: string[]
 }
 const props = defineProps<{ configuration?: boolean; catalogSide?: 'street' | 'yard' }>()
@@ -267,9 +268,13 @@ function selectPenFromCheckbox(index: number, id: number | null, event: Event): 
     checkbox.checked = true
   }
 }
-function selectColor(index: number, event: Event) {
-  const value = (event.target as HTMLSelectElement).value
-  sides[index]!.colorId = value === '' ? null : Number(value)
+function colorItems(pen: PenItem) {
+  const colors = pen.colors.map(color => ({ id: color.id, label: color.label ?? color.name, hex: color.hex }))
+  return pen.canUseFrameColor ? [{ id: 'frame', label: 'Цвет каркаса' }, ...colors] : colors
+}
+function selectColor(index: number, value: string | number | undefined) {
+  if (value === undefined) return
+  sides[index]!.colorId = value === 'frame' ? null : Number(value)
   changed()
 }
 async function validateAndSave(): Promise<boolean> {
@@ -394,16 +399,11 @@ onMounted(async () => {
                     <label v-else-if="pen.mountingType === 'threaded'
                       && pen.colors.length > (pen.canUseFrameColor ? 0 : 1)" class="flex flex-col gap-2">
                       <span class="font-semibold">Цвет ручки</span>
-                      <select :name="`${side.code}-pen-color`" :value="side.colorId ?? ''"
-                        :required="!pen.canUseFrameColor" class="w-full rounded border border-gray-300 bg-white p-2"
-                        @change="selectColor(index, $event)">
-                        <option value="" :disabled="!pen.canUseFrameColor">
-                          {{ pen.canUseFrameColor ? 'Цвет каркаса' : 'Выберите цвет' }}
-                        </option>
-                        <option v-for="color in pen.colors" :key="color.id" :value="color.id">
-                          {{ color.label ?? color.name }}
-                        </option>
-                      </select>
+                      <ColorSelectMenu :data-testid="`${side.code}-pen-color`"
+                        :model-value="side.colorId ?? (pen.canUseFrameColor ? 'frame' : undefined)"
+                        :items="colorItems(pen)" :aria-required="!pen.canUseFrameColor"
+                        aria-label="Цвет ручки" placeholder="Выберите цвет"
+                        @update:model-value="selectColor(index, $event)" />
                     </label>
                     <p v-else-if="pen.mountingType === 'threaded' && !pen.canUseFrameColor"
                       class="text-sm text-gray-600">Для ручки нет доступных цветов</p>
