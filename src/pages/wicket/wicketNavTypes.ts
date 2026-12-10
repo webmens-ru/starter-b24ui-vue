@@ -1,3 +1,4 @@
+import type { ParticipantRole } from '../../app/participantRoles'
 import { isFillingOrientation } from '../../app/fillingOrientations'
 import type { CoverStripDraft } from '../../components/wicket/coverStripState'
 import type { AdditionalPenMode } from '../../components/wicket/additionalPenModes'
@@ -16,6 +17,7 @@ export interface WicketSharedNavState {
   materialYardGlob: string | null
   isThereLock: number | null
   providesLock: string
+  doesPaintingFrameCode?: ParticipantRole | null
   availableSections: string[]
   additionalPenStreetMode?: AdditionalPenMode | null
   additionalPenYardMode?: AdditionalPenMode | null

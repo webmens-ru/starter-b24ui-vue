@@ -116,9 +116,9 @@ export function shieldSection(): WicketRouteSection {
 
 export function paintingSection(): WicketRouteSection {
   const result = section('page_painting', 'Окраска', 'painting', ['painting', 'priming'], ['page_painting', 'page_priming'])
-  result.next = from => from === 'page_painting' ? 'page_priming' : undefined
+  result.next = (from, state) => from === 'page_painting' && state.doesPaintingFrameCode !== 'customer' ? 'page_priming' : undefined
   result.prev = from => from === 'page_priming' ? 'page_painting' : undefined
-  result.last = () => 'page_priming'
+  result.last = state => state.doesPaintingFrameCode === 'customer' ? 'page_painting' : 'page_priming'
   return result
 }
 

@@ -27,6 +27,11 @@ describe('primer internal painting step', () => {
     expect(route.next('page_priming', state)).toBe('page9')
     expect(route.prev('page_priming', state)).toBe('page_painting')
     expect(route.prev('page9', state)).toBe('page_priming')
+    const customerPainting = { ...state, doesPaintingFrameCode: 'customer' as const }
+    expect(route.next('page_painting', customerPainting)).toBe('page9')
+    expect(route.prev('page9', customerPainting)).toBe('page_painting')
+    expect(route.canNavigate?.('page_painting', 'page_priming', customerPainting)).toBe(false)
+    expect(route.canNavigate?.('page_painting', 'page_priming', { ...customerPainting, doesPaintingFrameCode: 'manufacturer' })).toBe(true)
     expect(route.menu(state).filter(item => item.page === 'page_painting')).toHaveLength(1)
     expect(route.menu(state).some(item => item.page === 'page_priming')).toBe(false)
   })

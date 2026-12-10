@@ -55,7 +55,7 @@ export function defineWicketRoute(sections: WicketRouteSection[]): WicketRouteDe
   return {
     sections,
     canNavigate: (from, to, state) => {
-      if (to === 'page6') return false
+      if (to === 'page6' || (to === 'page_priming' && state.doesPaintingFrameCode === 'customer')) return false
       const destination = findSectionIndex(sections, to)
       const filling = findSectionIndex(sections, 'page2')
       if (filling >= 0 && from === 'page2' && to !== 'page2' && destination >= filling && hasInvalidFillingOrientation(state)) return false

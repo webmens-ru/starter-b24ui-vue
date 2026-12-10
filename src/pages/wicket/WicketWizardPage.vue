@@ -267,6 +267,7 @@ function getNavState(): WicketSharedNavState {
     materialYardGlob: calc.materialYardGlob.value,
     isThereLock: calc.isThereLock.value,
     providesLock: calc.providesLock.value,
+    doesPaintingFrameCode: calc.doesPaintingFrameCode.value,
     availableSections: calc.availableSections.value,
     additionalPenStreetMode: calc.additionalPenStreetMode.value,
     additionalPenYardMode: calc.additionalPenYardMode.value,
