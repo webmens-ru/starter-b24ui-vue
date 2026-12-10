@@ -24,11 +24,16 @@ const loadFailed = ref(false)
 const error = ref('')
 const rows = calc.coverStripDrafts
 const editing = ref<number | null>(null)
+const pendingSaves = ref(0)
+let originalRow: CoverStripDraft | null = null
 const contextKey = () => `${calc.orderId.value}:${calc.productRowId.value}:${calc.modelId.value}`
 const initialContext = contextKey()
 let mounted = true
 const current = () => mounted && contextKey() === initialContext
-onUnmounted(() => { mounted = false })
+onUnmounted(() => {
+  if (current() && editing.value !== null) rows.value = clone(calc.coverStrips.value)
+  mounted = false
+})
 const clone = (value: CoverStripSelection[]) => value.map(row => ({ ...row, parameters: row.parameters.map(p => ({ ...p })) }))
 let persisted = clone(calc.coverStrips.value)
 let persistedDescriptions = [...calc.coverStripDescriptions.value]
@@ -80,7 +85,8 @@ function syncSummary() {
   }
   calc.updateOrCreateBlock('coverStrips', coverStripSummaryParams(calc.coverStrips.value, calc.coverStripDescriptions.value), 'Нащельники')
 }
-function save(): Promise<boolean> {
+function save(keepDraft = false): Promise<boolean> {
+  pendingSaves.value++
   const operation = queue.then(async () => {
     if (!current()) return false
     if (loading.value || loadFailed.value) { error.value = 'Не удалось загрузить справочник нащельников. Повторите попытку.'; return false }
@@ -114,16 +120,17 @@ function save(): Promise<boolean> {
       if (!current() || !applyResponse(undefined)) return false
       if (!saved) {
         calc.coverStrips.value = clone(persisted)
-        if (revision === attemptedRevision) rows.value = clone(persisted)
+        if (!keepDraft && revision === attemptedRevision) rows.value = clone(persisted)
         calc.coverStripDescriptions.value = [...persistedDescriptions]
         markAvailability()
         syncSummary()
         revision++
       }
+      if (saved && keepDraft) { editing.value = null; originalRow = null }
       error.value = saved ? 'Нащельники сохранены, но не удалось обновить цену. Повторите попытку.' : 'Не удалось сохранить нащельники. Повторите попытку.'
       return false
     }
-  })
+  }).finally(() => { pendingSaves.value-- })
   queue = operation
   return operation
 }
@@ -131,18 +138,42 @@ function changed() {
   revision++
   error.value = ''
   markAvailability()
-  if (!structuralValidation.value) void save()
+  if (editing.value === null && !structuralValidation.value) void save()
 }
 function add() {
-  if (rows.value.length >= 4) return
+  if (rows.value.length >= 4 || editing.value !== null || pendingSaves.value) return
   editing.value = rows.value.length
+  originalRow = null
   rows.value.push({ materialItemId: null, parameters: [] })
   changed()
 }
+function edit(index: number) {
+  const row = rows.value[index]
+  if (!row || editing.value !== null || pendingSaves.value) return
+  originalRow = { ...row, parameters: row.parameters.map(parameter => ({ ...parameter })) }
+  editing.value = index
+  error.value = ''
+}
+function cancelEdit() {
+  const index = editing.value
+  if (index === null || pendingSaves.value) return
+  if (originalRow) rows.value[index] = originalRow
+  else rows.value.splice(index, 1)
+  editing.value = null
+  originalRow = null
+  error.value = ''
+  markAvailability()
+}
+async function saveEdit() {
+  if (editing.value === null || pendingSaves.value) return
+  if (await save(true)) {
+    editing.value = null
+    originalRow = null
+  }
+}
 function remove(index: number) {
+  if (editing.value !== null || pendingSaves.value) return
   rows.value.splice(index, 1)
-  if (editing.value === index) editing.value = null
-  else if (editing.value !== null && editing.value > index) editing.value--
   changed()
 }
 function showsEditor(row: CoverStripDraft, index: number): boolean {
@@ -152,8 +183,8 @@ function rowActions(row: CoverStripDraft, index: number) {
   const actions = []
   if (row.materialItemId !== null && !row.unavailable && !row.requiresColorConfirmation) {
     actions.push({
-      label: editing.value === index ? 'Свернуть' : 'Изменить',
-      onSelect: () => { editing.value = editing.value === index ? null : index },
+      label: 'Изменить',
+      onSelect: () => edit(index),
     })
   }
   actions.push({ label: 'Удалить', onSelect: () => remove(index) })
@@ -193,6 +224,10 @@ function confirmColor(index: number) {
   changed()
 }
 async function validateAndSave(): Promise<boolean> {
+  if (editing.value !== null) {
+    error.value = 'Сохраните изменения или нажмите «Отмена».'
+    return false
+  }
   error.value = validation.value
   if (error.value) return false
   let attempted: number
@@ -216,7 +251,7 @@ onMounted(async () => {
 <template>
   <div class="flex flex-col gap-6">
     <div class="sticky-header-fill sticky top-0 z-10 pb-2 bg-gray-50 border-b border-gray-200 flex items-center justify-between flex-wrap gap-2">
-      <B24Button label="Назад" color="air-secondary" @click="emit('back')" />
+      <B24Button label="Назад" color="air-secondary" :disabled="pendingSaves > 0" @click="emit('back')" />
       <h2 class="text-2xl font-bold flex-1 text-center">Нащельник</h2>
       <B24Button label="Далее" color="air-secondary" @click="next" />
     </div>
@@ -225,7 +260,7 @@ onMounted(async () => {
     <p v-else-if="loadFailed" role="alert">Не удалось загрузить справочник нащельников. Повторите открытие шага.</p>
     <template v-else>
       <div class="flex flex-wrap items-center justify-between gap-3">
-        <B24Button label="Добавить нащельник" color="air-primary" :disabled="rows.length >= 4" @click="add" />
+        <B24Button label="Добавить нащельник" color="air-primary" :disabled="rows.length >= 4 || editing !== null || pendingSaves > 0" @click="add" />
         <p data-frame-color class="text-lg text-black">Текущий цвет каркаса: {{ frameDescription }}</p>
       </div>
       <div class="catalog-table-container">
@@ -253,13 +288,13 @@ onMounted(async () => {
                   <p v-if="row.unavailable" role="alert">{{ calc.coverStripDescriptions.value[index] ?? `Нащельник #${row.materialItemId}` }}. Сохранённый материал или цвет недоступен. Замените выбор.</p>
                   <div v-if="row.requiresColorConfirmation" role="status" class="flex flex-col items-start gap-2 rounded-lg bg-amber-50 p-3 text-sm text-amber-900">
                     <p>Цвет каркаса изменился. Выберите другой цвет нащельника или подтвердите прежний.</p>
-                    <B24Button label="Оставить прежний цвет" color="air-secondary" size="sm" :disabled="row.unavailable || !calc.coverStripFrameColor.value" @click="confirmColor(index)" />
+                    <B24Button label="Оставить прежний цвет" color="air-secondary" size="sm" :disabled="pendingSaves > 0 || (editing !== null && editing !== index) || row.unavailable || !calc.coverStripFrameColor.value" @click="confirmColor(index)" />
                   </div>
                   <div class="cover-strip-fields grid gap-4">
                     <div class="flex min-w-0 flex-col gap-2">
                       <label :for="`cover-strip-material-${index}`" class="font-semibold">Материал</label>
                       <B24SelectMenu :b24ui="selectMenuUi" :content="{ align: 'start' }"
-                        :id="`cover-strip-material-${index}`" class="w-full" data-material
+                        :id="`cover-strip-material-${index}`" class="w-full" data-material :disabled="editing !== null && (editing !== index || pendingSaves > 0)"
                         :model-value="row.materialItemId ?? undefined" :items="materialOptions" value-key="id"
                         placeholder="Выберите материал" @update:model-value="materialChanged(index, $event)"
                       />
@@ -267,7 +302,7 @@ onMounted(async () => {
                     <div v-for="definition in itemFor(row.materialItemId)?.orderParameters.filter(def => def.code === 'color' && def.dataType === 'color') ?? []" :key="definition.attributeId" class="flex flex-col gap-2">
                       <label :for="`cover-strip-color-${index}-${definition.attributeId}`" class="font-semibold">{{ definition.name }}</label>
                       <ColorSelectMenu
-                        :id="`cover-strip-color-${index}-${definition.attributeId}`" class="w-full" data-color
+                        :id="`cover-strip-color-${index}-${definition.attributeId}`" class="w-full" data-color :disabled="editing !== null && (editing !== index || pendingSaves > 0)"
                         :model-value="row.parameters.find(p => p.attributeId === definition.attributeId)?.colorId ?? undefined"
                         :items="definition.values" value-key="id" placeholder="Выберите цвет"
                         @update:model-value="colorChanged(index, definition.attributeId, $event)"
@@ -277,14 +312,20 @@ onMounted(async () => {
                   <label class="flex flex-col gap-2">
                     <span class="font-semibold">Примечание</span>
                     <textarea v-model="row.note" data-note :name="`cover-strip-note-${index + 1}`"
-                      rows="1" :maxlength="COVER_STRIP_NOTE_MAX_LENGTH"
+                      rows="1" :disabled="editing !== null && (editing !== index || pendingSaves > 0)" :maxlength="COVER_STRIP_NOTE_MAX_LENGTH"
                       placeholder="Укажите особенности установки этого нащельника" class="w-full resize-y rounded border border-gray-300 bg-white px-3 py-2"
                       @input="revision++" @change="changed" />
                   </label>
                 </div>
               </td>
               <td class="text-right">
-                <B24DropdownMenu :items="rowActions(row, index)" :content="{ align: 'end' }"
+                <div v-if="editing === index" class="flex flex-col items-end gap-2">
+                  <B24Button label="Сохранить" color="air-primary" size="sm"
+                    :disabled="pendingSaves > 0 || !!structuralValidation" @click="saveEdit" />
+                  <B24Button label="Отмена" color="air-secondary" size="sm"
+                    :disabled="pendingSaves > 0" @click="cancelEdit" />
+                </div>
+                <B24DropdownMenu v-else :disabled="editing !== null || pendingSaves > 0" :items="rowActions(row, index)" :content="{ align: 'end' }"
                   :b24ui="{ content: 'z-[1100]' }">
                   <button type="button" :aria-label="`Действия нащельника ${index + 1}`"
                     class="cursor-pointer rounded border border-gray-300 px-2.5 py-1.5 text-lg leading-none text-gray-700 hover:bg-gray-50">⋯</button>
