@@ -718,7 +718,6 @@ onMounted(async () => {
 
       <!-- Высота нижней части (Тип_2, Тип_3) -->
       <div v-if="showHeightLower" class="flex flex-col gap-3">
-        <span class="font-semibold text-sm">Высота сетки нижней части:</span>
         <div class="provider-cards-grid">
           <label
             v-for="opt in providerOptions"
