@@ -144,6 +144,9 @@ function remove(index: number) {
   else if (editing.value !== null && editing.value > index) editing.value--
   changed()
 }
+function showsEditor(row: CoverStripSelection, index: number): boolean {
+  return editing.value === index || row.materialItemId === null || !!row.unavailable || !!row.requiresColorConfirmation
+}
 function rowActions(row: CoverStripSelection, index: number) {
   const actions = []
   if (row.materialItemId !== null && !row.unavailable && !row.requiresColorConfirmation) {
@@ -237,58 +240,56 @@ onMounted(async () => {
           </thead>
           <tbody>
             <tr v-if="!rows.length"><td colspan="5">Нащельники не добавлены</td></tr>
-            <template v-for="(row, index) in rows" :key="index">
-              <tr data-cover-strip-row>
+            <tr v-for="(row, index) in rows" :key="index" data-cover-strip-row>
+              <template v-if="!showsEditor(row, index)">
                 <td>{{ materialNames[index] }}</td>
                 <td>{{ colorDescription(row) }}</td>
                 <td class="whitespace-pre-wrap break-words">{{ row.note || '—' }}</td>
                 <td class="text-right whitespace-nowrap">{{ formatMaterialPrice(itemFor(row.materialItemId)?.price) }}</td>
-                <td class="text-right">
-                  <B24DropdownMenu :items="rowActions(row, index)" :content="{ align: 'end' }"
-                    :b24ui="{ content: 'z-[1100]' }">
-                    <button type="button" :aria-label="`Действия нащельника ${index + 1}`"
-                      class="cursor-pointer rounded border border-gray-300 px-2.5 py-1.5 text-lg leading-none text-gray-700 hover:bg-gray-50">⋯</button>
-                  </B24DropdownMenu>
-                </td>
-              </tr>
-              <tr v-show="editing === index || row.materialItemId === null || row.unavailable || row.requiresColorConfirmation">
-                <td colspan="5">
-                  <div class="flex flex-col gap-4">
-                    <p v-if="row.unavailable" role="alert">{{ calc.coverStripDescriptions.value[index] ?? `Нащельник #${row.materialItemId}` }}. Сохранённый материал или цвет недоступен. Замените выбор.</p>
-                    <div v-if="row.requiresColorConfirmation" role="status" class="flex flex-col items-start gap-2 rounded-lg bg-amber-50 p-3 text-sm text-amber-900">
-                      <p>Цвет каркаса изменился. Выберите другой цвет нащельника или подтвердите прежний.</p>
-                      <B24Button label="Оставить прежний цвет" color="air-secondary" size="sm" :disabled="row.unavailable || !calc.coverStripFrameColor.value" @click="confirmColor(index)" />
-                    </div>
-                    <div class="cover-strip-fields grid gap-4">
-                      <div class="flex min-w-0 flex-col gap-2">
-                        <label :for="`cover-strip-material-${index}`" class="font-semibold">Материал</label>
-                        <B24SelectMenu :b24ui="selectMenuUi" :content="{ align: 'start' }"
-                          :id="`cover-strip-material-${index}`" class="w-full" data-material
-                          :model-value="row.materialItemId ?? undefined" :items="materialOptions" value-key="id"
-                          placeholder="Выберите материал" @update:model-value="materialChanged(index, $event)"
-                        />
-                      </div>
-                      <div v-for="definition in itemFor(row.materialItemId)?.orderParameters.filter(def => def.code === 'color' && def.dataType === 'color') ?? []" :key="definition.attributeId" class="flex flex-col gap-2">
-                        <label :for="`cover-strip-color-${index}-${definition.attributeId}`" class="font-semibold">{{ definition.name }}</label>
-                        <ColorSelectMenu
-                          :id="`cover-strip-color-${index}-${definition.attributeId}`" class="w-full" data-color
-                          :model-value="row.parameters.find(p => p.attributeId === definition.attributeId)?.colorId ?? undefined"
-                          :items="definition.values" value-key="id" placeholder="Выберите цвет"
-                          @update:model-value="colorChanged(index, definition.attributeId, $event)"
-                        />
-                      </div>
-                    </div>
-                    <label class="flex flex-col gap-2">
-                      <span class="font-semibold">Примечание</span>
-                      <textarea v-model="row.note" data-note :name="`cover-strip-note-${index + 1}`"
-                        rows="1" :maxlength="COVER_STRIP_NOTE_MAX_LENGTH"
-                        placeholder="Укажите особенности установки этого нащельника" class="w-full resize-y rounded border border-gray-300 bg-white px-3 py-2"
-                        @input="revision++" @change="changed" />
-                    </label>
+              </template>
+              <td v-show="showsEditor(row, index)" colspan="4">
+                <div class="flex flex-col gap-4">
+                  <p v-if="row.unavailable" role="alert">{{ calc.coverStripDescriptions.value[index] ?? `Нащельник #${row.materialItemId}` }}. Сохранённый материал или цвет недоступен. Замените выбор.</p>
+                  <div v-if="row.requiresColorConfirmation" role="status" class="flex flex-col items-start gap-2 rounded-lg bg-amber-50 p-3 text-sm text-amber-900">
+                    <p>Цвет каркаса изменился. Выберите другой цвет нащельника или подтвердите прежний.</p>
+                    <B24Button label="Оставить прежний цвет" color="air-secondary" size="sm" :disabled="row.unavailable || !calc.coverStripFrameColor.value" @click="confirmColor(index)" />
                   </div>
-                </td>
-              </tr>
-            </template>
+                  <div class="cover-strip-fields grid gap-4">
+                    <div class="flex min-w-0 flex-col gap-2">
+                      <label :for="`cover-strip-material-${index}`" class="font-semibold">Материал</label>
+                      <B24SelectMenu :b24ui="selectMenuUi" :content="{ align: 'start' }"
+                        :id="`cover-strip-material-${index}`" class="w-full" data-material
+                        :model-value="row.materialItemId ?? undefined" :items="materialOptions" value-key="id"
+                        placeholder="Выберите материал" @update:model-value="materialChanged(index, $event)"
+                      />
+                    </div>
+                    <div v-for="definition in itemFor(row.materialItemId)?.orderParameters.filter(def => def.code === 'color' && def.dataType === 'color') ?? []" :key="definition.attributeId" class="flex flex-col gap-2">
+                      <label :for="`cover-strip-color-${index}-${definition.attributeId}`" class="font-semibold">{{ definition.name }}</label>
+                      <ColorSelectMenu
+                        :id="`cover-strip-color-${index}-${definition.attributeId}`" class="w-full" data-color
+                        :model-value="row.parameters.find(p => p.attributeId === definition.attributeId)?.colorId ?? undefined"
+                        :items="definition.values" value-key="id" placeholder="Выберите цвет"
+                        @update:model-value="colorChanged(index, definition.attributeId, $event)"
+                      />
+                    </div>
+                  </div>
+                  <label class="flex flex-col gap-2">
+                    <span class="font-semibold">Примечание</span>
+                    <textarea v-model="row.note" data-note :name="`cover-strip-note-${index + 1}`"
+                      rows="1" :maxlength="COVER_STRIP_NOTE_MAX_LENGTH"
+                      placeholder="Укажите особенности установки этого нащельника" class="w-full resize-y rounded border border-gray-300 bg-white px-3 py-2"
+                      @input="revision++" @change="changed" />
+                  </label>
+                </div>
+              </td>
+              <td class="text-right">
+                <B24DropdownMenu :items="rowActions(row, index)" :content="{ align: 'end' }"
+                  :b24ui="{ content: 'z-[1100]' }">
+                  <button type="button" :aria-label="`Действия нащельника ${index + 1}`"
+                    class="cursor-pointer rounded border border-gray-300 px-2.5 py-1.5 text-lg leading-none text-gray-700 hover:bg-gray-50">⋯</button>
+                </B24DropdownMenu>
+              </td>
+            </tr>
           </tbody>
         </table>
         <p v-if="rows.length && rows.every(row => itemFor(row.materialItemId))" class="px-4 py-3 text-right">
