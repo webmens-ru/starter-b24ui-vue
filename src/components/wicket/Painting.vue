@@ -36,6 +36,7 @@ const draftColorId = ref<number | null>(calc.paintColorId.value)
 const draftPrimerId = ref<number | null>(calc.primerId.value)
 const loading = ref(true)
 const saving = ref(false)
+const savingNote = ref(false)
 let pendingSave: Promise<boolean> | null = null
 const draftNote = ref(calc.colorShieldNote.value)
 const submitted = ref(false)
@@ -155,6 +156,16 @@ function save(): Promise<boolean> {
   return pendingSave
 }
 
+async function saveNote(): Promise<void> {
+  if (pendingSave) return
+  savingNote.value = true
+  try {
+    await save()
+  } finally {
+    savingNote.value = false
+  }
+}
+
 async function saveSelection(): Promise<boolean> {
   if (!current()) return false
   const paint = selectedPaint.value
@@ -263,7 +274,7 @@ onMounted(async () => { calc.setActivePage(primerStep.value ? 'page_priming' : '
     <div class="sticky-header-fill sticky top-0 z-10 pb-2 bg-gray-50 border-b border-gray-200 flex items-center justify-between flex-wrap gap-2">
       <B24Button label="Назад" color="air-secondary" :disabled="saving" @click="!saving && emit('back')" />
       <span class="text-2xl font-bold flex-1 text-center">{{ primerStep ? 'Грунтовка' : 'Окраска' }}</span>
-      <B24Button label="Далее" color="air-secondary" :disabled="saving || (loading && !customerPainting)" @click="next" />
+      <B24Button label="Далее" color="air-secondary" :disabled="(saving && !savingNote) || (loading && !customerPainting)" @click="next" />
     </div>
     <PaintingProviders v-if="!primerStep" :disabled="saving" @change="save" />
     <div v-if="error && customerPainting" role="alert" class="text-red-600">{{ error }}</div>
@@ -278,11 +289,11 @@ onMounted(async () => { calc.setActivePage(primerStep.value ? 'page_priming' : '
       <p v-if="!loading && !customerPaint && !(tableMode ? tablePaints.length : paintItems.length)" role="status">В этой категории пока нет доступных красок.</p>
       <div v-if="error || catalogError" role="alert" class="text-red-600 whitespace-pre-line">{{ error || catalogError }}<B24Button v-if="catalogError" label="Повторить загрузку" :disabled="saving" @click="load" /></div>
       <PaintNoteField v-if="customerPaint" v-model="draftNote" customer-supplied :disabled="saving"
-        :required="true" :submitted="submitted" @change="save" />
+        :required="true" :submitted="submitted" @change="saveNote" />
       <PaintCatalogTable v-else-if="tableMode" :paints="tablePaints" :paint-id="draftPaintId" :color-id="draftColorId" :disabled="loading || saving" @select="onTableSelect">
         <template v-if="selectedPaint && requiresNote" #appearance>
           <PaintNoteField v-model="draftNote" :disabled="saving" :required="requiresNote"
-            :submitted="submitted" @change="save" />
+            :submitted="submitted" @change="saveNote" />
         </template>
       </PaintCatalogTable>
       <div v-else-if="paintItems.length" class="flex flex-col gap-2">
@@ -312,7 +323,7 @@ onMounted(async () => { calc.setActivePage(primerStep.value ? 'page_priming' : '
                 <tr v-if="draftPaintId === item.id && (individual || requiresNote)" class="bg-gray-50">
                   <td colspan="3">
                     <PaintNoteField v-model="draftNote" :disabled="saving" :required="requiresNote"
-                      :submitted="submitted" @change="save" />
+                      :submitted="submitted" @change="saveNote" />
                   </td>
                 </tr>
               </template>

@@ -276,6 +276,28 @@ describe('separate paint and color', () => {
   expect(reopened.get('textarea').element.value).toBe('По образцу заказчика')
   reopened.unmount()
  })
+ it('advances on the first Next click after editing the customer paint note', async () => {
+  const w = render()
+  await flushPromises()
+  await w.get('[data-paint-category="33"]').trigger('click')
+  let resolveSave!: (response: { lockVersion: number }) => void
+  vi.mocked(saveWicketData).mockImplementationOnce(() => new Promise(resolve => { resolveSave = resolve }))
+
+  const note = w.get('textarea')
+  note.element.value = 'Краска по образцу'
+  await note.trigger('input')
+  await note.trigger('change')
+  const next = w.findAll('button').find(button => button.text() === 'Далее')!
+  expect(next.attributes('disabled')).toBeUndefined()
+  await next.trigger('click')
+  expect(saveWicketData).toHaveBeenCalledTimes(1)
+  expect(w.emitted('next')).toBeUndefined()
+
+  resolveSave({ lockVersion: 2 })
+  await flushPromises()
+  expect(w.emitted('next')).toHaveLength(1)
+  w.unmount()
+ })
  it('keeps optional individual notes optional', async () => {
   const data = catalog()
   data.colorShield[3]!.requiresColorNote = false
