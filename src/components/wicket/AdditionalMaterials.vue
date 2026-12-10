@@ -136,8 +136,7 @@ onUnmounted(() => { mounted = false })
     <div v-if="parent" class="catalog-table-container additional-materials-table">
       <WicketMaterialsTable presentation="wizard" :product-row-id="parent.id" :materials="materials" @update-quantity="updateQuantity" @delete="remove" />
       <div v-if="retailTotal !== null" class="px-4 py-3 text-right">
-        <p class="font-semibold">Сумма дополнительных материалов</p>
-        <p>Розничная цена <strong>{{ retailTotal }}</strong></p>
+        <p class="font-semibold">Сумма дополнительных материалов <strong class="whitespace-nowrap">{{ retailTotal }}</strong></p>
       </div>
     </div>
   </div>
