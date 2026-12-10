@@ -536,7 +536,13 @@ onMounted(async () => {
               @change="onNalichieChange"
             />
             <div class="card-content">
-              <span class="block text-sm font-semibold text-center">Со столбами</span>
+              <span class="block text-sm font-semibold text-center">Столбы исполнителя стандартные</span>
+            </div>
+          </label>
+          <label class="lock-card">
+            <input v-model="postsChoice" type="radio" value="special" class="sr-only" @change="onNalichieChange" />
+            <div class="card-content">
+              <span class="block text-sm font-semibold text-center">Столбы исполнителя нестандартные</span>
             </div>
           </label>
           <label class="lock-card">
@@ -549,12 +555,6 @@ onMounted(async () => {
             />
             <div class="card-content">
               <span class="block text-sm font-semibold text-center">Без столбов</span>
-            </div>
-          </label>
-          <label class="lock-card">
-            <input v-model="postsChoice" type="radio" value="special" class="sr-only" @change="onNalichieChange" />
-            <div class="card-content">
-              <span class="block text-sm font-semibold text-center">Особая конфигурация</span>
             </div>
           </label>
         </div>
