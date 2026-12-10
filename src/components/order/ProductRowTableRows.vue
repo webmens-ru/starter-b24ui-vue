@@ -33,7 +33,7 @@ const emit = defineEmits<{
   (event: 'addMaterial', productRow: ProductRowSummary): void
   (event: 'copy', productRow: ProductRowSummary): void
   (event: 'openCostDetails', productRow: ProductRowSummary): void
-  (event: 'updateQuantity', productRow: ProductRowSummary, quantity: number): void
+  (event: 'updateQuantity', productRow: ProductRowSummary, quantity: number, materialNote?: string): void
   (event: 'updateAdjustment', productRow: ProductRowSummary, adjustment: {
     adjustmentType: 'none' | 'discount' | 'markup'
     adjustmentValue: number
@@ -311,7 +311,7 @@ function emitDeadline(): void {
 
     <div v-if="materialsOpen && materials" :id="`product-row-materials-${productRow.id}`" class="border-t border-gray-100 px-5 pb-3">
       <WicketMaterialsTable :product-row-id="productRow.id" :materials="materials"
-        @update-quantity="(material, quantity) => emit('updateQuantity', material, quantity)"
+        @update-quantity="(material, quantity, note) => note === undefined ? emit('updateQuantity', material, quantity) : emit('updateQuantity', material, quantity, note)"
         @delete="material => emit('delete', material)" />
     </div>
 

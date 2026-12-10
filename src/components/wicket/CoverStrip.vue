@@ -7,6 +7,7 @@ import { getCoverStrips, recalculate, saveWicketData } from '../../app/api/wicke
 import type { CoverStripCatalogItem, CoverStripSelection } from '../../app/api/wicket.types'
 import { useCalculation } from '../../composables/useCalculation'
 import { COVER_STRIP_NOTE_MAX_LENGTH, coverStripError, coverStripSummaryParams, coverStripStructureError, coverStripParameters, coverStripWire, isCoverStripAvailable, newCoverStripDraft } from './coverStripState'
+import type { CoverStripDraft } from './coverStripState'
 import { createStepLeaveAttempt } from './stepLeaveAttempt'
 
 const emit = defineEmits<{ next: []; back: [] }>()
@@ -51,7 +52,7 @@ function materialLabel(item: CoverStripCatalogItem): string {
     .filter(value => typeof value === 'number' && value > 0).join('×')
   return size ? `${item.name}; ${size} мм` : item.name
 }
-function colorDescription(row: CoverStripSelection): string {
+function colorDescription(row: CoverStripDraft): string {
   const item = itemFor(row.materialItemId)
   if (!item) return '—'
   return coverStripParameters(item).map(def => {
@@ -144,10 +145,10 @@ function remove(index: number) {
   else if (editing.value !== null && editing.value > index) editing.value--
   changed()
 }
-function showsEditor(row: CoverStripSelection, index: number): boolean {
+function showsEditor(row: CoverStripDraft, index: number): boolean {
   return editing.value === index || row.materialItemId === null || !!row.unavailable || !!row.requiresColorConfirmation
 }
-function rowActions(row: CoverStripSelection, index: number) {
+function rowActions(row: CoverStripDraft, index: number) {
   const actions = []
   if (row.materialItemId !== null && !row.unavailable && !row.requiresColorConfirmation) {
     actions.push({

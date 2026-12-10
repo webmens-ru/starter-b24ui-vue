@@ -78,9 +78,9 @@ async function mutate(operation: (parentVersion: number) => Promise<unknown>, af
 
 function addMaterial(submission: StandaloneMaterialSubmission): void {
   if (!canAdd.value || context.productRowId == null) return
-  const { materialItemId, quantity } = submission
+  const { materialItemId, quantity, materialNote } = submission
   const parameters = [...submission.parameters].sort((a, b) => a.attributeId - b.attributeId)
-  const fingerprint = JSON.stringify({ materialItemId, quantity, parameters })
+  const fingerprint = JSON.stringify({ materialItemId, quantity, parameters, materialNote })
   if (pendingAdd?.fingerprint !== fingerprint) {
     pendingAdd = { fingerprint, key: globalThis.crypto?.randomUUID?.() ?? `wicket-${Date.now()}-${Math.random().toString(16).slice(2)}` }
   }
@@ -88,15 +88,17 @@ function addMaterial(submission: StandaloneMaterialSubmission): void {
   const productRowId = context.productRowId
   void mutate(lockVersion => createWicketMaterial({
     orderId: context.orderId, productRowId, lockVersion, materialItemId, quantity, parameters, idempotencyKey,
+    ...(materialNote === undefined ? {} : { materialNote }),
   }), () => {
     pendingAdd = null
     adding.value = false
   })
 }
 
-function updateQuantity(row: ProductRowSummary, quantity: number): void {
+function updateQuantity(row: ProductRowSummary, quantity: number, materialNote?: string): void {
   void mutate(() => updateProductRow({
     orderId: context.orderId, productRowId: row.id, lockVersion: row.lockVersion, quantity,
+    ...(materialNote === undefined ? {} : { materialNote }),
   }))
 }
 

@@ -40,23 +40,27 @@ const { sortedRows, sortColumn, sortDirection, sortBy } = useMaterialTableSort((
 }, columns, undefined, undefined, 'total')
 const displayedRows = computed(() => props.presentation === 'wizard' ? sortedRows.value : props.materials)
 const emit = defineEmits<{
-  updateQuantity: [material: ProductRowSummary, quantity: number]
+  updateQuantity: [material: ProductRowSummary, quantity: number, materialNote?: string]
   delete: [material: ProductRowSummary]
 }>()
 
 const editingMaterialId = ref<number | null>(null)
 const materialQuantity = ref<number | string>('')
+const materialNote = ref('')
 
 function editMaterial(material: ProductRowSummary): void {
   editingMaterialId.value = material.id
   materialQuantity.value = material.quantity
+  materialNote.value = material.materialNote ?? ''
 }
 
 function saveMaterialQuantity(material: ProductRowSummary): void {
   const next = Number(materialQuantity.value)
   if (!Number.isInteger(next) || next <= 0) return
   editingMaterialId.value = null
-  if (next !== material.quantity) emit('updateQuantity', material, next)
+  const note = materialNote.value.trim()
+  if (note !== (material.materialNote ?? '')) emit('updateQuantity', material, next, note)
+  else if (next !== material.quantity) emit('updateQuantity', material, next)
 }
 
 </script>
@@ -107,6 +111,14 @@ function saveMaterialQuantity(material: ProductRowSummary): void {
       >
         <th scope="row" class="px-2 py-2 font-medium">
           {{ material.name }}<span v-if="presentation !== 'wizard' && material.article" class="text-gray-500"> · {{ material.article }}</span>
+          <p v-if="material.materialNote && editingMaterialId !== material.id"
+            class="mt-1 whitespace-pre-wrap text-sm font-normal text-gray-700">{{ material.materialNote }}</p>
+          <label v-else-if="editingMaterialId === material.id" class="mt-2 block text-sm">
+            Примечание
+            <textarea v-model="materialNote" rows="1" maxlength="1000" :disabled="materialDisabled"
+              placeholder="Особенности материала или установки"
+              class="block w-full resize-y rounded border border-gray-300 bg-white px-2 py-1" />
+          </label>
         </th>
         <td v-if="presentation === 'wizard'">{{ material.materialTypeName || '—' }}</td>
         <td class="px-2 py-2 text-right tabular-nums">

@@ -59,11 +59,11 @@ it('adds, updates and removes materials of the current wicket using the order ro
   expect(table.props('materials')).toEqual([])
   await wrapper.findAll('button').find(button => button.text() === 'Добавить материал')!.trigger('click')
   wrapper.getComponent(AddMaterialProductRow).vm.$emit('submit', {
-    materialItemId: 15, quantity: 1, installationRole: null, customerOwned: false, parameters: [],
+    materialItemId: 15, quantity: 1, installationRole: null, customerOwned: false, parameters: [], materialNote: 'Установить со двора',
   })
   await flushPromises()
   expect(createWicketMaterial).toHaveBeenCalledWith(expect.objectContaining({
-    orderId: 42, productRowId: 7, lockVersion: 3, materialItemId: 15,
+    orderId: 42, productRowId: 7, lockVersion: 3, materialItemId: 15, materialNote: 'Установить со двора',
   }))
   expect(table.props('materials')).toEqual([{ productRow: material, disabled: false }])
   expect(wrapper.text()).toContain('Сумма дополнительных материалов')

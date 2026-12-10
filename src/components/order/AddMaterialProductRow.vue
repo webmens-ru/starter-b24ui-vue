@@ -9,6 +9,7 @@ import { formatOrderPrice } from './orderPrice'
 export interface StandaloneMaterialSubmission {
   materialItemId: number
   quantity: number
+  materialNote?: string
   installationRole: ProductRowInstallationRole | null
   customerOwned: boolean
   parameters: MaterialParameterSelection[]
@@ -27,6 +28,7 @@ const selectedTypeCode = ref('')
 const selectedMaterialItemId = ref<number>()
 const parameterValues = ref<Record<number, number | null>>({})
 const quantity = ref(1)
+const materialNote = ref('')
 const customerOwned = ref(false)
 const withInstallation = ref(false)
 const loadingTypes = ref(false)
@@ -106,6 +108,7 @@ function submit(): void {
   emit('submit', {
     materialItemId: selectedItem.value.id,
     quantity: quantity.value,
+    ...(materialNote.value.trim() ? { materialNote: materialNote.value.trim() } : {}),
     installationRole: withInstallation.value ? installationRole.value : null,
     customerOwned: customerOwned.value,
     parameters: orderParameters.value.flatMap((parameter): MaterialParameterSelection[] => {
@@ -196,6 +199,12 @@ onMounted(() => { void loadTypes() })
       </label>
       <label class="text-sm text-gray-700">Количество
         <input v-model.number="quantity" type="number" min="1" step="1" aria-label="Количество материала" :disabled="disabled" class="mt-1 block w-28 rounded border border-gray-300 px-3 py-2">
+      </label>
+      <label v-if="wicketModelId !== undefined" class="block text-sm text-gray-700">
+        Примечание
+        <textarea v-model="materialNote" rows="1" maxlength="1000" :disabled="disabled"
+          placeholder="Укажите особенности материала или его установки"
+          class="mt-1 block w-full resize-y rounded border border-gray-300 bg-white px-3 py-2" />
       </label>
       <label v-if="wicketModelId === undefined" class="flex items-center gap-2 text-sm text-gray-700">
         <input v-model="customerOwned" type="checkbox" aria-label="Материал заказчика" :disabled="disabled">

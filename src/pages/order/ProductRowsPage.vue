@@ -397,12 +397,13 @@ async function copyProductRowAction(productRow: ProductRowSummary): Promise<void
   }), { reload: true })
 }
 
-async function updateQuantity(productRow: ProductRowSummary, quantity: number): Promise<void> {
+async function updateQuantity(productRow: ProductRowSummary, quantity: number, materialNote?: string): Promise<void> {
   await runLockedProductRowMutation(productRow, () => updateProductRow({
     orderId: orderId.value,
     productRowId: productRow.id,
     lockVersion: productRow.lockVersion,
     quantity,
+    ...(materialNote === undefined ? {} : { materialNote }),
   }), { reload: productRow.parentProductRowId !== null })
 }
 
@@ -581,6 +582,7 @@ function standaloneRequestIdentity(
     parentId,
     materialItemId: submission.materialItemId,
     quantity: submission.quantity,
+    materialNote: submission.materialNote,
     providedByManufacturer: !submission.customerOwned,
     installationRole: submission.installationRole,
     parameters: [...(submission.parameters ?? [])].sort((left, right) => left.attributeId - right.attributeId),
@@ -615,7 +617,10 @@ async function addMaterial(submission: StandaloneMaterialSubmission): Promise<vo
       idempotencyKey: request.idempotencyKey,
     }
     if (target) {
-      await createWicketMaterial({ ...payload, productRowId: target.id, lockVersion: target.lockVersion })
+      await createWicketMaterial({
+        ...payload, productRowId: target.id, lockVersion: target.lockVersion,
+        ...(submission.materialNote === undefined ? {} : { materialNote: submission.materialNote }),
+      })
     } else {
       await createStandaloneProductRows({
         ...payload, providedByManufacturer: !submission.customerOwned, installationRole: submission.installationRole,

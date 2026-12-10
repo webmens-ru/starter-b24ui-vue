@@ -40,6 +40,7 @@ export interface ProductRowContext {
 export interface ProductRowSummary {
   materialTypeName?: string | null
   materialTypeId?: number | null
+  materialNote?: string | null
   materialParameters?: MaterialParameterSnapshot[]
   id: number
   orderId: number
@@ -130,6 +131,7 @@ export interface CreateStandaloneProductRowsPayload {
 }
 
 export interface CreateWicketMaterialPayload {
+  materialNote?: string
   orderId: number
   productRowId: number
   lockVersion: number
@@ -146,6 +148,7 @@ export type ProductRowInstallationRole =
   | 'bumper_installation'
 
 export interface UpdateProductRowPayload {
+  materialNote?: string
   orderId: number
   productRowId: number
   lockVersion: number
