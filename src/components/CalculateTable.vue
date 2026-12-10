@@ -11,7 +11,7 @@ const props = withDefaults(defineProps<{ closable?: boolean; blockOrder?: readon
 const emit = defineEmits<{ close: [] }>()
 
 const {
-  data, number, model, customerLockNote, specialLockConfiguration, customerFillingNote, customerNetNote, specialPostsNote, specialPostsConfiguration,
+  data, number, model, customerLockNote, specialLockConfiguration, customerFillingNote, customerNetNote, netWidthProviderTop, netWidthProviderLower, netWidthProviderSide, specialPostsNote, specialPostsConfiguration,
 } = useCalculation()
 const isSummaryOpen = ref(false)
 type BlockPresentation = { label: string; fields?: Record<string, string> }
@@ -21,11 +21,12 @@ const presentation: Record<string, BlockPresentation> = embeddedSchema
   : { opening: { label: 'Проём', fields: OPENING_LABELS } }
 const blocksWithNotes = computed(() => {
   const blocks = data.value.filter(block => block.blockCode !== 'price')
+  const hasCustomNet = [netWidthProviderTop.value, netWidthProviderLower.value, netWidthProviderSide.value].includes('customExecutor')
   const notes: Array<{ blockCode: string; blockName: string; param: CalcBlock['params'][number] }> = [
     { blockCode: 'postsOpeningJumper', blockName: 'Столбы / вариант открытия / перемычка', param: { paramCode: 'specialPostsNote', name: specialPostsConfiguration.value ? 'Примечание к особой конфигурации' : 'Примечание', value: specialPostsNote.value.trim() } },
     { blockCode: 'lock', blockName: 'Замок', param: { paramCode: 'customerLockNote', name: specialLockConfiguration.value ? 'Примечание к особой конфигурации замка' : 'Примечание к замку заказчика', value: customerLockNote.value.trim() } },
     { blockCode: 'filling', blockName: 'Заполнение', param: { paramCode: 'customerSidingNote', name: 'Примечание к заполнению заказчика', value: customerFillingNote.value.trim() } },
-    { blockCode: 'frameSubtype', blockName: 'Тип щита', param: { paramCode: 'customerNetNote', name: 'Примечание к сетке заказчика', value: (customerNetNote.value ?? '').trim() } },
+    { blockCode: 'frameSubtype', blockName: 'Тип щита', param: { paramCode: 'customerNetNote', name: hasCustomNet ? 'Примечание к сетке' : 'Примечание к сетке заказчика', value: (customerNetNote.value ?? '').trim() } },
   ]
   for (const { blockCode, blockName, param } of notes) {
     if (!param.value) continue

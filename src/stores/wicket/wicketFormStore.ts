@@ -866,6 +866,11 @@ const fieldsFilled = ref<number>(0)
           break
         case 'page3':
           completed = isFrameSubtypeCode(shieldType.value)
+            && [
+              [netWidthProviderTop.value, heightTopPart.value],
+              [netWidthProviderLower.value, heightLowerPart.value],
+              [netWidthProviderSide.value, widthSidePart.value],
+            ].every(([provider, size]) => provider !== 'customExecutor' || (Number(size) > 0 && !!customerNetNote.value.trim()))
           break
         case 'page_painting':
           completed = isPaintingComplete({ providerCode: providesPaintCode.value, performerCode: doesPaintingFrameCode.value, paintId: paintId.value, paintColorId: paintColorId.value, selection: paintSelection.value, note: colorShieldNote.value, unavailable: paintSelectionUnavailable.value, savedPaintId: savedPaintId.value, savedPaintColorId: savedPaintColorId.value })

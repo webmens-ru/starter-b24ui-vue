@@ -98,6 +98,34 @@ describe('ShieldType top-only subtype', () => {
     wrapper.unmount()
   })
 
+  it('requires a size and note for a nonstandard manufacturer mesh and restores its mode', async () => {
+    const calc = useCalculation()
+    calc.shieldType.value = 'lowerNet'
+    const wrapper = mountShieldType()
+    await flushPromises()
+    const option = 'input[name="provider-lower"][value="customExecutor"]'
+    await wrapper.get(option).setValue(true)
+    expect(wrapper.find('.grille-net-card').exists()).toBe(false)
+    expect(await validateBeforeLeave(wrapper)).toBe(false)
+    await wrapper.get('#heightLowerPartCustom').setValue('275')
+    expect(await validateBeforeLeave(wrapper)).toBe(false)
+    await wrapper.get('#customerNetNote').setValue('Изготовить по образцу')
+    expect(await validateBeforeLeave(wrapper)).toBe(true)
+    expect(saveWicketData).toHaveBeenLastCalledWith(expect.objectContaining({
+      netWidthProviderLower: 'customExecutor',
+      heightLowerPart: 275,
+      assortmentHeightLowerNetId: null,
+      customerNetNote: 'Изготовить по образцу',
+    }))
+    wrapper.unmount()
+
+    const reopened = mountShieldType()
+    await flushPromises()
+    expect(reopened.get<HTMLInputElement>(option).element.checked).toBe(true)
+    expect(reopened.get<HTMLTextAreaElement>('#customerNetNote').element.value).toBe('Изготовить по образцу')
+    reopened.unmount()
+  })
+
   it.each([
     ['upperNet', ['top']],
     ['lowerNet', ['lower']],
@@ -115,7 +143,7 @@ describe('ShieldType top-only subtype', () => {
     for (const section of sections) {
       const option = wrapper.get<HTMLInputElement>(`input[name="provider-${section}"][value="executor"]`)
       expect(option.element.checked).toBe(true)
-      expect(option.element.closest('label')?.textContent).toContain('Предоставляет изготовитель')
+      expect(option.element.closest('label')?.textContent).toContain('Сетка исполнителя стандартная')
     }
     wrapper.unmount()
   })

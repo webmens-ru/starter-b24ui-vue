@@ -60,9 +60,10 @@ function openModal(msg: string, title = 'Внимание') {
 const shieldType = ref<FrameSubtypeSelection>('')
 
 const providerOptions = [
-  { value: 'executor', label: 'Предоставляет изготовитель' },
-  { value: 'customer', label: 'Предоставляет заказчик' },
-  { value: '', label: 'Оставляем не заполненным' },
+  { value: 'executor', label: 'Сетка исполнителя стандартная' },
+  { value: 'customExecutor', label: 'Сетка исполнителя нестандартная' },
+  { value: 'customer', label: 'Сетка заказчика' },
+  { value: '', label: 'Оставляем незаполненным' },
 ]
 
 const grilleLocationOptions = grilleSideOptions()
@@ -83,11 +84,19 @@ const isExecutorSide  = computed(() => providerSide.value === 'executor')
 const showInputTop    = computed(() => !isExecutorTop.value)
 const showInputLower  = computed(() => !isExecutorLower.value)
 const showInputSide   = computed(() => !isExecutorSide.value)
-const showCustomerNetNote = computed(() =>
-  (showHeightTop.value && providerTop.value === 'customer')
-  || (showHeightLower.value && providerLower.value === 'customer')
-  || (showSidePart.value && providerSide.value === 'customer'),
-)
+const activeNetProviders = computed(() => [
+  showHeightTop.value ? providerTop.value : null,
+  showHeightLower.value ? providerLower.value : null,
+  showSidePart.value ? providerSide.value : null,
+])
+const hasCustomNet = computed(() => activeNetProviders.value.includes('customExecutor'))
+const hasCustomerNet = computed(() => activeNetProviders.value.includes('customer'))
+const showCustomerNetNote = computed(() => hasCustomNet.value || hasCustomerNet.value)
+const netNotePlaceholder = computed(() => {
+  if (hasCustomNet.value && hasCustomerNet.value) return 'Опишите отдельно нестандартную сетку исполнителя и сетку заказчика'
+  if (hasCustomNet.value) return 'Укажите размер ячейки, толщину проволоки и особенности изготовления сетки'
+  return 'Укажите размер ячейки, толщину проволоки или особенности сетки заказчика'
+})
 const customerNetNote = ref('')
 const customerNetNoteInvalid = ref(false)
 
@@ -313,6 +322,8 @@ function buildBlock() {
     if (provTop === 'executor') {
       const selUpperNet = netItems.value.find(n => n.id === assortmentHeightUpperNetId.value)
       if (selUpperNet) params.push({ paramCode: 'upperNet', name: 'Сетка верхней части', value: selUpperNet.model })
+    } else if (provTop === 'customExecutor') {
+      params.push({ paramCode: 'upperNet', name: 'Сетка верхней части', value: 'Сетка исполнителя нестандартная' })
     }
   }
   const provLower = providerLower.value
@@ -322,6 +333,8 @@ function buildBlock() {
     if (provLower === 'executor') {
       const selLowerNet = netItems.value.find(n => n.id === assortmentHeightLowerNetId.value)
       if (selLowerNet) params.push({ paramCode: 'lowerNet', name: 'Сетка нижней части', value: selLowerNet.model })
+    } else if (provLower === 'customExecutor') {
+      params.push({ paramCode: 'lowerNet', name: 'Сетка нижней части', value: 'Сетка исполнителя нестандартная' })
     }
   }
   const provSide = providerSide.value
@@ -331,6 +344,8 @@ function buildBlock() {
     if (provSide === 'executor') {
       const selNet = netItems.value.find(n => n.id === assortmentSideGrilleNetId.value)
       if (selNet) params.push({ paramCode: 'sideNet', name: 'Сетка боковой решётки', value: selNet.model })
+    } else if (provSide === 'customExecutor') {
+      params.push({ paramCode: 'sideNet', name: 'Сетка боковой решётки', value: 'Сетка исполнителя нестандартная' })
     }
   }
   if (showSidePart.value && calc.grilleLocation.value) {
@@ -445,7 +460,7 @@ function validate(): boolean {
 
   const msgs: string[] = []
   customerNetNoteInvalid.value = showCustomerNetNote.value && !customerNetNote.value.trim()
-  if (customerNetNoteInvalid.value) msgs.push('Заполните примечание к сетке заказчика')
+  if (customerNetNoteInvalid.value) msgs.push(hasCustomNet.value ? 'Заполните примечание к сетке' : 'Заполните примечание к сетке заказчика')
   const provTop = providerTop.value
   const provLower = providerLower.value
   const provSide = providerSide.value
@@ -858,7 +873,7 @@ onMounted(async () => {
         <label for="customerNetNote" class="block text-sm font-semibold">Примечание</label>
         <textarea
           id="customerNetNote"
-          placeholder="Укажите размер ячейки, толщину проволоки или особенности сетки заказчика"
+          :placeholder="netNotePlaceholder"
           v-model="customerNetNote"
           required
           :aria-invalid="customerNetNoteInvalid"
@@ -882,7 +897,7 @@ onMounted(async () => {
 
 .provider-cards-grid {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 12px;
   padding: 4px;
 }
