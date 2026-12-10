@@ -27,7 +27,7 @@ const emit = defineEmits<{ (e: 'next'): void; (e: 'back'): void }>()
 const calc = useCalculation()
 const penItems = ref<PenItem[]>([])
 const sortColumns = [
-  { code: 'marking', label: 'Название', value: (pen: PenItem) => pen.marking },
+  { code: 'marking', label: 'Наименование', value: (pen: PenItem) => pen.marking },
   { code: 'price', label: 'Цена', value: (pen: PenItem) => numericMaterialValue(pen.price) },
 ]
 const catalogSearch = reactive({ street: '', yard: '' })
@@ -352,7 +352,7 @@ onMounted(async () => {
             <thead>
               <tr>
                 <th scope="col" class="catalog-table-choice">Выбрать</th>
-                <MaterialSortHeader code="marking" label="Название"
+                <MaterialSortHeader code="marking" label="Наименование"
                   :direction="catalogSort[side.code].sortColumn.value === 'marking' ? catalogSort[side.code].sortDirection.value : undefined"
                   @sort="catalogSort[side.code].sortBy" />
                 <th scope="col" class="pen-photo">Фото</th>
