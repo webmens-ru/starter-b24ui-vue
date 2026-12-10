@@ -842,7 +842,7 @@ onMounted(async () => {
             class="w-full mt-2 p-3 rounded-lg"
             :class="(errGrilleNet || errWidthSide) ? 'ring-2 ring-red-500 bg-red-50' : ''"
           >
-            <p class="font-semibold text-sm mb-2">Выберите сетку:</p>
+            <p class="font-semibold text-sm mb-2">Выберите сетку боковой части</p>
             <div class="net-cards-row">
               <div
                 v-for="net in netItems"
