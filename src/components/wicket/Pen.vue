@@ -325,7 +325,7 @@ onMounted(async () => {
           </button>
         </div>
         <label v-if="additionalPenModeHasNote(side.mode)" class="flex flex-col gap-2">
-          <span class="font-semibold">Примечание <span aria-hidden="true">*</span></span>
+          <span class="font-semibold">Примечание</span>
           <textarea v-model="side.note" required :aria-invalid="!!error && isNoteMissing(side)" rows="4" maxlength="1000" :name="`${side.code}-pen-note`"
             :placeholder="side.mode === 'custom' ? 'Опишите форму, размеры и крепление нестандартной ручки' : 'Укажите модель, размеры и крепление ручки заказчика'"
             class="w-full rounded border border-gray-300 bg-white px-3 py-2 aria-invalid:border-red-500" @input="changed" />

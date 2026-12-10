@@ -188,7 +188,7 @@ onMounted(() => { void loadTypes() })
         Для обязательного свойства «{{ parameter.name }}» нет доступных значений. Материал нельзя добавить.
       </p>
       <label v-for="parameter in visibleParameters" :key="parameter.attributeId" class="text-sm text-gray-700">
-        {{ parameter.name }}<span v-if="parameter.required"> *</span>
+        {{ parameter.name }}
         <select v-model.number="parameterValues[parameter.attributeId]" :data-material-parameter="parameter.attributeId" :aria-label="parameter.name" :disabled="disabled" class="mt-1 block w-full rounded border border-gray-300 px-3 py-2">
           <option :value="null">{{ parameter.required ? 'Выберите значение' : 'Не выбрано' }}</option>
           <option v-for="value in parameter.values" :key="value.id" :value="value.id">{{ value.label }}</option>

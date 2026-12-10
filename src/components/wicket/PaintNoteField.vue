@@ -6,7 +6,7 @@ defineEmits<{ change: [] }>()
 
 <template>
   <label class="flex flex-col gap-2">
-    <span class="font-semibold">Комментарий к окраске <span v-if="required" class="text-red-600">*</span><span v-else>(необязательно)</span></span>
+    <span class="font-semibold">Комментарий к окраске <span v-if="!required">(необязательно)</span></span>
     <textarea v-model="note" class="w-full px-3 py-2 border rounded border-gray-300 bg-white"
       :disabled="disabled" :required="required" :aria-invalid="submitted && required && !note.trim()"
       :placeholder="required ? 'Укажите цвет, образец или требования к окраске' : 'При необходимости опишите предоставленную краску'"

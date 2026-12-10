@@ -559,7 +559,7 @@ onMounted(async () => {
           </label>
         </div>
         <div v-if="effectivePosts === 0" class="w-full space-y-2">
-          <label for="specialPostsNote" class="block text-sm font-semibold">Примечание <span aria-hidden="true">*</span></label>
+          <label for="specialPostsNote" class="block text-sm font-semibold">Примечание</label>
           <textarea
             id="specialPostsNote"
             :placeholder="postsChoice === 'special' ? 'Укажите размеры, профиль и особенности изготовления нестандартных столбов' : 'Укажите, к чему и как крепить калитку'"

@@ -34,7 +34,7 @@ const emit = defineEmits<{
 <template>
   <div class="profnastil-fields" :class="{ 'color-only': !showMaterialSelectors }">
     <label v-if="showMaterialSelectors" class="form-field">
-      <span class="font-semibold">Тип профиля <span class="text-red-600">*</span></span>
+      <span class="font-semibold">Тип профиля</span>
       <B24SelectMenu
         :model-value="profile || undefined"
         value-key="id"
@@ -48,7 +48,7 @@ const emit = defineEmits<{
     </label>
 
     <label v-if="showMaterialSelectors" class="form-field">
-        <span class="font-semibold">Тип покрытия <span class="text-red-600">*</span></span>
+        <span class="font-semibold">Тип покрытия</span>
         <B24SelectMenu
           :model-value="selectedMaterialId || undefined"
           value-key="id"
@@ -62,7 +62,7 @@ const emit = defineEmits<{
     </label>
 
     <label v-if="colorMode === 'list'" class="form-field">
-      <span class="font-semibold">Цвет <span class="text-red-600">*</span></span>
+      <span class="font-semibold">Цвет</span>
       <ColorSelectMenu
         :model-value="dictionaryColorId"
         value-key="id"
@@ -76,7 +76,7 @@ const emit = defineEmits<{
     </label>
 
     <label v-else-if="colorMode === 'combobox'" class="form-field">
-      <span class="font-semibold">Цвет / текстура <span class="text-red-600">*</span></span>
+      <span class="font-semibold">Цвет / текстура</span>
       <B24InputMenu
         :model-value="comboboxValue"
         value-key="id"

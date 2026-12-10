@@ -241,7 +241,7 @@ defineExpose({ validateBeforeLeave })
         </div>
 
         <div v-if="showCustomerLockNote" class="space-y-2">
-          <label for="customerLockNote" class="block text-sm font-semibold">Примечание <span aria-hidden="true">*</span></label>
+          <label for="customerLockNote" class="block text-sm font-semibold">Примечание</label>
           <textarea
             id="customerLockNote"
             :placeholder="providesLock === 'special' ? 'Опишите особую конфигурацию замка и требования к монтажу' : 'Укажите модель замка заказчика и особенности установки'"
