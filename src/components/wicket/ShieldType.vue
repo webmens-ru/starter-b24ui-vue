@@ -614,6 +614,28 @@ onMounted(async () => {
         </label>
       </div>
 
+      <div v-if="showSidePart" class="flex flex-col gap-3">
+        <span class="font-semibold text-sm">Расположение решётки:</span>
+        <div class="grille-location-cards">
+          <label
+            v-for="opt in grilleLocationOptions"
+            :key="opt.value"
+            class="lock-card provider-card"
+          >
+            <input
+              v-model="grilleLocation"
+              type="radio"
+              :value="opt.value"
+              class="sr-only"
+              @change="save"
+            />
+            <div class="card-content">
+              <span class="block text-sm font-semibold text-center">{{ opt.label }}</span>
+            </div>
+          </label>
+        </div>
+      </div>
+
       <p v-if="netsLoading" role="status" class="text-sm text-gray-600">Загрузка сеток…</p>
       <div v-else-if="netsLoadFailed" role="alert" class="text-sm text-red-600">
         Не удалось загрузить список сеток.
@@ -832,25 +854,6 @@ onMounted(async () => {
             </div>
           </div>
         </template>
-        <span class="font-semibold text-sm">Расположение решётки:</span>
-        <div class="grille-location-cards">
-          <label
-            v-for="opt in grilleLocationOptions"
-            :key="opt.value"
-            class="lock-card provider-card"
-          >
-            <input
-              v-model="grilleLocation"
-              type="radio"
-              :value="opt.value"
-              class="sr-only"
-              @change="save"
-            />
-            <div class="card-content">
-              <span class="block text-sm font-semibold text-center">{{ opt.label }}</span>
-            </div>
-          </label>
-        </div>
       </div>
 
       <div v-if="showCustomerNetNote" class="space-y-2">
