@@ -647,7 +647,6 @@ onMounted(async () => {
 
       <!-- Высота верхней части (Тип_3, Тип_5) -->
       <div v-if="showHeightTop" class="flex flex-col gap-3">
-        <span class="font-semibold text-sm">Высота сетки верхней части:</span>
         <div class="provider-cards-grid">
           <label
             v-for="opt in providerOptions"

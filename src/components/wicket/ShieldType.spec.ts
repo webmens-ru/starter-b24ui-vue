@@ -433,7 +433,7 @@ describe('ShieldType top-only subtype', () => {
     await wrapper.get('input[value="upperNet"]').setValue(true)
     await flushPromises()
 
-    expect(wrapper.text()).toContain('Высота сетки верхней части')
+    expect(wrapper.text()).toContain('Выберите сетку верхней части')
     expect(wrapper.text()).not.toContain('Высота сетки нижней части')
     expect(wrapper.text()).not.toContain('Ширина сетки боковой решётки')
     expect(wrapper.get('img[alt="Сетка сверху"]').attributes('src')).toMatch(/\/img\/wicket\/type1\/w_[gv]_1\.5\.png$/)
@@ -467,7 +467,7 @@ describe('ShieldType top-only subtype', () => {
     await flushPromises()
 
     expect((wrapper.get('input[value="upperNet"]').element as HTMLInputElement).checked).toBe(true)
-    expect(wrapper.text()).toContain('Высота сетки верхней части')
+    expect(wrapper.text()).toContain('Выберите сетку верхней части')
     expect(wrapper.find('#heightTopPart').exists()).toBe(false)
     expect(wrapper.find('.grille-net-card.card-selected')?.text()).toContain('Сетка 150')
     expect(calc.heightTopPart.value).toBe('150')
