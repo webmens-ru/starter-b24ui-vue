@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import './shared/wicketOptionButton.css'
+import './shared/catalogTable.css'
 import ColorSelectMenu from './shared/ColorSelectMenu.vue'
 import { formatMaterialPrice } from './shared/materialPrice'
 import { computed, onMounted, onUnmounted, ref } from 'vue'
@@ -22,6 +22,7 @@ const loading = ref(true)
 const loadFailed = ref(false)
 const error = ref('')
 const rows = calc.coverStripDrafts
+const editing = ref<number | null>(null)
 const contextKey = () => `${calc.orderId.value}:${calc.productRowId.value}:${calc.modelId.value}`
 const initialContext = contextKey()
 let mounted = true
@@ -50,6 +51,14 @@ function materialLabel(item: CoverStripCatalogItem): string {
     .filter(value => typeof value === 'number' && value > 0).join('×')
   return size ? `${item.name}; ${size} мм` : item.name
 }
+function colorDescription(row: CoverStripSelection): string {
+  const item = itemFor(row.materialItemId)
+  if (!item) return '—'
+  return coverStripParameters(item).map(def => {
+    const colorId = row.parameters.find(p => p.attributeId === def.attributeId)?.colorId
+    return def.values.find(value => value.id === colorId)?.label
+  }).filter(Boolean).join(', ') || '—'
+}
 function descriptions(): string[] {
   return rows.value.map((row, index) => {
     const item = itemFor(row.materialItemId)
@@ -57,6 +66,12 @@ function descriptions(): string[] {
     return [materialLabel(item), ...coverStripParameters(item).map(def => def.values.find(v => row.parameters.some(p => p.attributeId === def.attributeId && p.colorId === v.id))?.label ?? '')].filter(Boolean).join('; ')
   })
 }
+const materialNames = computed(() => rows.value.map((row, index) => {
+  if (row.materialItemId === null) return 'Материал не выбран'
+  const item = itemFor(row.materialItemId)
+  return item ? materialLabel(item) : calc.coverStripDescriptions.value[index] ?? `Нащельник #${row.materialItemId}`
+}))
+const total = computed(() => rows.value.reduce((sum, row) => sum + (Number(itemFor(row.materialItemId)?.price) || 0), 0))
 function syncSummary() {
   if (!calc.coverStrips.value.length) {
     calc.data.value = calc.data.value.filter(block => block.blockCode !== 'coverStrips')
@@ -119,11 +134,16 @@ function changed() {
 }
 function add() {
   if (rows.value.length >= 4) return
+  editing.value = rows.value.length
   rows.value.push({ materialItemId: null, parameters: [] })
   changed()
 }
-function remove(index: number) { rows.value.splice(index, 1); changed() }
-function none() { rows.value = []; changed() }
+function remove(index: number) {
+  rows.value.splice(index, 1)
+  if (editing.value === index) editing.value = null
+  else if (editing.value !== null && editing.value > index) editing.value--
+  changed()
+}
 function materialChanged(index: number, value: unknown) {
   const id = Number(value)
   if (rows.value[index]?.materialItemId === id) return
@@ -189,50 +209,82 @@ onMounted(async () => {
     <p v-if="loading">Загрузка...</p>
     <p v-else-if="loadFailed" role="alert">Не удалось загрузить справочник нащельников. Повторите открытие шага.</p>
     <template v-else>
-      <div class="mx-auto w-full max-w-[600px]">
-        <h3 id="cover-strip-choice" class="mb-3 text-center text-xl font-semibold">Нужен ли нащельник?</h3>
-        <div role="group" aria-labelledby="cover-strip-choice" class="grid grid-cols-1 gap-3 p-1 sm:grid-cols-2">
-          <button type="button" class="wicket-option-button" :aria-pressed="!rows.length" @click="none">Не требуется</button>
-          <button type="button" class="wicket-option-button" :disabled="rows.length >= 4" @click="add">Добавить нащельник</button>
-        </div>
-        <p class="mt-2 text-center text-sm text-gray-600">Можно добавить до четырёх нащельников, в том числе одинаковых.</p>
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <B24Button label="Добавить нащельник" color="air-primary" :disabled="rows.length >= 4" @click="add" />
+        <p data-frame-color class="text-lg text-black">Текущий цвет каркаса: {{ frameDescription }}</p>
       </div>
-      <div class="flex min-w-0 w-full flex-col gap-4">
-        <p data-frame-color class="text-center text-lg text-black">Текущий цвет каркаса: {{ frameDescription }}</p>
-        <section v-for="(row, index) in rows" :key="index" class="cover-strip-card flex flex-col gap-4">
-          <div class="flex justify-between items-center"><h3 class="font-semibold">Нащельник {{ index + 1 }}</h3><B24Button label="Удалить" color="air-secondary" size="sm" @click="remove(index)" /></div>
-          <p v-if="row.unavailable" role="alert">{{ calc.coverStripDescriptions.value[index] ?? `Нащельник #${row.materialItemId}` }}. Сохранённый материал или цвет недоступен. Замените выбор.</p>
-          <div v-if="row.requiresColorConfirmation" role="status" class="flex flex-col items-start gap-2 rounded-lg bg-amber-50 p-3 text-sm text-amber-900">
-            <p>Цвет каркаса изменился. Выберите другой цвет нащельника или подтвердите прежний.</p>
-            <B24Button label="Оставить прежний цвет" color="air-secondary" size="sm" :disabled="row.unavailable || !calc.coverStripFrameColor.value" @click="confirmColor(index)" />
-          </div>
-          <div class="cover-strip-fields grid gap-4">
-            <div class="flex min-w-0 flex-col gap-2">
-              <label :for="`cover-strip-material-${index}`" class="font-semibold">Материал</label>
-              <B24SelectMenu :b24ui="selectMenuUi" :content="{ align: 'start' }"
-                :id="`cover-strip-material-${index}`" class="w-full" data-material
-                :model-value="row.materialItemId ?? undefined" :items="materialOptions" value-key="id"
-                placeholder="Выберите материал" @update:model-value="materialChanged(index, $event)"
-              />
-            </div>
-            <div v-for="definition in itemFor(row.materialItemId)?.orderParameters.filter(def => def.code === 'color' && def.dataType === 'color') ?? []" :key="definition.attributeId" class="flex flex-col gap-2">
-              <label :for="`cover-strip-color-${index}-${definition.attributeId}`" class="font-semibold">{{ definition.name }}</label>
-              <ColorSelectMenu
-                :id="`cover-strip-color-${index}-${definition.attributeId}`" class="w-full" data-color
-                :model-value="row.parameters.find(p => p.attributeId === definition.attributeId)?.colorId ?? undefined"
-                :items="definition.values" value-key="id" placeholder="Выберите цвет"
-                @update:model-value="colorChanged(index, definition.attributeId, $event)"
-              />
-            </div>
-          </div>
-          <label class="flex flex-col gap-2">
-            <span class="font-semibold">Примечание</span>
-            <textarea v-model="row.note" data-note :name="`cover-strip-note-${index + 1}`"
-              rows="1" :maxlength="COVER_STRIP_NOTE_MAX_LENGTH"
-              placeholder="Укажите особенности установки этого нащельника" class="w-full resize-y rounded border border-gray-300 bg-white px-3 py-2"
-              @input="revision++" @change="changed" />
-          </label>
-        </section>
+      <div class="catalog-table-container">
+        <table class="catalog-table">
+          <thead>
+            <tr>
+              <th scope="col">Наименование</th>
+              <th scope="col">Цвет</th>
+              <th scope="col">Примечание</th>
+              <th scope="col" class="text-right">Цена за шт.</th>
+              <th scope="col">Действия</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-if="!rows.length"><td colspan="5">Нащельники не добавлены</td></tr>
+            <template v-for="(row, index) in rows" :key="index">
+              <tr data-cover-strip-row>
+                <td>{{ materialNames[index] }}</td>
+                <td>{{ colorDescription(row) }}</td>
+                <td class="whitespace-pre-wrap break-words">{{ row.note || '—' }}</td>
+                <td class="text-right whitespace-nowrap">{{ formatMaterialPrice(itemFor(row.materialItemId)?.price) }}</td>
+                <td>
+                  <div class="flex flex-wrap gap-2">
+                    <B24Button v-if="row.materialItemId !== null && !row.unavailable && !row.requiresColorConfirmation"
+                      :label="editing === index ? 'Свернуть' : 'Изменить'" color="air-secondary" size="sm"
+                      :aria-expanded="editing === index"
+                      @click="editing = editing === index ? null : index" />
+                    <B24Button label="Удалить" color="air-secondary" size="sm" @click="remove(index)" />
+                  </div>
+                </td>
+              </tr>
+              <tr v-show="editing === index || row.materialItemId === null || row.unavailable || row.requiresColorConfirmation">
+                <td colspan="5">
+                  <div class="flex flex-col gap-4">
+                    <p v-if="row.unavailable" role="alert">{{ calc.coverStripDescriptions.value[index] ?? `Нащельник #${row.materialItemId}` }}. Сохранённый материал или цвет недоступен. Замените выбор.</p>
+                    <div v-if="row.requiresColorConfirmation" role="status" class="flex flex-col items-start gap-2 rounded-lg bg-amber-50 p-3 text-sm text-amber-900">
+                      <p>Цвет каркаса изменился. Выберите другой цвет нащельника или подтвердите прежний.</p>
+                      <B24Button label="Оставить прежний цвет" color="air-secondary" size="sm" :disabled="row.unavailable || !calc.coverStripFrameColor.value" @click="confirmColor(index)" />
+                    </div>
+                    <div class="cover-strip-fields grid gap-4">
+                      <div class="flex min-w-0 flex-col gap-2">
+                        <label :for="`cover-strip-material-${index}`" class="font-semibold">Материал</label>
+                        <B24SelectMenu :b24ui="selectMenuUi" :content="{ align: 'start' }"
+                          :id="`cover-strip-material-${index}`" class="w-full" data-material
+                          :model-value="row.materialItemId ?? undefined" :items="materialOptions" value-key="id"
+                          placeholder="Выберите материал" @update:model-value="materialChanged(index, $event)"
+                        />
+                      </div>
+                      <div v-for="definition in itemFor(row.materialItemId)?.orderParameters.filter(def => def.code === 'color' && def.dataType === 'color') ?? []" :key="definition.attributeId" class="flex flex-col gap-2">
+                        <label :for="`cover-strip-color-${index}-${definition.attributeId}`" class="font-semibold">{{ definition.name }}</label>
+                        <ColorSelectMenu
+                          :id="`cover-strip-color-${index}-${definition.attributeId}`" class="w-full" data-color
+                          :model-value="row.parameters.find(p => p.attributeId === definition.attributeId)?.colorId ?? undefined"
+                          :items="definition.values" value-key="id" placeholder="Выберите цвет"
+                          @update:model-value="colorChanged(index, definition.attributeId, $event)"
+                        />
+                      </div>
+                    </div>
+                    <label class="flex flex-col gap-2">
+                      <span class="font-semibold">Примечание</span>
+                      <textarea v-model="row.note" data-note :name="`cover-strip-note-${index + 1}`"
+                        rows="1" :maxlength="COVER_STRIP_NOTE_MAX_LENGTH"
+                        placeholder="Укажите особенности установки этого нащельника" class="w-full resize-y rounded border border-gray-300 bg-white px-3 py-2"
+                        @input="revision++" @change="changed" />
+                    </label>
+                  </div>
+                </td>
+              </tr>
+            </template>
+          </tbody>
+        </table>
+        <p v-if="rows.length && rows.every(row => itemFor(row.materialItemId))" class="px-4 py-3 text-right">
+          Сумма нащельников <strong>{{ formatMaterialPrice(total) }}</strong>
+        </p>
       </div>
     </template>
   </div>
@@ -241,12 +293,5 @@ onMounted(async () => {
 <style scoped>
 .cover-strip-fields {
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
-}
-
-.cover-strip-card {
-  padding: 16px;
-  border: 2px solid #e5e7eb;
-  border-radius: 12px;
-  background: white;
 }
 </style>

@@ -16,17 +16,14 @@ const mountCoverStrip = () => mount(CoverStrip, { global: { stubs: {
 const setup = async () => { const wrapper = mountCoverStrip(); await flushPromises(); return wrapper }
 const click = async (wrapper: ReturnType<typeof mount>, text: string) => { await wrapper.findAll('button').find(b => b.text() === text)!.trigger('click'); await flushPromises() }
 beforeEach(() => { setActivePinia(createPinia()); vi.clearAllMocks(); vi.mocked(getCoverStrips).mockResolvedValue({ items: [item(10), item(11, [4])] }); vi.mocked(saveWicketData).mockResolvedValue({ lockVersion: 1 }); const calc = useCalculation(); calc.orderId.value = 1; calc.productRowId.value = 2; calc.modelId.value = '1' })
-it('starts with none and retains at most four incomplete cards in shared validation', async () => {
+it('starts with an empty table and limits additions to four rows', async () => {
   const wrapper = await setup()
-  const options = wrapper.get('[role="group"][aria-labelledby="cover-strip-choice"]')
-  const [none, add] = options.findAll('button')
-  expect(none!.text()).toBe('Не требуется')
-  expect(none!.attributes('aria-pressed')).toBe('true')
-  expect(add!.text()).toBe('Добавить нащельник')
+  expect(wrapper.get('thead').text()).toContain('Наименование')
+  expect(wrapper.get('table').text()).toContain('Нащельники не добавлены')
   expect(saveWicketData).not.toHaveBeenCalled()
-  for (let i = 0; i < 5; i++) await click(wrapper, 'Добавить нащельник')
-  expect(none!.attributes('aria-pressed')).toBe('false')
-  expect(add!.attributes('disabled')).toBeDefined()
+  for (let i = 0; i < 4; i++) await click(wrapper, 'Добавить нащельник')
+  expect(wrapper.findAll('[data-cover-strip-row]')).toHaveLength(4)
+  expect(wrapper.findAll('button').find(button => button.text() === 'Добавить нащельник')?.attributes('disabled')).toBeDefined()
   expect(useCalculation().coverStripDrafts.value).toHaveLength(4)
   expect(await (wrapper.vm as unknown as { validateBeforeLeave(): Promise<boolean> }).validateBeforeLeave()).toBe(false)
   expect(saveWicketData).not.toHaveBeenCalled()
@@ -40,7 +37,7 @@ it('saves repeated pieces with independent colors, resets changed material, and 
   expect(useCalculation().coverStripDrafts.value[0]?.parameters).toEqual([{ attributeId: 5, colorId: 4 }])
   await wrapper.find('[data-material]').setValue('10'); await flushPromises()
   expect(useCalculation().coverStripDrafts.value[0]?.parameters[0]?.colorId).toBeNull()
-  await click(wrapper, 'Не требуется'); expect(vi.mocked(saveWicketData).mock.lastCall?.[0].coverStrips).toEqual([])
+  await click(wrapper, 'Удалить'); await click(wrapper, 'Удалить'); expect(vi.mocked(saveWicketData).mock.lastCall?.[0].coverStrips).toEqual([])
 })
 it('edits independent one-line notes on identical pieces and clears only the edited note', async () => {
   const calc = useCalculation()
@@ -174,7 +171,8 @@ it('color change acknowledges only edited card and deletion preserves other toke
   expect(vi.mocked(saveWicketData).mock.lastCall?.[0].coverStrips?.map(p => p.frameColorToken)).toEqual(['a'.repeat(64), 'a'.repeat(64), frame.token, 'a'.repeat(64)])
   await wrapper.findAll('button').filter(b => b.text() === 'Удалить')[0]!.trigger('click'); await flushPromises()
   expect(vi.mocked(saveWicketData).mock.lastCall?.[0].coverStrips?.map(p => p.frameColorToken)).toEqual(['a'.repeat(64), frame.token, 'a'.repeat(64)])
-  await click(wrapper, 'Не требуется'); expect(calc.coverStripDrafts.value).toEqual([]); wrapper.unmount()
+  for (let i = 0; i < 3; i++) await click(wrapper, 'Удалить')
+  expect(calc.coverStripDrafts.value).toEqual([]); wrapper.unmount()
 })
 it('retains pending canonical state after stale confirmation and blocks leaving', async () => {
   const calc = useCalculation(); const piece = pendingPieces()[0]!
