@@ -11,7 +11,7 @@ it('selects by material ID when display names are identical and preserves the sa
     filters: { materials: [], typeOfCoating: [] },
     pagination: { page: 1, pageSize: 100, pageCount: 1, totalCount: 1 },
   }, global: { stubs: ['MaterialFilterMenu'] } })
-  expect(wrapper.findAll('material-filter-menu-stub').map(filter => filter.attributes('label'))).toEqual(['Тип профнастила', 'Форма', 'Тип покрытия'])
+  expect(wrapper.findAll('material-filter-menu-stub').map(filter => filter.attributes('label'))).toEqual(['Наименование', 'Форма', 'Тип покрытия'])
   expect(wrapper.findAll('tbody tr')).toHaveLength(2)
   expect(wrapper.findAll('thead th')).toHaveLength(4)
   expect(wrapper.findAll('thead th').map(cell => cell.text())).toEqual(['Выбор ↕', 'Наименование ↕', 'Тип покрытия ↕', 'Цена за м² ↓'])
