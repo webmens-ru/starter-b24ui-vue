@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { selectRequiredTableRow } from './requiredTableSelection'
 import MaterialSortHeader from './MaterialSortHeader.vue'
 import { numericMaterialValue, useMaterialTableSort } from './materialTableSort'
 import './catalogTable.css'
@@ -19,7 +20,6 @@ const props = defineProps<{
 }>()
 const emit = defineEmits<{
   (event: 'select', row: ProfnastilRow): void
-  (event: 'deselect'): void
   (event: 'page', page: number): void
   (event: 'update:filters', filters: Filters): void
 }>()
@@ -31,7 +31,6 @@ function isSelected(row: ProfnastilRow): boolean {
   return props.selectedRow !== null && String(props.selectedRow.id) === String(row.id)
 }
 function selectRow(row: ProfnastilRow): void { emit('select', row) }
-function deselectRow(): void { emit('deselect') }
 function goToPage(page: number): void { emit('page', page) }
 
 function typeLabel(row: ProfnastilRow): string {
@@ -95,7 +94,7 @@ const displayedRows = computed(() => {
                   type="checkbox"
                   :checked="isSelected(row)"
                   class="accent-blue-600"
-                  @change="isSelected(row) ? deselectRow() : selectRow(row)"
+                  @change="selectRequiredTableRow($event, isSelected(row), () => selectRow(row))"
                 />
               </td>
               <td class="font-semibold">{{ typeLabel(row) }}</td>

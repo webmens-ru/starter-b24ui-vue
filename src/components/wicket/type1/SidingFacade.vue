@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { selectRequiredTableRow } from '../shared/requiredTableSelection'
 import MaterialSortHeader from '../shared/MaterialSortHeader.vue'
 import { loadMaterialTable, numericMaterialValue, useMaterialTableSort } from '../shared/materialTableSort'
 import '../shared/catalogTable.css'
@@ -210,11 +211,6 @@ async function selectRow(row: SidingRow) {
   }
 }
 
-function deselectRow() {
-  selectedRow.value = null
-  calc.resetFacadeFilling()
-  appearanceSave.resetToCurrent()
-}
 
 async function saveAppearance() {
   if (!selectedRow.value) return
@@ -361,7 +357,7 @@ const displayedRows = computed(() => {
                   type="checkbox"
                   :checked="isSelected(row)"
                   class="accent-blue-600"
-                  @change="isSelected(row) ? deselectRow() : selectRow(row)"
+                  @change="selectRequiredTableRow($event, isSelected(row), () => selectRow(row))"
                 />
               </td>
               <td class="font-semibold">{{ row.material }}</td>

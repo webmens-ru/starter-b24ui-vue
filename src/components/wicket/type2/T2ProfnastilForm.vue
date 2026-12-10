@@ -255,7 +255,7 @@ const tableSelection = computed<ProfnastilRow | null>(() => {
     typeOfCoating: isFacade.value ? calc.typeOfCoatingFacade.value : calc.typeOfCoatingYard.value,
   }
 })
-function deselectTableRow(): void {
+function resetTableSelection(): void {
   selectionEdited.value = true
   if (isFacade.value) calc.resetFacadeFilling()
   else calc.resetYardFilling()
@@ -268,7 +268,7 @@ async function selectTableRow(row: ProfnastilRow): Promise<void> {
     return
   }
   if (String(row.id) === String(selectedMaterialId.value)) return
-  deselectTableRow()
+  resetTableSelection()
   profile.value = profileId
   coating.value = coatingId
   if (!await load(profileId, coatingId)) return
@@ -463,7 +463,7 @@ onMounted(async () => {
       v-if="tableMode" class="col-span-full" :model-id="calc.modelId.value"
       :rows="tableRows" :selected-row="tableSelection" :loading="tableLoading || loading"
       v-model:filters="tableFilters" :pagination="tablePagination"
-      @select="selectTableRow" @deselect="deselectTableRow" @page="tablePagination.page = $event"
+      @select="selectTableRow" @page="tablePagination.page = $event"
     >
       <template #appearance>
         <T2ProfnastilFields v-bind="fieldBindings" />

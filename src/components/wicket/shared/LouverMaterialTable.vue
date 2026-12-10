@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { selectRequiredTableRow } from './requiredTableSelection'
 import MaterialFilterMenu from './MaterialFilterMenu.vue'
 import MaterialSortHeader from './MaterialSortHeader.vue'
 import { numericMaterialValue, useMaterialTableSort } from './materialTableSort'
@@ -15,7 +16,6 @@ const props = defineProps<{
 }>()
 const emit = defineEmits<{
   (event: 'select', row: LouverMaterial): void
-  (event: 'deselect'): void
 }>()
 const filterDefinitions = [
   { key: 'manufacturerId', caption: 'Производитель', nameKey: 'manufacturerName' },
@@ -34,10 +34,9 @@ const filterOptions = computed(() => filterDefinitions.map(filter => {
 const visibleRows = computed(() => props.rows.filter(row => filterDefinitions.every(filter =>
   filters[filter.key].length === 0 || filters[filter.key].includes(String(row[filter.key])),
 )))
-function toggle(row: LouverMaterial): void {
+function toggle(row: LouverMaterial, event: Event): void {
   if (blocked.value) return
-  if (props.selectedId === row.id) emit('deselect')
-  else emit('select', row)
+  selectRequiredTableRow(event, props.selectedId === row.id, () => emit('select', row))
 }
 const columns = [
   { code: 'selected', label: 'Выбор', value: (row: LouverMaterial) => props.selectedId === row.id },
@@ -79,7 +78,7 @@ const displayedRows = computed(() => {
                 <td class="text-center">
                   <input type="checkbox" :checked="selectedId === row.id" :disabled="blocked"
                     :aria-label="`Выбрать материал ${row.manufacturerName} ${row.formName} ${row.marking}`"
-                    class="accent-blue-600" @change="toggle(row)" />
+                    class="accent-blue-600" @change="toggle(row, $event)" />
                 </td>
                 <td>{{ row.material }}</td>
                 <td>{{ row.formName }}</td>

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { selectRequiredTableRow } from '../shared/requiredTableSelection'
 import FixedFillingColorRow from '../shared/FixedFillingColorRow.vue'
 import MaterialSortHeader from '../shared/MaterialSortHeader.vue'
 import { loadMaterialTable, numericMaterialValue, useMaterialTableSort } from '../shared/materialTableSort'
@@ -153,10 +154,6 @@ async function selectRow(row: SheetRow) {
   await doRecalculate()
 }
 
-function deselectRow() {
-  selectedRow.value = null
-  calc.idFacade.value = ''
-}
 
 function isSelected(row: SheetRow) {
   return selectedRow.value !== null && String(selectedRow.value.id) === String(row.id)
@@ -274,7 +271,7 @@ const displayedRows = computed(() => {
                   type="checkbox"
                   :checked="isSelected(row)"
                   class="accent-blue-600"
-                  @change="isSelected(row) ? deselectRow() : selectRow(row)"
+                  @change="selectRequiredTableRow($event, isSelected(row), () => selectRow(row))"
                 />
               </td>
               <td class="border border-gray-300 px-2 py-1">{{ row.material }}</td>

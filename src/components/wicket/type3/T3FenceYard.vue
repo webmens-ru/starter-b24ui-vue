@@ -26,8 +26,8 @@ const appearanceFields = ref<{ validate: () => boolean } | null>(null)
 const edgeFields = ref<{ validateBeforeLeave: () => boolean | Promise<boolean> } | null>(null)
 async function validateBeforeLeave(): Promise<boolean> {
   if (saving.value || edgeSaving.value) return false
-  if (needsSave.value && !await persistSelection(selectedRow.value)) return false
   if (!selectedRow.value) return false
+  if (needsSave.value && !await persistSelection(selectedRow.value)) return false
   await nextTick()
   return await edgeFields.value?.validateBeforeLeave() ?? true
 }
@@ -201,17 +201,12 @@ async function doRecalculate() {
   }
 }
 
-async function persistSelection(row: FenceRow | null): Promise<boolean> {
+async function persistSelection(row: FenceRow): Promise<boolean> {
   if (saving.value || edgeSaving.value) return false
   saving.value = true
   saveError.value = ''
   try {
-    if (row) await save(row)
-    else await saveWicketData({
-      ...calc.getBaseSavePayload(), applySharedFenceLaying: true, idYard: null, widthFenceYard: null,
-      manufacturerYardId: null, materialSupplierYard: null, materialYard: null, typeOfCoatingYard: null, colorYard: null,
-      yardButtTrimCode: null, yardButtTrimSide: null, yardTrimCode: null, layingYardCode: inheritedMode.value, gapYardMm: inheritedGap.value, numberOfSticksYard: null,
-    })
+    await save(row)
     needsSave.value = false
     return true
   } catch {
@@ -248,17 +243,6 @@ async function selectRow(row: FenceRow) {
   if (await persistSelection(row)) await doRecalculate()
 }
 
-function deselectRow() {
-  if (materialLocked.value || saving.value || edgeSaving.value) return
-  if (calc.idYard.value) calc.invalidateFillingPreview('yard')
-  needsSave.value = true
-  selectedRow.value = null
-  calc.reliefYardImage.value = ''
-  calc.manufacturerYardId.value = null
-  calc.materialSupplierYard.value = ''
-  applyYardSnapshot(calc, { idYard: null, widthFenceYard: null, layingYardCode: inheritedMode.value, gapYardMm: inheritedGap.value, numberOfSticksYard: null })
-  void persistSelection(null)
-}
 
 async function onContinue() {
   if (!selectedRow.value || (widthLocked.value && Number(selectedRow.value.widthFence) !== Number(calc.thicknessFacade.value))) {
@@ -313,7 +297,7 @@ onMounted(async () => {
       :locked-material="lockedMaterial" :selected-first="widthLocked" :model-id="calc.modelId.value" :rows="visibleRows" :selected-row="selectedRow"
       :loading="tableLoading" :filters="filters" :pagination="visiblePagination"
       @update:filters="Object.assign(filters, $event)"
-      @select="selectRow" @deselect="deselectRow" @page="goToPage"
+      @select="selectRow" @page="goToPage"
     >
       <template #appearance>
         <div v-if="selectedRow" class="grid grid-cols-1 items-start gap-3 md:grid-cols-2">

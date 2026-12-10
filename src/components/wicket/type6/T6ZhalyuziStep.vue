@@ -133,10 +133,6 @@ function selectMaterial(selected: LouverMaterial): void {
  bottom.value = 2; top.value = 0
  void changeMaterial()
 }
-function deselectMaterial(): void {
- if (busy.value) return
- revision++; materialId.value = ''; colorId.value = ''; count.value = ''; options.value = []; persisted.value = false; error.value = ''
-}
 const colorItems = computed(() => (material.value?.colors ?? []).map(color => ({ id: color.id, label: color.name, hex: color.hex })))
 function selectColor(value: string | number | undefined): void {
  if (busy.value) return
@@ -303,7 +299,7 @@ onMounted(async () => {
   </div>
   <template v-else>
   <template v-if="stage === 'material'">
-   <LouverMaterialTable :rows="materials" :selected-id="materialId === '' ? null : Number(materialId)" :loading="busy && !materials.length" :disabled="busy" @select="selectMaterial" @deselect="deselectMaterial">
+   <LouverMaterialTable :rows="materials" :selected-id="materialId === '' ? null : Number(materialId)" :loading="busy && !materials.length" :disabled="busy" @select="selectMaterial">
     <template #appearance>
      <div v-if="material" class="flex flex-col gap-2">
       <label class="font-semibold">Цвет</label>

@@ -281,22 +281,6 @@ async function selectRow(row: ProfnastilRow) {
   }
 }
 
-function deselectRow() {
-  calc.manufacturerFacadeId.value = null
-  calc.materialSupplierFacade.value = ''
-  calc.fillingProfileFacade.value = null
-  calc.fillingProfileFacadeProblem.value = null
-  selectedRow.value = null
-  clearColor()
-  calc.idFacade.value = ''
-  calc.materialFacade.value = ''
-  calc.thicknessFacade.value = ''
-  calc.typeOfCoatingFacade.value = ''
-  calc.coatingFacadeHex.value = ''
-  calc.coatingFacadeImage.value = ''
-  calc.reliefFacadeImage.value = ''
-  appearanceSave.resetToCurrent()
-}
 
 
 
@@ -393,7 +377,7 @@ onMounted(async () => {
       :model-id="calc.modelId.value" :rows="rows" :selected-row="selectedRow"
       :loading="tableLoading" :filters="filters" :pagination="pagination"
       @update:filters="Object.assign(filters, $event)"
-      @select="selectRow" @deselect="deselectRow" @page="goToPage"
+      @select="selectRow" @page="goToPage"
     >
       <template #appearance>
         <div class="flex flex-col gap-2">

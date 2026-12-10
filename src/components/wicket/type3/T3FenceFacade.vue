@@ -27,8 +27,8 @@ const appearanceFields = ref<{ validate: () => boolean } | null>(null)
 const edgeFields = ref<{ validateBeforeLeave: () => boolean | Promise<boolean> } | null>(null)
 async function validateBeforeLeave(): Promise<boolean> {
   if (saving.value || edgeSaving.value) return false
-  if (needsSave.value && !await persistSelection(selectedRow.value)) return false
   if (!selectedRow.value) return false
+  if (needsSave.value && !await persistSelection(selectedRow.value)) return false
   await nextTick()
   return await edgeFields.value?.validateBeforeLeave() ?? true
 }
@@ -204,18 +204,12 @@ async function doRecalculate() {
   }
 }
 
-async function persistSelection(row: FenceRow | null): Promise<boolean> {
+async function persistSelection(row: FenceRow): Promise<boolean> {
   if (saving.value || edgeSaving.value) return false
   saving.value = true
   saveError.value = ''
   try {
-    if (row) await save(row)
-    else await saveWicketData({
-      ...calc.getBaseSavePayload(), applySharedFenceLaying: true, idFacade: null, widthFenceFacade: null,
-      layingYardCode: null, gapYardMm: null, numberOfSticksYard: null,
-      manufacturerFacadeId: null, materialSupplierFacade: null, materialFacade: null, typeOfCoatingFacade: null, colorFacade: null,
-      yardButtTrimCode: null, yardButtTrimSide: null, facadeButtTrimCode: null, facadeButtTrimSide: null, layingFacadeCode: null, gapId: null, gapName: null, numberOfSticks: null,
-    })
+    await save(row)
     needsSave.value = false
     return true
   } catch {
@@ -251,20 +245,6 @@ async function selectRow(row: FenceRow) {
   if (await persistSelection(row)) await doRecalculate()
 }
 
-async function deselectRow() {
-  if (saving.value || edgeSaving.value) return
-  selectionRevision += 1
-  if (calc.idFacade.value) calc.invalidateFillingPreview('facade')
-  needsSave.value = true
-  selectedRow.value = null
-  calc.reliefFacadeImage.value = ''
-  calc.manufacturerFacadeId.value = null
-  calc.materialSupplierFacade.value = ''
-  calc.idFacade.value = ''
-  clearGap()
-  applyYardSnapshot(calc, { layingYardCode: null, gapYardMm: null, numberOfSticksYard: null })
-  void persistSelection(null)
-}
 
 async function onContinue() {
   if (!selectedRow.value) {
@@ -307,7 +287,7 @@ onMounted(async () => {
       :model-id="calc.modelId.value" :rows="rows" :selected-row="selectedRow"
       :loading="tableLoading" :filters="filters" :pagination="pagination"
       @update:filters="Object.assign(filters, $event)"
-      @select="selectRow" @deselect="deselectRow" @page="goToPage"
+      @select="selectRow" @page="goToPage"
     >
       <template #appearance>
         <div v-if="selectedRow" class="grid grid-cols-1 items-start gap-3 md:grid-cols-2">

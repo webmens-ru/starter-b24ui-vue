@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { selectRequiredTableRow } from './requiredTableSelection'
 import MaterialSortHeader from './MaterialSortHeader.vue'
 import { numericMaterialValue, useMaterialTableSort } from './materialTableSort'
 import './catalogTable.css'
@@ -21,7 +22,6 @@ const props = defineProps<{
 }>()
 const emit = defineEmits<{
   (event: 'select', row: FenceRow): void
-  (event: 'deselect'): void
   (event: 'page', page: number): void
   (event: 'update:filters', filters: Filters): void
 }>()
@@ -32,10 +32,9 @@ function updateFilter(key: keyof Filters, values: string[]): void {
 function isSelected(row: FenceRow): boolean {
   return props.selectedRow !== null && String(props.selectedRow.id) === String(row.id)
 }
-function toggleRow(row: FenceRow): void {
+function toggleRow(row: FenceRow, event: Event): void {
   if (props.lockedMaterial) return
-  if (isSelected(row)) emit('deselect')
-  else emit('select', row)
+  selectRequiredTableRow(event, isSelected(row), () => emit('select', row))
 }
 function goToPage(page: number): void { emit('page', page) }
 
@@ -107,7 +106,7 @@ const displayedRows = computed(() => {
                   type="checkbox"
                   :checked="isSelected(row)"
                   class="accent-blue-600"
-                  @change="toggleRow(row)"
+                  @change="toggleRow(row, $event)"
                 />
               </td>
               <td class="font-semibold">{{ row.profileMarking ?? row.material ?? '—' }}</td>

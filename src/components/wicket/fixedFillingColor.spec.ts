@@ -52,5 +52,6 @@ it.each([
   expect(save).toHaveBeenLastCalledWith(expect.objectContaining({ [`id${side}`]: row.id, [`color${side}`]: row.color }))
 
   await rowCheckbox.setValue(false)
-  expect(wrapper.find('tbody input[readonly]').exists()).toBe(false)
+  expect((rowCheckbox.element as HTMLInputElement).checked).toBe(true)
+  expect(wrapper.find('tbody input[readonly]').exists()).toBe(true)
 })

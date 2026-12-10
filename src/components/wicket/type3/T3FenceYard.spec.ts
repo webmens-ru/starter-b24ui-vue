@@ -55,12 +55,18 @@ it('does not restore an incompatible historical material into the selectable row
   expect(await wrapper.vm.validateBeforeLeave()).toBe(false)
 })
 
-it('deselects material while retaining inherited layout and clearing count', async () => {
+it('keeps the required yard material and its inherited layout selected', async () => {
   const wrapper = page(); await flushPromises()
-  await wrapper.get('tbody input').setValue(true); await flushPromises()
-  await wrapper.get('tbody input').setValue(false); await flushPromises()
-  expect(saveWicketData).toHaveBeenLastCalledWith(expect.objectContaining({ idYard: null, layingYardCode: 'gap', gapYardMm: 28, numberOfSticksYard: null }))
-  expect(useCalculation().idYard.value).toBe('')
+  const checkbox = wrapper.get<HTMLInputElement>('tbody input')
+  await checkbox.setValue(true); await flushPromises()
+  const id = useCalculation().idYard.value
+  const saves = vi.mocked(saveWicketData).mock.calls.length
+  expect(id).toBeTruthy()
+  await checkbox.setValue(false); await flushPromises()
+  expect(checkbox.element.checked).toBe(true)
+  expect(useCalculation().idYard.value).toBe(id)
+  expect(saveWicketData).toHaveBeenCalledTimes(saves)
+  wrapper.unmount()
 })
 
 it('uses profile metadata independently of captions and clears a previous overlay for legacy material', async () => {

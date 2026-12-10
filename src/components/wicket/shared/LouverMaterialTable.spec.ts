@@ -25,8 +25,10 @@ it('renders five columns and selects by ID only through checkboxes', async () =>
   expect(wrapper.emitted('deselect')).toBeUndefined()
   await wrapper.findAll('tbody input')[0]!.setValue(true)
   expect(wrapper.emitted('select')).toEqual([[first]])
-  await wrapper.findAll('tbody input')[1]!.setValue(false)
-  expect(wrapper.emitted('deselect')).toHaveLength(1)
+  const selected = wrapper.findAll('tbody input')[1]!
+  await selected.setValue(false)
+  expect((selected.element as HTMLInputElement).checked).toBe(true)
+  expect(wrapper.emitted('deselect')).toBeUndefined()
 })
 
 it('filters available rows by manufacturer, form and coating IDs despite identical captions', async () => {

@@ -201,11 +201,6 @@ async function selectRow(row: ProfnastilRow) {
   }
 }
 
-function deselectRow() {
-  selectedRow.value = null
-  calc.resetYardFilling()
-  appearanceSave.resetToCurrent()
-}
 
 
 
@@ -294,7 +289,7 @@ onMounted(async () => {
       :model-id="calc.modelId.value" :rows="rows" :selected-row="selectedRow"
       :loading="tableLoading" :filters="filters" :pagination="pagination"
       @update:filters="Object.assign(filters, $event)"
-      @select="selectRow" @deselect="deselectRow" @page="goToPage"
+      @select="selectRow" @page="goToPage"
     >
       <template #appearance>
         <FillingAppearanceFields

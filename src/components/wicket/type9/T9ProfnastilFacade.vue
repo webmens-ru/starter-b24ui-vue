@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { selectRequiredTableRow } from '../shared/requiredTableSelection'
 import MaterialSortHeader from '../shared/MaterialSortHeader.vue'
 import { loadMaterialTable, numericMaterialValue, useMaterialTableSort } from '../shared/materialTableSort'
 import { formatMaterialPrice } from '../shared/materialPrice'
@@ -144,11 +145,6 @@ async function selectRow(row: ProfnastilRow) {
   await doRecalculate()
 }
 
-function deselectRow() {
-  selectedRow.value = null
-  calc.idFacade.value = ''
-  calc.colorFacade.value = ''
-}
 
 function isSelected(row: ProfnastilRow) {
   return selectedRow.value?.id === row.id
@@ -230,7 +226,7 @@ const { sortColumn, sortDirection, sortedRows, sortBy } = useMaterialTableSort((
             class="bg-blue-100"
           >
             <td class="border border-gray-300 px-2 py-1 text-center">
-              <input type="checkbox" checked class="accent-blue-600" @change="deselectRow" />
+              <input type="checkbox" checked class="accent-blue-600" @click.prevent />
             </td>
             <td class="border border-gray-300 px-2 py-1">{{ selectedRow.material }}</td>
             <td class="border border-gray-300 px-2 py-1">{{ selectedRow.typeOfCoating }}</td>
@@ -247,7 +243,7 @@ const { sortColumn, sortDirection, sortedRows, sortBy } = useMaterialTableSort((
                 type="checkbox"
                 :checked="isSelected(row)"
                 class="accent-blue-600"
-                @change="isSelected(row) ? deselectRow() : selectRow(row)"
+                @change="selectRequiredTableRow($event, isSelected(row), () => selectRow(row))"
               />
             </td>
             <td class="border border-gray-300 px-2 py-1">{{ row.material }}</td>

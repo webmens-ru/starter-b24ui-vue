@@ -25,8 +25,10 @@ it('selects by material ID when display names are identical and preserves the sa
   expect(wrapper.findAll('tbody input')).toHaveLength(2)
   await wrapper.findAll('tbody input')[1]!.setValue(true)
   expect(wrapper.emitted('select')?.[0]).toEqual([row])
-  await wrapper.findAll('tbody input')[0]!.setValue(false)
-  expect(wrapper.emitted('deselect')).toHaveLength(1)
+  const selected = wrapper.findAll('tbody input')[0]!
+  await selected.setValue(false)
+  expect((selected.element as HTMLInputElement).checked).toBe(true)
+  expect(wrapper.emitted('deselect')).toBeUndefined()
 })
 
 it('passes model-specific filter URLs and emits coating IDs without using captions', async () => {

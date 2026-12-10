@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { selectRequiredTableRow } from '../shared/requiredTableSelection'
 import MaterialSortHeader from '../shared/MaterialSortHeader.vue'
 import { loadMaterialTable, numericMaterialValue, useMaterialTableSort } from '../shared/materialTableSort'
 import '../shared/catalogTable.css'
@@ -219,19 +220,6 @@ async function selectRow(row: LamelRow) {
   if (await save(row)) await doRecalculate()
 }
 
-function deselectRow() {
-  if (savingSelection.value) return
-  selectedRow.value = null
-  calc.lamelConcaveSideSelectable.value = false
-  calc.lamelConcaveSide.value = 'street'
-  calc.lamelWorkingWidthFacade.value = null
-  calc.reliefFacadeImage.value = ''
-  calc.idFacade.value = ''
-  calc.colorFacadeId.value = null
-  calc.colorFacade.value = ''
-  calc.colorFacadeHex.value = ''
-  calc.colorFacadeImage.value = ''
-}
 
 function isSelected(row: LamelRow) {
   return String(selectedRow.value?.id ?? '') === String(row.id)
@@ -351,7 +339,7 @@ const displayedRows = computed(() => {
                   :checked="isSelected(row)"
                   :disabled="savingSelection"
                   class="accent-blue-600"
-                  @change="isSelected(row) ? deselectRow() : selectRow(row)"
+                  @change="selectRequiredTableRow($event, isSelected(row), () => selectRow(row))"
                 />
               </td>
               <td class="font-semibold">{{ row.material }}</td>
