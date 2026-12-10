@@ -69,8 +69,8 @@ function saveMaterialQuantity(material: ProductRowSummary): void {
   <div v-if="presentation === 'wizard' && materials.length" class="grid gap-3 p-3 sm:grid-cols-2">
     <input v-model="search" type="search"
       aria-label="Поиск по названию материала" placeholder="Поиск по названию материала"
-      class="w-full rounded-md border border-gray-300 bg-white px-3 py-2" />
-    <MaterialFilterMenu v-model="selectedTypeIds" label="Тип" :options="materialTypes" />
+      class="h-9 w-full rounded-md border border-gray-300 bg-white px-3" />
+    <MaterialFilterMenu class="h-9" v-model="selectedTypeIds" label="Тип" :options="materialTypes" />
   </div>
   <p v-if="!materials.length" class="py-3 text-sm text-gray-500">Материалы ещё не добавлены.</p>
   <table v-else :aria-label="`Материалы товарной позиции ${productRowId}`" class="w-full table-fixed text-left [overflow-wrap:anywhere]" :class="presentation === 'wizard' ? 'catalog-table' : 'materials-table text-sm'">
