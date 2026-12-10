@@ -283,7 +283,7 @@ onMounted(async () => {
                 <td class="whitespace-pre-wrap break-words">{{ row.note || '—' }}</td>
                 <td class="text-right whitespace-nowrap">{{ formatMaterialPrice(itemFor(row.materialItemId)?.price) }}</td>
               </template>
-              <td v-show="showsEditor(row, index)" colspan="4">
+              <td v-show="showsEditor(row, index)" :colspan="editing === index ? 5 : 4">
                 <div class="flex flex-col gap-4">
                   <p v-if="row.unavailable" role="alert">{{ calc.coverStripDescriptions.value[index] ?? `Нащельник #${row.materialItemId}` }}. Сохранённый материал или цвет недоступен. Замените выбор.</p>
                   <div v-if="row.requiresColorConfirmation" role="status" class="flex flex-col items-start gap-2 rounded-lg bg-amber-50 p-3 text-sm text-amber-900">
@@ -316,16 +316,16 @@ onMounted(async () => {
                       placeholder="Укажите особенности установки этого нащельника" class="w-full resize-y rounded border border-gray-300 bg-white px-3 py-2"
                       @input="revision++" @change="changed" />
                   </label>
+                  <div v-if="editing === index" class="flex flex-wrap justify-center gap-2">
+                    <B24Button label="Сохранить" color="air-primary" size="sm"
+                      :disabled="pendingSaves > 0 || !!structuralValidation" @click="saveEdit" />
+                    <B24Button label="Отмена" color="air-secondary" size="sm"
+                      :disabled="pendingSaves > 0" @click="cancelEdit" />
+                  </div>
                 </div>
               </td>
-              <td class="text-right">
-                <div v-if="editing === index" class="flex flex-col items-end gap-2">
-                  <B24Button label="Сохранить" color="air-primary" size="sm"
-                    :disabled="pendingSaves > 0 || !!structuralValidation" @click="saveEdit" />
-                  <B24Button label="Отмена" color="air-secondary" size="sm"
-                    :disabled="pendingSaves > 0" @click="cancelEdit" />
-                </div>
-                <B24DropdownMenu v-else :disabled="editing !== null || pendingSaves > 0" :items="rowActions(row, index)" :content="{ align: 'end' }"
+              <td v-if="editing !== index" class="text-right">
+                <B24DropdownMenu :disabled="editing !== null || pendingSaves > 0" :items="rowActions(row, index)" :content="{ align: 'end' }"
                   :b24ui="{ content: 'z-[1100]' }">
                   <button type="button" :aria-label="`Действия нащельника ${index + 1}`"
                     class="cursor-pointer rounded border border-gray-300 px-2.5 py-1.5 text-lg leading-none text-gray-700 hover:bg-gray-50">⋯</button>
