@@ -567,7 +567,7 @@ onMounted(async () => {
             required
             :aria-invalid="postsNoteError"
             @input="postsNoteError = false"
-            :rows="postsChoice === 'special' ? 5 : 3"
+            rows="3"
             maxlength="1000"
             class="block w-full rounded border border-gray-300 bg-white px-3 py-2 aria-invalid:border-red-500"
           />
