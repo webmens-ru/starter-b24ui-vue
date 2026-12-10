@@ -15,7 +15,7 @@ export interface StandaloneMaterialSubmission {
   parameters: MaterialParameterSelection[]
 }
 
-const props = defineProps<{ orderId: number, disabled?: boolean, wicketModelId?: number, wicketName?: string }>()
+const props = defineProps<{ orderId: number, disabled?: boolean, wicketModelId?: number }>()
 
 const emit = defineEmits<{
   submit: [submission: StandaloneMaterialSubmission]
@@ -139,12 +139,11 @@ onMounted(() => { void loadTypes() })
 <template>
   <section role="dialog" aria-modal="true" aria-labelledby="add-material-title" class="rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
     <div class="flex items-start justify-between gap-4">
-      <div>
+      <div :class="{ 'sr-only': wicketModelId !== undefined }">
         <h2 id="add-material-title" tabindex="-1" class="text-lg font-semibold text-gray-800">{{ wicketModelId === undefined ? 'Добавить материал' : 'Добавить материал к калитке' }}</h2>
-        <p v-if="wicketName" class="mt-1 text-sm text-gray-600">{{ wicketName }}</p>
-        <p class="mt-1 text-sm text-gray-500">Цены определяются сервером после добавления.</p>
+        <p v-if="wicketModelId === undefined" class="mt-1 text-sm text-gray-500">Цены определяются сервером после добавления.</p>
       </div>
-      <button type="button" aria-label="Закрыть добавление материала" :disabled="disabled" @click="emit('close')">×</button>
+      <button type="button" class="ml-auto" aria-label="Закрыть добавление материала" :disabled="disabled" @click="emit('close')">×</button>
     </div>
     <p v-if="errorMessage" role="alert" class="mt-3 text-sm text-red-700">{{ errorMessage }}</p>
     <div class="mt-4 grid gap-3">

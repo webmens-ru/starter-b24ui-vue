@@ -822,7 +822,6 @@ watch(orderIdParam, () => {
                 :key="materialTarget?.id ?? 'standalone'"
                 :order-id="orderId"
                 :wicket-model-id="materialTarget ? Number(materialTarget.modelId) : undefined"
-                :wicket-name="materialTarget?.name"
                 :disabled="addMaterialBusy"
                 @close="closeAddMaterial"
                 @submit="addMaterial"

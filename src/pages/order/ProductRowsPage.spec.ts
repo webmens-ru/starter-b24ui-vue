@@ -54,7 +54,7 @@ vi.mock('../../app/api/productRows', () => ({
 vi.mock('../../components/order/AddMaterialProductRow.vue', () => ({
   default: {
     name: 'AddMaterialProductRow',
-    props: ['orderId', 'disabled', 'wicketModelId', 'wicketName'],
+    props: ['orderId', 'disabled', 'wicketModelId'],
     emits: ['close', 'submit'],
     setup: () => ({ materialSubmission: mocks.materialSubmission }),
     template: '<button type="button" aria-label="Подтвердить добавление материала" @click="$emit(\'submit\', materialSubmission)">Подтвердить</button><button type="button" aria-label="Отменить добавление материала" @click="$emit(\'close\')">Отмена</button>',
