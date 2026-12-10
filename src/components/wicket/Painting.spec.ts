@@ -263,7 +263,9 @@ describe('separate paint and color', () => {
   await w.get('textarea').setValue('   ')
   expect(await w.vm.validateBeforeLeave()).toBe(!required)
   if (required) {
-   expect(w.text()).toContain('Укажите требования к индивидуальной окраске')
+   const message = 'Укажите требования к индивидуальной окраске'
+   expect(w.findAll('[role="alert"]').filter(alert => alert.text() === message)).toHaveLength(1)
+   expect(w.get('textarea').attributes('aria-invalid')).toBe('true')
    expect(saveWicketData).not.toHaveBeenCalled()
   } else {
    expect(saveWicketData).toHaveBeenLastCalledWith(expect.objectContaining({ paintId: 82, paintColorId: null, colorShieldNote: '', providesPaintCode: 'customer' }))

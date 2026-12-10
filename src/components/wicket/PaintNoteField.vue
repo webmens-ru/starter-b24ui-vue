@@ -11,6 +11,5 @@ defineEmits<{ change: [] }>()
       :disabled="disabled" :required="required" :aria-invalid="submitted && required && !note.trim()"
       :placeholder="required ? 'Укажите цвет, образец или требования к окраске' : 'При необходимости опишите предоставленную краску'"
       maxlength="1000" rows="2" @change="$emit('change')" />
-    <span v-if="submitted && required && !note.trim()" role="alert">Укажите требования к индивидуальной окраске</span>
   </label>
 </template>
