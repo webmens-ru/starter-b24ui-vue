@@ -113,11 +113,16 @@ const choice = computed({
         id="customerFillingNote"
         placeholder="Укажите материал заказчика, его размеры или требования к монтажу"
         v-model="calc.customerFillingNote.value"
+        required
+        :aria-describedby="calc.customerFillingNoteMissing.value ? 'customerFillingNoteHint' : undefined"
         rows="5"
         maxlength="1000"
         class="block w-full rounded border border-gray-300 bg-white px-3 py-2"
         @change="persistNote"
       />
+      <p v-if="calc.customerFillingNoteMissing.value" id="customerFillingNoteHint" class="text-sm text-red-600">
+        Заполните примечание к материалу заказчика
+      </p>
     </div>
   </fieldset>
   <p v-if="saveError" role="alert" data-filling-save-error class="text-red-500">{{ saveError }}</p>

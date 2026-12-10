@@ -287,6 +287,7 @@ const customerNetNote = ref('')
   const customerFillingNote = ref('')
   const showCustomerFillingNote = computed(() => providesMaterial.value === 'customer'
     && isFillingSideCount(fillSide.value) && fillSide.value !== 0)
+  const customerFillingNoteMissing = computed(() => showCustomerFillingNote.value && !customerFillingNote.value.trim())
   watch(showCustomerFillingNote, visible => {
     if (!visible) customerFillingNote.value = ''
   })
@@ -1495,6 +1496,7 @@ const fieldsFilled = ref<number>(0)
     specialLockConfiguration,
     customerFillingNote,
     showCustomerFillingNote,
+    customerFillingNoteMissing,
     netWidthProviderLower,
     netWidthProviderSide,
     louverMainStripWidth, louverAdditionalStripWidth, louverInstallationStep, louverTopProfileHeight, louverDrawingPreview, louverLayoutCode, louverLamellaWidth, louverMaterialIsLegacy, louverBottomGap, louverTopGap, louverLamellaCount, louverHouseOptionCode,

@@ -14,7 +14,9 @@ const emit = defineEmits<{
 }>()
 
 const calc = useCalculation()
-defineExpose({ validateBeforeLeave: () => !calc.fillingSaveBlocked.value })
+defineExpose({ validateBeforeLeave: (direction?: 'back' | 'forward') =>
+  !calc.fillingSaveBlocked.value && (direction === 'back' || !calc.customerFillingNoteMissing.value),
+})
 
 function clearYardSelection() {
   calc.idYard.value = ''
@@ -115,7 +117,7 @@ onMounted(async () => {
     <div class="sticky-header-fill sticky top-0 z-10 pb-2 bg-gray-50 border-b border-gray-200 flex items-center justify-between flex-wrap gap-2">
       <B24Button label="Назад"  color="air-secondary" @click="emit('back')" />
       <span class="text-3xl font-bold flex-1 text-center">Заполнение</span>
-      <B24Button label="Далее" :disabled="calc.fillingSaveBlocked.value" color="air-secondary" @click="emit('next')" />
+      <B24Button label="Далее" :disabled="calc.fillingSaveBlocked.value || calc.customerFillingNoteMissing.value" color="air-secondary" @click="emit('next')" />
     </div>
 
     <MaterialProvider :persist="save" default-facade-group="profnastil" />
