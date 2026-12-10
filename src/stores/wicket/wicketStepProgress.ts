@@ -63,6 +63,7 @@ export function visitedPagesUpTo(active: string, apiVisited: string[]): string[]
 }
 
 export function isPaintingComplete(state: {
+  providerCode?: string | null
   performerCode: string | null
   paintId: number | null
   paintColorId: number | null
@@ -74,7 +75,7 @@ export function isPaintingComplete(state: {
 }): boolean {
   if (state.performerCode === 'customer') return true
   if (state.performerCode !== 'manufacturer') return false
-  if (state.paintId == null) return false
+  if (state.paintId == null) return state.providerCode === 'customer' && !!state.note.trim()
   if (!state.selection?.isPaintAvailable) return false
   if (state.unavailable) return state.paintId === state.savedPaintId && state.paintColorId === state.savedPaintColorId
   return state.selection != null && (!state.selection.isFixedColor || state.paintColorId != null)

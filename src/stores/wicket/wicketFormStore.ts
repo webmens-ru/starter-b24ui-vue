@@ -868,7 +868,7 @@ const fieldsFilled = ref<number>(0)
           completed = isFrameSubtypeCode(shieldType.value)
           break
         case 'page_painting':
-          completed = isPaintingComplete({ performerCode: doesPaintingFrameCode.value, paintId: paintId.value, paintColorId: paintColorId.value, selection: paintSelection.value, note: colorShieldNote.value, unavailable: paintSelectionUnavailable.value, savedPaintId: savedPaintId.value, savedPaintColorId: savedPaintColorId.value })
+          completed = isPaintingComplete({ providerCode: providesPaintCode.value, performerCode: doesPaintingFrameCode.value, paintId: paintId.value, paintColorId: paintColorId.value, selection: paintSelection.value, note: colorShieldNote.value, unavailable: paintSelectionUnavailable.value, savedPaintId: savedPaintId.value, savedPaintColorId: savedPaintColorId.value })
           break
         case 'page5':
           completed = openingOptionId.value != null && (Number(openingOptionId.value) || 0) > 0

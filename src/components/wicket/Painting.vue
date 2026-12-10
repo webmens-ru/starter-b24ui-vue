@@ -63,10 +63,17 @@ const categoryCards = computed(() => {
 const tableMode = computed(() => catalogCategories.value.some(item => item.id === category.value))
 const tablePaints = computed(() => paints.value.filter(item => item.isFixedColor && !item.isCustomerSupplied))
 const selectedCategory = computed(() => categories.value.find(item => item.id === category.value))
+const customerPaint = computed(() => selectedCategory.value?.isCustomerSupplied === true)
 const paintingBehavior = computed(() => selectedPaint.value ?? selectedCategory.value)
 const individual = computed(() => paintingBehavior.value?.isFixedColor === false)
 const requiresNote = computed(() => paintingBehavior.value?.requiresColorNote === true)
-const primers = computed(() => selectedPaint.value?.primers ?? [])
+const primers = computed(() => {
+  if (!customerPaint.value) return selectedPaint.value?.primers ?? []
+  const compatible = paints.value
+    .filter(item => item.paintCategoryId === category.value)
+    .flatMap(item => item.primers)
+  return [...new Map(compatible.map(item => [item.id, item])).values()]
+})
 const paintItems = computed(() => paints.value.filter(item => category.value == null || item.paintCategoryId === category.value))
 const paintSearch = ref('')
 const paintColumns = [
@@ -93,6 +100,7 @@ async function onCategoryChange(id: number): Promise<void> {
   if (saving.value || category.value === id) return
   category.value = id
   paintSearch.value = ''
+  error.value = ''
   if (selectedPaint.value?.paintCategoryId !== id && !(tableMode.value && selectedPaint.value?.isFixedColor && !selectedPaint.value.isCustomerSupplied)) {
     draftPaintId.value = null
     draftColorId.value = null
@@ -151,11 +159,11 @@ async function saveSelection(): Promise<boolean> {
   if (!current()) return false
   const paint = selectedPaint.value
   const color = selectedColor.value
-  if (!customerPainting.value && !unchangedUnavailable.value) {
+  if (!customerPainting.value && !customerPaint.value && !unchangedUnavailable.value) {
     if (loading.value || !paint) { error.value = 'Выберите краску из списка.'; return false }
     if (paint.isFixedColor && !color) { error.value = 'Выберите цвет из списка.'; return false }
   }
-  const preserve = customerPainting.value || unchangedUnavailable.value
+  const preserve = customerPainting.value || (!customerPaint.value && unchangedUnavailable.value)
   const acceptsNote = paint != null && (!paint.isFixedColor || paint.requiresColorNote)
   const editNote = !customerPainting.value && acceptsNote
   if (editNote && paint?.requiresColorNote && !draftNote.value.trim()) {
@@ -163,16 +171,21 @@ async function saveSelection(): Promise<boolean> {
     error.value = 'Укажите требования к индивидуальной окраске'
     return false
   }
-  const note = editNote ? draftNote.value.trim() : preserve ? calc.colorShieldNote.value.trim() : ''
-  const paintId = preserve ? calc.paintId.value : draftPaintId.value
-  const paintColorId = preserve ? calc.paintColorId.value : paint?.isFixedColor ? draftColorId.value : null
+  const saveCustomerPaint = !preserve && customerPaint.value
+  if (saveCustomerPaint && !draftNote.value.trim()) {
+    error.value = 'Укажите примечание к краске заказчика.'
+    return false
+  }
+  const note = editNote || saveCustomerPaint ? draftNote.value.trim() : preserve ? calc.colorShieldNote.value.trim() : ''
+  const paintId = preserve ? calc.paintId.value : saveCustomerPaint ? null : draftPaintId.value
+  const paintColorId = preserve ? calc.paintColorId.value : !saveCustomerPaint && paint?.isFixedColor ? draftColorId.value : null
   const primer = primers.value.find(item => item.id === (primerStep.value ? draftPrimerId.value : calc.primerId.value))
   const primerId = preserve ? calc.primerId.value : primer?.id ?? null
   const applyResponse = calc.beginCoverStripMutation()
   try {
     const response = await saveWicketData({
       ...calc.getBaseSavePayload(),
-      providesPaintCode: preserve ? calc.providesPaintCode.value : paint?.isCustomerSupplied ? 'customer' : 'manufacturer',
+      providesPaintCode: preserve ? calc.providesPaintCode.value : saveCustomerPaint ? 'customer' : 'manufacturer',
       doesPaintingFrameCode: calc.doesPaintingFrameCode.value,
       doesAssembly: calc.doesAssembly.value,
       paintId, paintColorId, primerId,
@@ -180,16 +193,16 @@ async function saveSelection(): Promise<boolean> {
     })
     if (!current() || !applyResponse(response)) return false
     calc.colorShieldNote.value = note
-    if (!preserve && paint) {
-      calc.paintName.value = paint.name
-      calc.paintSummaryCategoryName.value = paint.isCustomerSupplied ? 'Заказчика' : paint.paintCategoryName
+    if (!preserve) {
+      calc.paintName.value = saveCustomerPaint ? 'Краска заказчика' : paint?.name ?? ''
+      calc.paintSummaryCategoryName.value = saveCustomerPaint ? 'Заказчика' : paint?.paintCategoryName ?? ''
       calc.paintId.value = paintId
       calc.paintColorId.value = paintColorId
       calc.paintSelectionUnavailable.value = false
-      calc.paintSelection.value = { isFixedColor: paint.isFixedColor, requiresColorNote: paint.requiresColorNote, isPaintAvailable: true }
-      calc.colorShieldName.value = color?.name ?? ''
-      calc.colorShieldHex.value = color?.hex ?? ''
-      calc.providesPaint.value = paint.isCustomerSupplied ? 'customer' : 'manufacturer'
+      calc.paintSelection.value = !saveCustomerPaint && paint ? { isFixedColor: paint.isFixedColor, requiresColorNote: paint.requiresColorNote, isPaintAvailable: true } : null
+      calc.colorShieldName.value = saveCustomerPaint ? '' : color?.name ?? ''
+      calc.colorShieldHex.value = saveCustomerPaint ? '' : color?.hex ?? ''
+      calc.providesPaint.value = saveCustomerPaint ? 'customer' : 'manufacturer'
       calc.primerId.value = primerId
       calc.primerName.value = primer?.name ?? ''
     }
@@ -235,6 +248,7 @@ async function load(): Promise<void> {
     }
     categories.value = response.paintCategories ?? []
     const initialCategory = categories.value.find(item => item.id === selectedPaint.value?.paintCategoryId)
+      ?? categories.value.find(item => item.isCustomerSupplied && calc.providesPaintCode.value === 'customer')
     category.value = initialCategory && isCatalogCategory(initialCategory)
       ? catalogCategories.value[0]?.id ?? null
       : initialCategory?.id ?? categories.value[0]?.id ?? null
@@ -261,9 +275,11 @@ onMounted(async () => { calc.setActivePage(primerStep.value ? 'page_priming' : '
       </div>
       <p v-if="unchangedUnavailable" role="status">Сохранённый выбор недоступен: {{ calc.colorShieldName.value }}. Его можно сохранить без изменений или выбрать новую краску и цвет.</p>
       <p v-if="loading">Загрузка красок…</p>
-      <p v-if="!loading && !(tableMode ? tablePaints.length : paintItems.length)" role="status">В этой категории пока нет доступных красок.</p>
+      <p v-if="!loading && !customerPaint && !(tableMode ? tablePaints.length : paintItems.length)" role="status">В этой категории пока нет доступных красок.</p>
       <div v-if="error || catalogError" role="alert" class="text-red-600 whitespace-pre-line">{{ error || catalogError }}<B24Button v-if="catalogError" label="Повторить загрузку" :disabled="saving" @click="load" /></div>
-      <PaintCatalogTable v-if="tableMode" :paints="tablePaints" :paint-id="draftPaintId" :color-id="draftColorId" :disabled="loading || saving" @select="onTableSelect">
+      <PaintNoteField v-if="customerPaint" v-model="draftNote" customer-supplied :disabled="saving"
+        :required="true" :submitted="submitted" @change="save" />
+      <PaintCatalogTable v-else-if="tableMode" :paints="tablePaints" :paint-id="draftPaintId" :color-id="draftColorId" :disabled="loading || saving" @select="onTableSelect">
         <template v-if="selectedPaint && requiresNote" #appearance>
           <PaintNoteField v-model="draftNote" :disabled="saving" :required="requiresNote"
             :submitted="submitted" @change="save" />
@@ -307,14 +323,14 @@ onMounted(async () => { calc.setActivePage(primerStep.value ? 'page_priming' : '
           </table>
         </div>
       </div>
-      <label v-if="!tableMode && !individual" class="flex flex-col gap-2"><span class="font-semibold">Цвет рамы</span>
+      <label v-if="!customerPaint && !tableMode && !individual" class="flex flex-col gap-2"><span class="font-semibold">Цвет рамы</span>
         <ColorSelectMenu data-testid="paint-color" :model-value="draftColorId == null ? '' : String(draftColorId)" :items="colorItems" value-key="id" placeholder="Выберите цвет" :disabled="loading || saving || !selectedPaint" @update:model-value="onColorChange($event ?? null)" />
       </label>
       </template>
       <p v-if="primerStep && loading">Загрузка грунтовок…</p>
       <div v-if="primerStep && (error || catalogError)" role="alert" class="text-red-600 whitespace-pre-line">{{ error || catalogError }}<B24Button v-if="catalogError" label="Повторить загрузку" :disabled="saving" @click="load" /></div>
-      <p v-if="primerStep && !loading && !selectedPaint">Сначала выберите краску на предыдущем шаге.</p>
-      <div v-if="primerStep && selectedPaint" class="flex flex-col gap-2">
+      <p v-if="primerStep && !loading && !selectedPaint && !customerPaint">Сначала выберите краску на предыдущем шаге.</p>
+      <div v-if="primerStep && (selectedPaint || customerPaint)" class="flex flex-col gap-2">
         <p class="font-semibold">Грунтовка (необязательно)</p>
         <p v-if="!primers.length">Для выбранной краски совместимые грунтовки не заданы.</p>
         <template v-else>

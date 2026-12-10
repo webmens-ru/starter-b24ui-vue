@@ -11,8 +11,8 @@ import type { PaintItem } from '../../app/api/wicket.types'
 vi.mock('../../app/api/wicket', async original => ({ ...(await original<typeof import('../../app/api/wicket')>()), getColorShield: vi.fn(), saveWicketData: vi.fn().mockResolvedValue({}), recalculate: vi.fn() }))
 const { getColorShield, saveWicketData, recalculate } = await import('../../app/api/wicket')
 const color = (id: number) => ({ id, name: `Color ${id}`, label: `Color ${id} - Description`, hex: '#112233', image: null })
-const paint = (id: number, colors: ReturnType<typeof color>[], extra: Partial<PaintItem> = {}): PaintItem => ({ id, name: `Paint ${id}`, paintCategoryId: extra.isFixedColor === false ? (extra.isCustomerSupplied === false ? 32 : 33) : 30, paintCategoryName: 'Category', isFixedColor: true, requiresColorNote: false, isCustomerSupplied: false, colors, primers: [] as Array<{id:number;name:string}>, paintTypeId: null, paintTypeName: null, consumptionRate: null, ...extra })
-const catalog = () => ({ colorShield: [paint(1, [color(91)]), paint(2, [color(91), color(92)]), paint(3, [color(93), color(94)]), paint(4, [], { isFixedColor: false, requiresColorNote: true, isCustomerSupplied: true })], paintCategories: [{ id: 30, name: 'Category', isFixedColor: true, requiresColorNote: false, isCustomerSupplied: false }, {id:32,name:'Individual',isFixedColor:false,requiresColorNote:true,isCustomerSupplied:false}, {id:33,name:'Customer',isFixedColor:false,requiresColorNote:false,isCustomerSupplied:true}] })
+const paint = (id: number, colors: ReturnType<typeof color>[], extra: Partial<PaintItem> = {}): PaintItem => ({ id, name: `Paint ${id}`, paintCategoryId: extra.isFixedColor === false ? (extra.isCustomerSupplied === true ? 33 : 32) : 30, paintCategoryName: 'Category', isFixedColor: true, requiresColorNote: false, isCustomerSupplied: false, colors, primers: [] as Array<{id:number;name:string}>, paintTypeId: null, paintTypeName: null, consumptionRate: null, ...extra })
+const catalog = () => ({ colorShield: [paint(1, [color(91)]), paint(2, [color(91), color(92)]), paint(3, [color(93), color(94)]), paint(4, [], { isFixedColor: false, requiresColorNote: true, isCustomerSupplied: false })], paintCategories: [{ id: 30, name: 'Category', isFixedColor: true, requiresColorNote: false, isCustomerSupplied: false }, {id:32,name:'Individual',isFixedColor:false,requiresColorNote:true,isCustomerSupplied:false}, {id:33,name:'Customer',isFixedColor:false,requiresColorNote:false,isCustomerSupplied:true}] })
 const selectStub = { props: ['modelValue', 'items', 'disabled'], template: `<select :value="modelValue ?? ''" :disabled="disabled" @change="$emit('update:modelValue', $event.target.value)"><option value=""></option><option v-for="item in items" :value="item.id" :disabled="item.type === 'label'">{{item.label}}</option></select>` }
 const render = (mode: 'paint' | 'primer' = 'paint') => mount(Painting, { props: { mode }, global: { stubs: { B24SelectMenu: selectStub, SelectMenu: selectStub, B24Button: { props: ['label','disabled'], template: '<button :disabled="disabled">{{label}}</button>' }, Button: { props: ['label','disabled'], template: '<button :disabled="disabled">{{label}}</button>' } } } })
 async function choosePaint(w: VueWrapper, id: string): Promise<void> {
@@ -37,6 +37,7 @@ describe('separate paint and color', () => {
  beforeEach(() => { setActivePinia(createPinia()); vi.clearAllMocks(); vi.mocked(saveWicketData).mockReset().mockResolvedValue({ lockVersion: 2 }); const c=useCalculation(); c.orderId.value=42;c.productRowId.value=7;c.modelId.value='1';vi.mocked(getColorShield).mockResolvedValue(catalog()) })
  it('lists individual paints with prices and without type headings', async () => {
   const data = catalog()
+  data.colorShield = data.colorShield.filter(item => item.isFixedColor)
   data.colorShield.push(
     paint(81, [], { isFixedColor: false, isCustomerSupplied: false, paintTypeId: 10, paintTypeName: 'Порошковая', priceM2: 1012 }),
     paint(82, [], { isFixedColor: false, isCustomerSupplied: false, paintTypeId: 20, paintTypeName: 'Эмаль', priceM2: 880 }),
@@ -233,7 +234,7 @@ describe('separate paint and color', () => {
  })
  it('retains shared colors and auto selects a sole color', async()=>{const c=useCalculation();c.loadFromApi({paintId:1,paintColorId:91});const w=render();await flushPromises();await choosePaint(w, '2');await flushPromises();expect(saveWicketData).toHaveBeenLastCalledWith(expect.objectContaining({paintId:2,paintColorId:91}));await choosePaint(w, '1');await flushPromises();expect(c.paintColorId.value).toBe(91);w.unmount()})
  it('retains failed local choice and saved pair for retry',async()=>{const c=useCalculation();c.loadFromApi({paintId:1,paintColorId:91});const w=render();await flushPromises();vi.mocked(saveWicketData).mockRejectedValueOnce(new Error('Failed'));await choosePaint(w, '3');await flushPromises();expect(c.paintId.value).toBe(1);expect(w.get<HTMLInputElement>('[data-paint-checkbox="3:93"]').element.checked).toBe(true);expect(await w.vm.validateBeforeLeave()).toBe(true);expect(c.paintId.value).toBe(3);w.unmount()})
- it('uses flags after every label is renamed and requires only explicit note flag',async()=>{const data=catalog();data.colorShield=data.colorShield.map(p=>({...p,name:'Renamed paint',paintCategoryName:'Renamed category',colors:p.colors.map(c=>({...c,name:'Renamed color'}))}));data.paintCategories[0]!.name='Renamed';vi.mocked(getColorShield).mockResolvedValueOnce(data);const c=useCalculation();const w=render();await flushPromises();await choosePaint(w, '4');await flushPromises();expect(w.find('textarea').exists()).toBe(true);expect(await w.vm.validateBeforeLeave()).toBe(false);await w.get('textarea').setValue('Sample');expect(await w.vm.validateBeforeLeave()).toBe(true);expect(saveWicketData).toHaveBeenLastCalledWith(expect.objectContaining({paintId:4,paintColorId:null,providesPaintCode:'customer'}));expect(c.data.value.find(b=>b.blockCode==='painting')?.params).toContainEqual({paramCode:'paintProduct',name:'Краска',value:'Renamed paint'});w.unmount()})
+ it('uses flags after every label is renamed and requires the individual note',async()=>{const data=catalog();data.colorShield=data.colorShield.map(p=>({...p,name:'Renamed paint',paintCategoryName:'Renamed category',colors:p.colors.map(c=>({...c,name:'Renamed color'}))}));data.paintCategories[0]!.name='Renamed';vi.mocked(getColorShield).mockResolvedValueOnce(data);const c=useCalculation();const w=render();await flushPromises();await choosePaint(w, '4');await flushPromises();expect(w.find('textarea').exists()).toBe(true);expect(await w.vm.validateBeforeLeave()).toBe(false);await w.get('textarea').setValue('Sample');expect(await w.vm.validateBeforeLeave()).toBe(true);expect(saveWicketData).toHaveBeenLastCalledWith(expect.objectContaining({paintId:4,paintColorId:null,providesPaintCode:'manufacturer'}));expect(c.data.value.find(b=>b.blockCode==='painting')?.params).toContainEqual({paramCode:'paintProduct',name:'Краска',value:'Renamed paint'});w.unmount()})
  it('preserves unavailable saved pair but cannot offer it for a new selection',async()=>{const c=useCalculation();c.loadFromApi({paintId:99,paintColorId:999,colorShieldName:'Historical',paintSelectionUnavailable:true,paintSelection:{isFixedColor:true,requiresColorNote:false,isPaintAvailable:true}});const w=render();await flushPromises();expect(w.text()).toContain('Historical');expect(await w.vm.validateBeforeLeave()).toBe(true);await choosePaint(w, '3');await flushPromises();expect(c.paintId.value).toBe(3);expect(w.get('tbody').text()).not.toContain('Historical');w.unmount()})
  it('allows customer painting without catalog',async()=>{useCalculation().fillSide.value=0;vi.mocked(getColorShield).mockRejectedValueOnce(new Error('Offline'));const w=render();await flushPromises();await w.get('input[value="customer"]').setValue();await flushPromises();expect(await w.vm.validateBeforeLeave()).toBe(true);expect(saveWicketData).toHaveBeenLastCalledWith(expect.objectContaining({doesPaintingFrameCode:'customer'}));w.unmount()})
  it('does not select a paint or rewrite an existing pair while loading', async () => {
@@ -246,36 +247,34 @@ describe('separate paint and color', () => {
   expect(saveWicketData).not.toHaveBeenCalled()
   w.unmount()
  })
- it.each([true, false])('uses category flags before paint selection and validates comment required=%s', async required => {
+ it('requires a note instead of catalog selection for customer-supplied paint and restores it', async () => {
   const data = catalog()
-  data.paintCategories.push({ id: 72, name: 'Renamed category', isFixedColor: false, requiresColorNote: required, isCustomerSupplied: !required })
-  data.colorShield.push(paint(82, [], { name: 'Renamed product', paintCategoryId: 72, isFixedColor: false, requiresColorNote: required, isCustomerSupplied: !required }))
-  vi.mocked(getColorShield).mockResolvedValueOnce(data)
+  data.paintCategories = data.paintCategories.filter(item => !item.isCustomerSupplied)
+  data.paintCategories.push({ id: 72, name: 'Renamed category', isFixedColor: false, requiresColorNote: false, isCustomerSupplied: true })
+  data.colorShield.push(paint(82, [], { paintCategoryId: 72, isFixedColor: false, isCustomerSupplied: true }))
+  vi.mocked(getColorShield).mockResolvedValue(data)
   const c = useCalculation()
   c.loadFromApi({ paintId: 1, paintColorId: 91 })
   const w = render()
   await flushPromises()
   await w.get('[data-paint-category="72"]').trigger('click')
-  expect(w.find('[data-testid="paint-color"]').exists()).toBe(false)
-  expect(w.find('textarea').exists()).toBe(false)
-  await choosePaint(w, '82')
-  await flushPromises()
-  expect(w.get('textarea').element.required).toBe(required)
-  expect(w.text()).toContain(required ? 'Комментарий к окраске' : 'Комментарий к окраске (необязательно)')
+  expect(w.find('[data-testid="paint-product"]').exists()).toBe(false)
+  expect(w.find('input[type="search"]').exists()).toBe(false)
+  expect(w.get('textarea').element.required).toBe(true)
   await w.get('textarea').setValue('   ')
-  expect(await w.vm.validateBeforeLeave()).toBe(!required)
-  if (required) {
-   const message = 'Укажите требования к индивидуальной окраске'
-   expect(w.findAll('[role="alert"]').filter(alert => alert.text() === message)).toHaveLength(1)
-   expect(w.get('textarea').attributes('aria-invalid')).toBe('true')
-   expect(saveWicketData).not.toHaveBeenCalled()
-  } else {
-   expect(saveWicketData).toHaveBeenLastCalledWith(expect.objectContaining({ paintId: 82, paintColorId: null, colorShieldNote: '', providesPaintCode: 'customer' }))
-  }
+  expect(await w.vm.validateBeforeLeave()).toBe(false)
+  expect(saveWicketData).not.toHaveBeenCalled()
   await w.get('textarea').setValue('  По образцу заказчика  ')
   expect(await w.vm.validateBeforeLeave()).toBe(true)
-  expect(saveWicketData).toHaveBeenLastCalledWith(expect.objectContaining({ paintId: 82, paintColorId: null, colorShieldNote: 'По образцу заказчика', providesPaintCode: required ? 'manufacturer' : 'customer' }))
+  expect(saveWicketData).toHaveBeenLastCalledWith(expect.objectContaining({
+   paintId: null, paintColorId: null, colorShieldNote: 'По образцу заказчика', providesPaintCode: 'customer',
+  }))
   w.unmount()
+  const reopened = render()
+  await flushPromises()
+  expect(reopened.get('[data-paint-category="72"]').attributes('aria-pressed')).toBe('true')
+  expect(reopened.get('textarea').element.value).toBe('По образцу заказчика')
+  reopened.unmount()
  })
  it('keeps optional individual notes optional', async () => {
   const data = catalog()
