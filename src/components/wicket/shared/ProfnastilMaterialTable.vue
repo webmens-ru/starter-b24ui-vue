@@ -46,8 +46,8 @@ const columns = [
 const { sortColumn, sortDirection, sortedRows, sortBy } = useMaterialTableSort(() => props.rows, columns, () => props.pagination, () => goToPage(1))
 const displayedRows = computed(() => {
   const selected = props.selectedRow
-  const matchesName = !props.filters.materials.length || props.filters.materials.includes(String(selected?.profileTypeId))
-  return selected && matchesName && !sortedRows.value.some(isSelected)
+  const matchesType = !props.filters.materials.length || props.filters.materials.includes(String(selected?.profileTypeId))
+  return selected && matchesType && !sortedRows.value.some(isSelected)
     ? [selected, ...sortedRows.value]
     : sortedRows.value
 })
@@ -56,7 +56,7 @@ const displayedRows = computed(() => {
 <template>
   <div class="flex flex-col gap-3">
     <div :key="profnastilFilterDataUrl" class="flex gap-2 flex-wrap bg-gray-50 py-2 px-1 rounded border border-gray-200">
-      <MaterialFilterMenu label="Наименование" search-placeholder="Поиск по наименованию"
+      <MaterialFilterMenu label="Тип профнастила" search-placeholder="Поиск по типу профнастила"
         :url="profnastilFilterDataUrl" data-key="material"
         :model-value="filters.materials" @update:model-value="updateFilter('materials', $event)" />
       <MaterialFilterMenu label="Форма" :url="profnastilFilterDataUrl" data-key="profnastilForm"
