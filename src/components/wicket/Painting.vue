@@ -48,7 +48,17 @@ const isCatalogCategory = (item: PaintCategoryItem) => item.isFixedColor && !ite
 const catalogCategories = computed(() => categories.value.filter(isCatalogCategory))
 const categoryCards = computed(() => {
   const first = catalogCategories.value[0]
-  return categories.value.filter(item => !isCatalogCategory(item) || item.id === first?.id).map(item => ({ ...item, name: isCatalogCategory(item) ? 'Стандарт/не стандарт' : item.name }))
+  return categories.value
+    .filter(item => !isCatalogCategory(item) || item.id === first?.id)
+    .map(item => {
+      if (item.isCustomerSupplied) return { ...item, name: 'Краска заказчика' }
+      return {
+        ...item,
+        name: isCatalogCategory(item)
+          ? 'Краска исполнителя стандартная/нестандартная'
+          : 'Краска исполнителя индивидуальная',
+      }
+    })
 })
 const tableMode = computed(() => catalogCategories.value.some(item => item.id === category.value))
 const tablePaints = computed(() => paints.value.filter(item => item.isFixedColor && !item.isCustomerSupplied))
