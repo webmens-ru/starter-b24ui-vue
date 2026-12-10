@@ -10,8 +10,12 @@ vi.mock('../../app/api/wicket', async original => ({ ...await original<typeof im
 const item = (materialItemId: number, colors = [2, 3]) => ({ materialItemId, name: `Материал ${materialItemId}`, article: '', price: 10, attributes: {}, orderParameters: [{ attributeId: 5, code: 'color', name: 'Переименованный цвет', dataType: 'color', required: true, values: colors.map(id => ({ id, label: `Цвет ${id}` })) }] })
 const ButtonStub = defineComponent({ props: ['label'], template: '<button>{{ label }}</button>' })
 const SelectStub = defineComponent({ props: ['modelValue', 'items', 'placeholder'], emits: ['update:modelValue'], template: `<select :value="modelValue ?? ''" @change="$emit('update:modelValue', Number($event.target.value) || undefined)"><option value="">{{ placeholder }}</option><option v-for="item in items" :key="item.id" :value="item.id">{{ item.label }}</option></select>` })
+const DropdownMenuStub = defineComponent({
+  props: ['items'],
+  template: '<div><slot /><button v-for="item in items" :key="item.label" @click="item.onSelect()">{{ item.label }}</button></div>',
+})
 const mountCoverStrip = () => mount(CoverStrip, { global: { stubs: {
-  B24Button: ButtonStub, Button: ButtonStub, B24SelectMenu: SelectStub, SelectMenu: SelectStub,
+  B24Button: ButtonStub, Button: ButtonStub, B24DropdownMenu: DropdownMenuStub, DropdownMenu: DropdownMenuStub, B24SelectMenu: SelectStub, SelectMenu: SelectStub,
 } } })
 const setup = async () => { const wrapper = mountCoverStrip(); await flushPromises(); return wrapper }
 const click = async (wrapper: ReturnType<typeof mount>, text: string) => { await wrapper.findAll('button').find(b => b.text() === text)!.trigger('click'); await flushPromises() }
@@ -23,6 +27,7 @@ it('starts with an empty table and limits additions to four rows', async () => {
   expect(saveWicketData).not.toHaveBeenCalled()
   for (let i = 0; i < 4; i++) await click(wrapper, 'Добавить нащельник')
   expect(wrapper.findAll('[data-cover-strip-row]')).toHaveLength(4)
+  expect(wrapper.get('[aria-label="Действия нащельника 1"]').text()).toBe('⋯')
   expect(wrapper.findAll('button').find(button => button.text() === 'Добавить нащельник')?.attributes('disabled')).toBeDefined()
   expect(useCalculation().coverStripDrafts.value).toHaveLength(4)
   expect(await (wrapper.vm as unknown as { validateBeforeLeave(): Promise<boolean> }).validateBeforeLeave()).toBe(false)

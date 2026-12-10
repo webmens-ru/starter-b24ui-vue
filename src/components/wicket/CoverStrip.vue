@@ -144,6 +144,17 @@ function remove(index: number) {
   else if (editing.value !== null && editing.value > index) editing.value--
   changed()
 }
+function rowActions(row: CoverStripSelection, index: number) {
+  const actions = []
+  if (row.materialItemId !== null && !row.unavailable && !row.requiresColorConfirmation) {
+    actions.push({
+      label: editing.value === index ? 'Свернуть' : 'Изменить',
+      onSelect: () => { editing.value = editing.value === index ? null : index },
+    })
+  }
+  actions.push({ label: 'Удалить', onSelect: () => remove(index) })
+  return actions
+}
 function materialChanged(index: number, value: unknown) {
   const id = Number(value)
   if (rows.value[index]?.materialItemId === id) return
@@ -221,7 +232,7 @@ onMounted(async () => {
               <th scope="col">Цвет</th>
               <th scope="col">Примечание</th>
               <th scope="col" class="text-right">Цена за шт.</th>
-              <th scope="col">Действия</th>
+              <th scope="col" class="text-right">Действия</th>
             </tr>
           </thead>
           <tbody>
@@ -232,14 +243,12 @@ onMounted(async () => {
                 <td>{{ colorDescription(row) }}</td>
                 <td class="whitespace-pre-wrap break-words">{{ row.note || '—' }}</td>
                 <td class="text-right whitespace-nowrap">{{ formatMaterialPrice(itemFor(row.materialItemId)?.price) }}</td>
-                <td>
-                  <div class="flex flex-wrap gap-2">
-                    <B24Button v-if="row.materialItemId !== null && !row.unavailable && !row.requiresColorConfirmation"
-                      :label="editing === index ? 'Свернуть' : 'Изменить'" color="air-secondary" size="sm"
-                      :aria-expanded="editing === index"
-                      @click="editing = editing === index ? null : index" />
-                    <B24Button label="Удалить" color="air-secondary" size="sm" @click="remove(index)" />
-                  </div>
+                <td class="text-right">
+                  <B24DropdownMenu :items="rowActions(row, index)" :content="{ align: 'end' }"
+                    :b24ui="{ content: 'z-[1100]' }">
+                    <button type="button" :aria-label="`Действия нащельника ${index + 1}`"
+                      class="cursor-pointer rounded border border-gray-300 px-2.5 py-1.5 text-lg leading-none text-gray-700 hover:bg-gray-50">⋯</button>
+                  </B24DropdownMenu>
                 </td>
               </tr>
               <tr v-show="editing === index || row.materialItemId === null || row.unavailable || row.requiresColorConfirmation">
