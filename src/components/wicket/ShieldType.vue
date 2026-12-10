@@ -89,6 +89,7 @@ const showCustomerNetNote = computed(() =>
   || (showSidePart.value && providerSide.value === 'customer'),
 )
 const customerNetNote = ref('')
+const customerNetNoteInvalid = ref(false)
 
 // ─── Размеры ─────────────────────────────────────────────────────────────────
 const heightTopPart   = ref<string>('')
@@ -443,6 +444,8 @@ function validate(): boolean {
   errWidthSide.value   = false
 
   const msgs: string[] = []
+  customerNetNoteInvalid.value = showCustomerNetNote.value && !customerNetNote.value.trim()
+  if (customerNetNoteInvalid.value) msgs.push('Заполните примечание к сетке заказчика')
   const provTop = providerTop.value
   const provLower = providerLower.value
   const provSide = providerSide.value
@@ -856,9 +859,12 @@ onMounted(async () => {
           id="customerNetNote"
           placeholder="Укажите размер ячейки, толщину проволоки или особенности сетки заказчика"
           v-model="customerNetNote"
+          required
+          :aria-invalid="customerNetNoteInvalid"
+          @input="customerNetNoteInvalid = false"
           rows="5"
           maxlength="1000"
-          class="block w-full rounded border border-gray-300 bg-white px-3 py-2"
+          class="block w-full rounded border border-gray-300 bg-white px-3 py-2 aria-invalid:border-red-500"
         />
       </div>
     </div>
