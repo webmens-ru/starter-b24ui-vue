@@ -34,7 +34,7 @@ describe('type 4 drawing', () => {
     store.lamelConcaveSide = 'yard'
     await drawing.vm.$nextTick()
     expect(profile()).toBe('convex')
-    await drawing.get('[data-testid="type4-view-yard"]').setValue(true)
+    await drawing.get('[data-testid="type4-view-yard"]').trigger('click')
     expect(profile()).toBe('concave')
   })
   it('does not use arbitrary cached thickness when canonical width is missing', () => {
@@ -56,7 +56,7 @@ describe('type 4 drawing', () => {
     s.grilleLocation = 'hinge'
     const w = mount(Type4Drawing)
     for (const yard of [false, true]) {
-      if (yard) await w.get('[data-testid="type4-view-yard"]').setValue()
+      if (yard) await w.get('[data-testid="type4-view-yard"]').trigger('click')
       const pipes = w.get('[data-testid="type4-inner-frame"]').findAll('polygon')
       expect(pipes).toHaveLength(4)
       for (const frame of [w.get('[data-testid="type4-inner-frame"]'), w.get('[data-testid="type4-back-inner-frame"]')]) {
@@ -78,7 +78,7 @@ describe('type 4 drawing', () => {
   it('keeps filling between the rear and front perimeter from both views', async () => {
     const w = mount(Type4Drawing)
     for (const yard of [false, true]) {
-      if (yard) await w.get('[data-testid="type4-view-yard"]').setValue()
+      if (yard) await w.get('[data-testid="type4-view-yard"]').trigger('click')
       const html = w.html()
       const rearIndex = html.indexOf('data-testid="type4-back-inner-frame"')
       expect(rearIndex).toBeGreaterThanOrEqual(0)
@@ -101,7 +101,7 @@ describe('type 4 drawing', () => {
   it('puts reverse filling behind the inner frame from the yard', async () => {
     const w = mount(Type4Drawing)
     expect(w.get('[data-testid="filling-surface"]').attributes('fill')).toBe('#123456')
-    await w.get('[data-testid="type4-view-yard"]').setValue()
+    await w.get('[data-testid="type4-view-yard"]').trigger('click')
     expect(w.get('[data-testid="filling-surface"]').attributes('fill')).toBe('#654321')
     expect(w.html().indexOf('data-testid="type4-lamella-filling"')).toBeLessThan(w.html().indexOf('data-testid="type4-inner-frame"'))
   })
@@ -109,7 +109,7 @@ describe('type 4 drawing', () => {
     const s = useWicketFormStore()
     s.fillSide = 2; s.idYard = 20; s.lamelWorkingWidthYard = 200; s.colorYardHex = '#abcdef'
     const w = mount(Type4Drawing)
-    await w.get('[data-testid="type4-view-yard"]').setValue()
+    await w.get('[data-testid="type4-view-yard"]').trigger('click')
     expect(w.findAll('[data-testid="type4-lamella"]')).toHaveLength(4)
     expect(w.get('[data-testid="filling-surface"]').attributes('fill')).toBe('#abcdef')
   })
@@ -117,7 +117,7 @@ describe('type 4 drawing', () => {
     useWicketFormStore().lamelWorkingWidthFacade = null
     const w = mount(Type4Drawing)
     expect(w.get('[role="alert"]').text()).toContain('ширина')
-    await w.get('[data-testid="type4-show-fill"]').setValue(false)
+    await w.get('[data-testid="type4-show-fill"]').trigger('click')
     expect(w.find('svg').exists()).toBe(true)
   })
   it('ignores stale fields with no filling', () => {

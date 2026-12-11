@@ -32,7 +32,7 @@ describe('type 7 drawing', () => {
     const w = mount(Type7Drawing)
     expect(w.get('[data-testid="type7-inner-frame"]').attributes('data-face')).toBe('street')
     expect(w.get('[data-testid="type7-inner-frame"]').attributes('data-depth')).toBe('-4')
-    await w.get('[data-testid="type7-view-yard"]').setValue()
+    await w.get('[data-testid="type7-view-yard"]').trigger('click')
     const front = w.get('[data-testid="type7-inner-frame"]')
     expect(front.attributes('data-face')).toBe('yard')
     expect(front.attributes('data-depth')).toBe('50')
@@ -45,11 +45,11 @@ describe('type 7 drawing', () => {
   it('uses independent yard color, supports hidden filling and schematic mode', async () => {
     const s = useWicketFormStore(); s.fillSide = 2; s.idYard = 20; s.colorYardHex = '#abcdef'
     const w = mount(Type7Drawing)
-    await w.get('[data-testid="type7-view-yard"]').setValue()
+    await w.get('[data-testid="type7-view-yard"]').trigger('click')
     expect(w.get('[data-testid="filling-surface"]').attributes('fill')).toBe('#abcdef')
-    await w.get('[data-testid="type7-color-schematic"]').setValue()
+    await w.get('[data-testid="type7-color-schematic"]').trigger('click')
     expect(w.get('[data-testid="filling-surface"]').attributes('fill')).toBe('#bfdbfe')
-    await w.get('[data-testid="type7-show-fill"]').setValue(false)
+    await w.get('[data-testid="type7-show-fill"]').trigger('click')
     expect(w.find('[data-testid="filling-surface"]').exists()).toBe(false)
   })
   it.each(['left', 'right'] as const)('mirrors both views and preserves hinge layering for %s hinges', async hingeSide => {
@@ -62,7 +62,7 @@ describe('type 7 drawing', () => {
       expect(base.props('geometry').outerFrame.left.width).toBe(50)
       expect(base.props('geometry').hinges).toHaveLength(4)
       for (const yard of [false, true]) {
-        if (yard) await w.get('[data-testid="type7-view-yard"]').setValue()
+        if (yard) await w.get('[data-testid="type7-view-yard"]').trigger('click')
         expect(w.get('svg > g').attributes('transform')).toBe(yard ? 'translate(900 0) scale(-1 1)' : undefined)
         const html = base.html()
         expect(html.indexOf('type7-hinges') < html.indexOf('type7-posts')).toBe(opensOutward === yard)

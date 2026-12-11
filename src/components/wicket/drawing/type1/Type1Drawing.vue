@@ -2,6 +2,7 @@
 let idSeed=0
 </script>
 <script setup lang="ts">
+import DrawingControls from '../DrawingControls.vue'
 import {computed,ref,watch} from 'vue'
 import WicketBaseDrawing from '../WicketBaseDrawing.vue'
 import {useCalculation} from '../../../../composables/useCalculation'
@@ -63,5 +64,7 @@ const netTileH=computed(()=>Math.max(1,g.value.netArea.width*netRatio.value)),ne
    <rect v-if="g.extraRail.visible&&jumperPresentation.layer==='foreground'" data-testid="type1-jumper-foreground" :x="g.extraRail.x" :y="g.extraRail.y" :width="g.extraRail.width" :height="g.extraRail.height" :fill="frameColor" stroke="#000"/>
   </g>
  </svg>
- <div class="flex flex-wrap items-center gap-x-6 gap-y-2 text-sm text-(--ui-color-text-secondary)"><label><input v-model="showFill" type="checkbox"> Показывать заполнение</label><fieldset class="flex gap-3"><legend class="sr-only">Цвета</legend><span>Цвета:</span><label><input v-model="colors" type="radio" value="realistic"> Реалистичные</label><label><input v-model="colors" type="radio" value="schematic"> Схематичные</label></fieldset><fieldset class="flex gap-3"><legend class="sr-only">Вид</legend><span>Вид:</span><label><input v-model="side" data-testid="type1-view-street" type="radio" value="street"> С улицы</label><label><input v-model="side" data-testid="type1-view-yard" type="radio" value="yard"> Со двора</label></fieldset></div>
+ <DrawingControls test-prefix="type1" v-model:show-fill="showFill"
+   :yard="side === 'yard'" @update:yard="side = $event ? 'yard' : 'street'"
+   :schematic="colors === 'schematic'" @update:schematic="colors = $event ? 'schematic' : 'realistic'" />
 </div></template>

@@ -5,6 +5,7 @@ const SCHEMATIC_FILL_COLOR = '#bfdbfe'
 </script>
 
 <script setup lang="ts">
+import DrawingControls from '../DrawingControls.vue'
 import WicketBaseDrawing from '../WicketBaseDrawing.vue'
 import { computed, ref, watch } from 'vue'
 import { imageDimensions, isVerticalReliefStrip } from '../fillings/reliefLayout'
@@ -361,66 +362,8 @@ const jumperPresentation = computed(() => resolveJumperPresentation(
       </g>
     </svg>
 
-    <div class="flex flex-wrap items-center gap-x-6 gap-y-2 text-sm text-(--ui-color-text-secondary)">
-      <label class="flex cursor-pointer items-center gap-2">
-        <input
-          v-model="showFill"
-          data-testid="type3-drawing-fill-toggle"
-          type="checkbox"
-          class="size-4"
-        >
-        <span>Показывать заполнение</span>
-      </label>
-
-      <fieldset class="flex flex-wrap items-center gap-3">
-        <legend class="sr-only">Цвета чертежа</legend>
-        <span>Цвета:</span>
-        <label class="flex cursor-pointer items-center gap-2">
-          <input
-            v-model="colorMode"
-            data-testid="type3-drawing-color-realistic"
-            type="radio"
-            value="realistic"
-            class="size-4"
-          >
-          <span>Реалистичные</span>
-        </label>
-        <label class="flex cursor-pointer items-center gap-2">
-          <input
-            v-model="colorMode"
-            data-testid="type3-drawing-color-schematic"
-            type="radio"
-            value="schematic"
-            class="size-4"
-          >
-          <span>Схематичные</span>
-        </label>
-      </fieldset>
-
-      <fieldset class="flex flex-wrap items-center gap-3">
-        <legend class="sr-only">Сторона просмотра чертежа</legend>
-        <span>Вид:</span>
-        <label class="flex cursor-pointer items-center gap-2">
-          <input
-            v-model="viewSide"
-            data-testid="type3-drawing-view-street"
-            type="radio"
-            value="street"
-            class="size-4"
-          >
-          <span>С улицы</span>
-        </label>
-        <label class="flex cursor-pointer items-center gap-2">
-          <input
-            v-model="viewSide"
-            data-testid="type3-drawing-view-yard"
-            type="radio"
-            value="yard"
-            class="size-4"
-          >
-          <span>Со двора</span>
-        </label>
-      </fieldset>
-    </div>
+    <DrawingControls test-prefix="type3-drawing" fill-test-id="type3-drawing-fill-toggle" v-model:show-fill="showFill"
+      :yard="viewSide === 'yard'" @update:yard="viewSide = $event ? 'yard' : 'street'"
+      :schematic="colorMode === 'schematic'" @update:schematic="colorMode = $event ? 'schematic' : 'realistic'" />
   </div>
 </template>

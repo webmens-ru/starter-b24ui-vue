@@ -32,7 +32,7 @@ describe('type 5 drawing', () => {
     const w = mount(Type5Drawing)
     expect(w.get('[data-testid="type5-inner-frame"]').attributes('data-face')).toBe('street')
     expect(w.get('[data-testid="type5-inner-frame"]').attributes('data-depth')).toBe('-4')
-    await w.get('[data-testid="type5-view-yard"]').setValue()
+    await w.get('[data-testid="type5-view-yard"]').trigger('click')
     const front = w.get('[data-testid="type5-inner-frame"]')
     expect(front.attributes('data-face')).toBe('yard')
     expect(front.attributes('data-depth')).toBe('40')
@@ -45,11 +45,11 @@ describe('type 5 drawing', () => {
   it('uses independent yard color, supports hidden filling and schematic mode', async () => {
     const s = useWicketFormStore(); s.fillSide = 2; s.idYard = 20; s.colorYardHex = '#abcdef'
     const w = mount(Type5Drawing)
-    await w.get('[data-testid="type5-view-yard"]').setValue()
+    await w.get('[data-testid="type5-view-yard"]').trigger('click')
     expect(w.get('[data-testid="filling-surface"]').attributes('fill')).toBe('#abcdef')
-    await w.get('[data-testid="type5-color-schematic"]').setValue()
+    await w.get('[data-testid="type5-color-schematic"]').trigger('click')
     expect(w.get('[data-testid="filling-surface"]').attributes('fill')).toBe('#bfdbfe')
-    await w.get('[data-testid="type5-show-fill"]').setValue(false)
+    await w.get('[data-testid="type5-show-fill"]').trigger('click')
     expect(w.find('[data-testid="filling-surface"]').exists()).toBe(false)
   })
   it('ignores stale filling orientation when no filling is selected', () => {

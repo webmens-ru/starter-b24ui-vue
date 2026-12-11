@@ -26,7 +26,7 @@ it.each(['3'])('hides stale filling for type%s while keeping the frame and mater
   expect(wrapper.find(`[data-testid="type${modelId}-outer-frame"], [data-testid="type${modelId}-drawing-frame"]`).exists()).toBe(true)
   const yard = wrapper.find(`[data-testid="type${modelId}-view-yard"], [data-testid="type${modelId}-drawing-view-yard"]`)
   expect(yard.exists()).toBe(true)
-  await yard.setValue()
+  await yard.trigger('click')
   expect(wrapper.findAll(filling)).toHaveLength(0)
   expect(wrapper.find(`[data-testid="type${modelId}-outer-frame"], [data-testid="type${modelId}-drawing-frame"]`).exists()).toBe(true)
   expect(store.idFacade).toBe(10); expect(store.idYard).toBe(20)

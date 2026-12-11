@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import DrawingControls from './DrawingControls.vue'
 import { computed, ref } from 'vue'
 import { useCalculation } from '../../../composables/useCalculation'
 import { parseOpeningOrientation } from '../openingOrientation'
@@ -52,9 +53,6 @@ const viewBox = computed(() => {
         <rect v-if="geometry.railVisible && presentation.layer === 'foreground'" data-testid="base-jumper-foreground" v-bind="geometry.rail" :fill="color" stroke="#000" />
       </g>
     </svg>
-    <div class="flex flex-wrap gap-3 text-sm">
-      <fieldset class="flex gap-3"><legend class="sr-only">Вид</legend><span>Вид:</span><label><input v-model="yard" type="radio" :value="false"> С улицы</label><label><input v-model="yard" data-testid="base-view-yard" type="radio" :value="true"> Со двора</label></fieldset>
-      <fieldset class="flex gap-3"><legend class="sr-only">Цвета</legend><span>Цвета:</span><label><input v-model="schematic" type="radio" :value="false"> Реалистичные</label><label><input v-model="schematic" data-testid="base-color-schematic" type="radio" :value="true"> Схематичные</label></fieldset>
-    </div>
+    <DrawingControls test-prefix="base" v-model:yard="yard" v-model:schematic="schematic" />
   </div>
 </template>

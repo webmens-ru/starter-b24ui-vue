@@ -2,6 +2,7 @@
 let instanceSeed = 0
 </script>
 <script setup lang="ts">
+import DrawingControls from '../DrawingControls.vue'
 import { computed, ref, watch } from 'vue'
 import { useCalculation } from '../../../../composables/useCalculation'
 import WicketBaseDrawing from '../WicketBaseDrawing.vue'
@@ -136,10 +137,6 @@ const viewBox = computed(() => {
         <rect v-if="g.extraRail.visible && jumperPresentation.layer === 'foreground'" data-testid="type6-jumper-foreground" :x="g.extraRail.x" :y="g.extraRail.y" :width="g.extraRail.width" :height="g.extraRail.height" :fill="frameColor" stroke="#000" />
       </g>
     </svg>
-    <div class="flex flex-wrap gap-3 text-sm">
-      <label><input v-model="showFill" data-testid="type6-show-fill" type="checkbox"> Показывать заполнение</label>
-      <fieldset class="flex gap-3"><legend class="sr-only">Вид</legend><span>Вид:</span><label><input v-model="yard" type="radio" :value="false"> С улицы</label><label><input v-model="yard" data-testid="type6-view-yard" type="radio" :value="true"> Со двора</label></fieldset>
-      <fieldset class="flex gap-3"><legend class="sr-only">Цвета</legend><span>Цвета:</span><label><input v-model="schematic" type="radio" :value="false"> Реалистичные</label><label><input v-model="schematic" data-testid="type6-color-schematic" type="radio" :value="true"> Схематичные</label></fieldset>
-    </div>
+    <DrawingControls test-prefix="type6" v-model:show-fill="showFill" v-model:yard="yard" v-model:schematic="schematic" />
   </div>
 </template>

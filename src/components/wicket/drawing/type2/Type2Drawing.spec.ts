@@ -88,7 +88,7 @@ describe('Type2Drawing', () => {
       await wrapper.vm.$nextTick()
       expect(wrapper.get('svg').html()).toBe(svg)
       calc.fillSide.value = 2
-      await wrapper.get('[data-testid="type2-drawing-view-yard"]').setValue(true)
+      await wrapper.get('[data-testid="type2-drawing-view-yard"]').trigger('click')
       expect(wrapper.find('svg').exists()).toBe(true)
       expect(wrapper.find('[role="alert"]').exists()).toBe(false)
     } finally {
@@ -105,8 +105,8 @@ describe('Type2Drawing', () => {
     try {
       expect(wrapper.find('svg').exists()).toBe(true)
       expect(wrapper.find('[data-testid="filling-drawing"]').exists()).toBe(false)
-      const toggle = wrapper.findAll('input[type="checkbox"]').find(input => input.element.parentElement?.textContent?.includes('Показывать заполнение'))!
-      await toggle.setValue(false)
+      const toggle = wrapper.get('button[data-testid="type2-drawing-fill-toggle"]')
+      await toggle.trigger('click')
       calc.idFacade.value = id
       await wrapper.vm.$nextTick()
       expect(wrapper.find('svg').exists()).toBe(true)
@@ -159,7 +159,7 @@ describe('Type2Drawing', () => {
       expect(hinges().attributes('x')).toBe(x)
       expect(behind()).toBe(!opensOutward)
       expect(wrapper.findAll('[transform*="scale(-1 1)"]')).toHaveLength(0)
-      await wrapper.get('[data-testid="type2-drawing-view-yard"]').setValue(true)
+      await wrapper.get('[data-testid="type2-drawing-view-yard"]').trigger('click')
       expect(hinges().attributes('x')).toBe(x)
       expect(behind()).toBe(opensOutward)
       expect(wrapper.findAll('[transform="translate(1000 0) scale(-1 1)"]')).toHaveLength(1)
@@ -396,7 +396,7 @@ describe('Type2Drawing', () => {
     calc.upperGrilleNetImage.value = 'https://backend.test/uploads/upper-net.jpg'
     const wrapper = mount(Type2Drawing)
 
-    await wrapper.get('input[value="schematic"]').setValue(true)
+    await wrapper.get('[data-testid="type2-drawing-color-schematic"]').trigger('click')
 
     expect(wrapper.get('[data-testid="type2-drawing-net-background"]').attributes('fill')).toBe('#d1d5db')
     expect(wrapper.get('[data-testid="type2-drawing-upper-net-background"]').attributes('fill')).toBe('#d1d5db')
@@ -420,12 +420,12 @@ describe('Type2Drawing', () => {
     expect(wrapper.find('[data-testid="type2-drawing-fill"]').exists()).toBe(true)
     expect(wrapper.find('[data-testid="type2-drawing-frame"]').exists()).toBe(true)
 
-    await toggle.setValue(false)
+    await toggle.trigger('click')
 
     expect(wrapper.find('[data-testid="type2-drawing-fill"]').exists()).toBe(false)
     expect(wrapper.find('[data-testid="type2-drawing-frame"]').exists()).toBe(true)
 
-    await toggle.setValue(true)
+    await toggle.trigger('click')
 
     expect(wrapper.find('[data-testid="type2-drawing-fill"]').exists()).toBe(true)
   })
@@ -457,7 +457,7 @@ describe('Type2Drawing', () => {
     expect(wrapper.html().indexOf('data-testid="type2-drawing-hinges"'))
       .toBeLessThan(wrapper.html().indexOf('data-testid="type2-drawing-frame"'))
 
-    await wrapper.get('[data-testid="type2-drawing-view-yard"]').setValue(true)
+    await wrapper.get('[data-testid="type2-drawing-view-yard"]').trigger('click')
 
     expect(drawingView.attributes('transform')).toBe(`translate(${calc.widthProyema.value} 0) scale(-1 1)`)
     expect(wrapper.html().indexOf('data-testid="type2-drawing-hinges"'))
@@ -475,7 +475,7 @@ describe('Type2Drawing', () => {
     expect(wrapper.html().indexOf('data-testid="type2-drawing-strip"'))
       .toBeGreaterThan(wrapper.html().indexOf('data-testid="type2-drawing-frame"'))
 
-    await wrapper.get('[data-testid="type2-drawing-view-yard"]').setValue(true)
+    await wrapper.get('[data-testid="type2-drawing-view-yard"]').trigger('click')
 
     expect(wrapper.html().indexOf('data-testid="type2-drawing-fill"'))
       .toBeLessThan(wrapper.html().indexOf('data-testid="type2-drawing-frame"'))
@@ -497,7 +497,7 @@ describe('Type2Drawing', () => {
     expect(background.attributes('fill')).toBe('none')
     expect(html.indexOf('type2-drawing-jumper-background')).toBeLessThan(html.indexOf('type2-drawing-frame'))
 
-    await wrapper.get('[data-testid="type2-drawing-view-yard"]').setValue(true)
+    await wrapper.get('[data-testid="type2-drawing-view-yard"]').trigger('click')
     const yardHtml = wrapper.html()
     const foreground = wrapper.get('[data-testid="type2-drawing-jumper-foreground"]')
 
@@ -506,7 +506,7 @@ describe('Type2Drawing', () => {
     expect(yardHtml.indexOf('type2-drawing-jumper-foreground')).toBeGreaterThan(yardHtml.indexOf('type2-drawing-frame'))
     expect(yardHtml.indexOf('type2-drawing-jumper-foreground')).toBeGreaterThan(yardHtml.indexOf('type2-drawing-fill'))
 
-    await wrapper.get('[data-testid="type2-drawing-color-schematic"]').setValue(true)
+    await wrapper.get('[data-testid="type2-drawing-color-schematic"]').trigger('click')
     expect(wrapper.get('[data-testid="type2-drawing-jumper-foreground"]').attributes('fill')).toBe('#d1d5db')
   })
 
@@ -520,7 +520,7 @@ describe('Type2Drawing', () => {
     expect(wrapper.get('[data-testid="type2-drawing-jumper-foreground"]').attributes('stroke-dasharray')).toBeUndefined()
     expect(wrapper.find('[data-testid="type2-drawing-jumper-background"]').exists()).toBe(false)
 
-    await wrapper.get('[data-testid="type2-drawing-view-yard"]').setValue(true)
+    await wrapper.get('[data-testid="type2-drawing-view-yard"]').trigger('click')
     expect(wrapper.get('[data-testid="type2-drawing-jumper-foreground"]').attributes('stroke-dasharray')).toBeUndefined()
     expect(wrapper.find('[data-testid="type2-drawing-jumper-background"]').exists()).toBe(false)
   })
@@ -574,7 +574,7 @@ describe('Type2Drawing', () => {
     expect(wrapper.findAll('pattern image').map(image => image.attributes('href')))
       .toContain('/uploads/colors/facade.webp')
 
-    await wrapper.get('[data-testid="type2-drawing-view-yard"]').setValue(true)
+    await wrapper.get('[data-testid="type2-drawing-view-yard"]').trigger('click')
 
     expect(wrapper.get('[data-testid="filling-drawing"]')).toBeTruthy()
     const yardImages = wrapper.findAll('pattern image').map(image => image.attributes('href'))
@@ -614,7 +614,7 @@ describe('Type2Drawing', () => {
     expect(fillGroup.find('[data-testid="filling-surface"]').exists()).toBe(true)
     expect(fillGroup.find('[data-testid="filling-color-coating"]').exists()).toBe(false)
 
-    await wrapper.get('[data-testid="type2-drawing-fill-toggle"]').setValue(false)
+    await wrapper.get('[data-testid="type2-drawing-fill-toggle"]').trigger('click')
     expect(wrapper.find('[data-testid="type2-drawing-fill"]').exists()).toBe(false)
 
     calc.colorFacadeImage.value = ''
@@ -639,7 +639,7 @@ describe('Type2Drawing', () => {
     expect(wrapper.find('[data-testid="filling-surface"]').exists()).toBe(true)
     expect(wrapper.find('pattern').exists()).toBe(true)
 
-    await wrapper.get('[data-testid="type2-drawing-color-schematic"]').setValue(true)
+    await wrapper.get('[data-testid="type2-drawing-color-schematic"]').trigger('click')
 
     expect(wrapper.get('[data-testid="type2-drawing-frame"]').attributes('fill')).toBe('#d1d5db')
     expect(wrapper.get('[data-testid="filling-surface"]').attributes('fill')).toBe('#bfdbfe')
@@ -658,7 +658,7 @@ describe('Type2Drawing', () => {
 
     expect(wrapper.get('pattern image').attributes('href')).toBe('/uploads/colors/front.webp')
 
-    await wrapper.get('[data-testid="type2-drawing-view-yard"]').setValue(true)
+    await wrapper.get('[data-testid="type2-drawing-view-yard"]').trigger('click')
 
     expect(wrapper.get('pattern image').attributes('href')).toBe('/uploads/colors/reverse.webp')
 
@@ -690,7 +690,7 @@ describe('Type2Drawing', () => {
       expect(wrapper.find('[role="alert"]').exists()).toBe(false)
       expect(wrapper.find('svg').exists()).toBe(true)
       expect(wrapper.find('[data-testid="type2-fill"]').exists()).toBe(false)
-      await wrapper.get('[data-testid="type2-drawing-view-yard"]').setValue()
+      await wrapper.get('[data-testid="type2-drawing-view-yard"]').trigger('click')
       expect(wrapper.find('[role="alert"]').exists()).toBe(false)
       expect(wrapper.find('[data-testid="type2-fill"]').exists()).toBe(false)
     } finally {

@@ -91,7 +91,7 @@ describe('Type1Drawing', () => {
       expect(wrapper.find('svg').exists()).toBe(true)
       expect(wrapper.find('[role="alert"]').exists()).toBe(false)
       expect(wrapper.find('[data-testid="filling-drawing"]').exists()).toBe(true)
-      await wrapper.get('[data-testid="type1-view-yard"]').setValue(true)
+      await wrapper.get('[data-testid="type1-view-yard"]').trigger('click')
       expect(wrapper.find('svg').exists()).toBe(true)
       expect(wrapper.find('[role="alert"]').exists()).toBe(false)
       expect(wrapper.find('[data-testid="filling-drawing"]').exists()).toBe(true)
@@ -129,7 +129,7 @@ describe('Type1Drawing', () => {
       await wrapper.vm.$nextTick()
       expect(wrapper.get('svg').html()).toBe(svg)
       c.fillSide.value = 2
-      await wrapper.get('[data-testid="type1-view-yard"]').setValue(true)
+      await wrapper.get('[data-testid="type1-view-yard"]').trigger('click')
       expect(wrapper.find('svg').exists()).toBe(true)
       expect(wrapper.find('[role="alert"]').exists()).toBe(false)
     } finally {
@@ -146,8 +146,8 @@ describe('Type1Drawing', () => {
     try {
       expect(wrapper.find('svg').exists()).toBe(true)
       expect(wrapper.find('[data-testid="filling-drawing"]').exists()).toBe(false)
-      const toggle = wrapper.findAll('input[type="checkbox"]').find(input => input.element.parentElement?.textContent?.includes('Показывать заполнение'))!
-      await toggle.setValue(false)
+      const toggle = wrapper.get('button[data-testid="type1-show-fill"]')
+      await toggle.trigger('click')
       c.idFacade.value = id
       await wrapper.vm.$nextTick()
       expect(wrapper.find('svg').exists()).toBe(true)
@@ -190,7 +190,7 @@ describe('Type1Drawing', () => {
       expect(hinges().attributes('x')).toBe(x)
       expect(behind()).toBe(!opensOutward)
       expect(wrapper.findAll('[transform*="scale(-1 1)"]')).toHaveLength(0)
-      await wrapper.get('[data-testid="type1-view-yard"]').setValue(true)
+      await wrapper.get('[data-testid="type1-view-yard"]').trigger('click')
       expect(hinges().attributes('x')).toBe(x)
       expect(behind()).toBe(opensOutward)
       expect(wrapper.findAll('[transform="translate(1000 0) scale(-1 1)"]')).toHaveLength(1)
@@ -316,7 +316,7 @@ describe('Type1Drawing', () => {
     c.lowerGrilleNetImage.value = '/uploads/nets/lower.webp'
     c.upperGrilleNetImage.value = '/uploads/nets/upper.webp'
     const w = mount(Type1Drawing)
-    await w.get('input[value="schematic"]').setValue(true)
+    await w.get('[data-testid="type1-color-schematic"]').trigger('click')
     expect(w.get('[data-testid="type1-net-background"]').attributes('fill')).toBe('#d1d5db')
     expect(w.get('[data-testid="type1-upper-net-background"]').attributes('fill')).toBe('#d1d5db')
     expect(w.get('[data-testid="filling-surface"]').attributes('fill')).toBe('#bfdbfe')
@@ -361,7 +361,7 @@ describe('Type1Drawing', () => {
 
   it('со двора показывает обратный цвет одностороннего профлиста позади рамы', async () => {
     const w = mount(Type1Drawing)
-    await w.get('[data-testid="type1-view-yard"]').setValue(true)
+    await w.get('[data-testid="type1-view-yard"]').trigger('click')
     expect(w.findAll('[data-testid="type1-fill"] rect').some(rect => rect.attributes('fill') === '#D7D5C6')).toBe(true)
     expect(w.html().indexOf('data-testid="type1-fill"')).toBeLessThan(w.html().indexOf('data-testid="type1-frame"'))
   })
@@ -373,7 +373,7 @@ describe('Type1Drawing', () => {
     c.materialYard.value = 'Профнастил МП-10'
     c.fillingProfileYard.value = { kind: 'mp10' }
     const w = mount(Type1Drawing)
-    await w.get('[data-testid="type1-view-yard"]').setValue(true)
+    await w.get('[data-testid="type1-view-yard"]').trigger('click')
     expect(w.get('[data-testid="filling-drawing"]')).toBeTruthy()
     expect(w.findAll('[data-testid="type1-fill"] rect').some(rect => rect.attributes('fill') === '#123456')).toBe(true)
     expect(w.html().indexOf('data-testid="type1-fill"')).toBeGreaterThan(w.html().indexOf('data-testid="type1-frame"'))
@@ -402,7 +402,7 @@ describe('Type1Drawing', () => {
       expect(background.attributes('fill')).toBe('none')
       expect(html.indexOf('type1-jumper-background')).toBeLessThan(html.indexOf('type1-frame'))
 
-      await wrapper.get('[data-testid="type1-view-yard"]').setValue(true)
+      await wrapper.get('[data-testid="type1-view-yard"]').trigger('click')
       const yardHtml = wrapper.html()
       const foreground = wrapper.get('[data-testid="type1-jumper-foreground"]')
 
@@ -411,7 +411,7 @@ describe('Type1Drawing', () => {
       expect(yardHtml.indexOf('type1-jumper-foreground')).toBeGreaterThan(yardHtml.indexOf('type1-frame'))
       expect(yardHtml.indexOf('type1-jumper-foreground')).toBeGreaterThan(yardHtml.indexOf('type1-fill'))
 
-      await wrapper.get('input[value="schematic"]').setValue(true)
+      await wrapper.get('[data-testid="type1-color-schematic"]').trigger('click')
       expect(wrapper.get('[data-testid="type1-jumper-foreground"]').attributes('fill')).toBe('#d1d5db')
     } finally {
       c.peremichkaPolozheniyeName.value = previousPlacement
@@ -436,7 +436,7 @@ describe('Type1Drawing', () => {
       expect(wrapper.get('[data-testid="type1-jumper-foreground"]').attributes('stroke-dasharray')).toBeUndefined()
       expect(wrapper.find('[data-testid="type1-jumper-background"]').exists()).toBe(false)
 
-      await wrapper.get('[data-testid="type1-view-yard"]').setValue(true)
+      await wrapper.get('[data-testid="type1-view-yard"]').trigger('click')
       expect(wrapper.get('[data-testid="type1-jumper-foreground"]').attributes('stroke-dasharray')).toBeUndefined()
       expect(wrapper.find('[data-testid="type1-jumper-background"]').exists()).toBe(false)
     } finally {
@@ -459,7 +459,7 @@ describe('Type1Drawing', () => {
       expect(wrapper.find('[role="alert"]').exists()).toBe(false)
       expect(wrapper.find('svg').exists()).toBe(true)
       expect(wrapper.find('[data-testid="type1-fill"]').exists()).toBe(false)
-      await wrapper.get('[data-testid="type1-view-yard"]').setValue()
+      await wrapper.get('[data-testid="type1-view-yard"]').trigger('click')
       expect(wrapper.find('[role="alert"]').exists()).toBe(false)
       expect(wrapper.find('[data-testid="type1-fill"]').exists()).toBe(false)
     } finally {
@@ -488,7 +488,7 @@ describe('siding perimeter edging', () => {
       c.materialFacade.value = 'Произвольная подпись'
       await wrapper.vm.$nextTick()
       expect(wrapper.get('[data-testid="siding-edging"] rect').attributes('x')).toBe(points)
-      await wrapper.get('[data-testid="type1-view-yard"]').setValue()
+      await wrapper.get('[data-testid="type1-view-yard"]').trigger('click')
       expect(wrapper.findAll('[data-testid="siding-edging"] rect')).toHaveLength(4)
       c.materialFacadeGlob.value = 'profnastil'
       await wrapper.vm.$nextTick()

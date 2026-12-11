@@ -26,7 +26,7 @@ describe('Type3Drawing', () => {
     store.openingOrientation = orientation
     const wrapper = mount(Type3Drawing)
     for (const yard of [false, true]) {
-      if (yard) await wrapper.get('[data-testid="type3-drawing-view-yard"]').setValue()
+      if (yard) await wrapper.get('[data-testid="type3-drawing-view-yard"]').trigger('click')
       const strip = wrapper.get('[data-testid="type3-strip"]')
       expect(strip.findAll('rect')).toHaveLength(orientation.opensOutward ? 3 : 1)
       const stripBehind = wrapper.html().indexOf('data-testid="type3-strip"') < wrapper.html().indexOf('data-testid="type3-frame"')
@@ -66,7 +66,7 @@ describe('Type3Drawing', () => {
     }
     const wrapper = mount(Type3Drawing)
     for (const yard of [false, true]) {
-      if (yard) await wrapper.get('[data-testid="type3-drawing-view-yard"]').setValue()
+      if (yard) await wrapper.get('[data-testid="type3-drawing-view-yard"]').trigger('click')
       const invalidNear = (side === 'yard') === yard
       expect(wrapper.findAll('[data-testid="type3-picket"]')).toHaveLength(invalidNear ? 0 : 6)
       expect(wrapper.findAll('[data-testid="type3-opposite-picket"]')).toHaveLength(invalidNear ? 6 : 0)
@@ -89,7 +89,7 @@ describe('Type3Drawing', () => {
     expect(wrapper.get('[data-testid="type3-detail-6"]').attributes('height')).toBe('40')
     expect(wrapper.findAll('[data-testid="type3-picket"]')).toHaveLength(0)
     expect(wrapper.find('image[href="/stale-fill.png"]').exists()).toBe(false)
-    await wrapper.get('[data-testid="type3-drawing-view-yard"]').setValue()
+    await wrapper.get('[data-testid="type3-drawing-view-yard"]').trigger('click')
     expect(wrapper.findAll('[data-testid="type3-detail-5"]')).toHaveLength(2)
     expect(wrapper.get('[data-testid="type3-detail-6"]').attributes('height')).toBe('40')
     expect(wrapper.findAll('[data-testid="type3-picket"]')).toHaveLength(0)
@@ -135,12 +135,12 @@ describe('Type3Drawing', () => {
     store.colorShieldHex = '#315c2b'
     const wrapper = mount(Type3Drawing)
     expect(wrapper.get('[data-testid="type3-posts"]').attributes('fill')).toBe('#315c2b')
-    await wrapper.get('[data-testid="type3-drawing-view-yard"]').setValue()
+    await wrapper.get('[data-testid="type3-drawing-view-yard"]').trigger('click')
     expect(wrapper.get('[data-testid="type3-posts"]').attributes('fill')).toBe('#315c2b')
     store.colorShieldHex = '#123456'
     await wrapper.vm.$nextTick()
     expect(wrapper.get('[data-testid="type3-posts"]').attributes('fill')).toBe('#123456')
-    await wrapper.get('[data-testid="type3-drawing-color-schematic"]').setValue()
+    await wrapper.get('[data-testid="type3-drawing-color-schematic"]').trigger('click')
     expect(wrapper.get('[data-testid="type3-posts"]').attributes('fill')).toBe('#d1d5db')
     wrapper.unmount()
   })
@@ -150,7 +150,7 @@ describe('Type3Drawing', () => {
     store.numberOfSticks = 8
 
     const wrapper = mount(Type3Drawing)
-    await wrapper.get('[data-testid="type3-drawing-fill-toggle"]').setValue(false)
+    await wrapper.get('[data-testid="type3-drawing-fill-toggle"]').trigger('click')
 
     expect(wrapper.findAll('[data-testid="type3-picket"]')).toHaveLength(0)
   })
@@ -161,7 +161,7 @@ describe('Type3Drawing', () => {
     store.numberOfSticks = 8
 
     const wrapper = mount(Type3Drawing)
-    await wrapper.get('[data-testid="type3-drawing-view-yard"]').setValue()
+    await wrapper.get('[data-testid="type3-drawing-view-yard"]').trigger('click')
 
     expect(wrapper.text()).toContain('С улицы')
     expect(wrapper.text()).toContain('Со двора')
@@ -176,7 +176,7 @@ describe('Type3Drawing', () => {
     const wrapper = mount(Type3Drawing)
     expect(wrapper.get('[data-testid="type3-pickets"]').attributes('fill')).toBe('#123456')
 
-    await wrapper.get('[data-testid="type3-drawing-color-schematic"]').setValue()
+    await wrapper.get('[data-testid="type3-drawing-color-schematic"]').trigger('click')
 
     expect(wrapper.get('[data-testid="type3-pickets"]').attributes('fill')).toBe('#bfdbfe')
   })
@@ -211,7 +211,7 @@ describe('Type3Drawing', () => {
     expect(background.attributes('fill')).toBe('none')
     expect(html.indexOf('type3-jumper-background')).toBeLessThan(html.indexOf('type3-frame'))
 
-    await wrapper.get('[data-testid="type3-drawing-view-yard"]').setValue(true)
+    await wrapper.get('[data-testid="type3-drawing-view-yard"]').trigger('click')
     const yardHtml = wrapper.html()
     const foreground = wrapper.get('[data-testid="type3-jumper-foreground"]')
 
@@ -220,7 +220,7 @@ describe('Type3Drawing', () => {
     expect(yardHtml.indexOf('type3-jumper-foreground')).toBeGreaterThan(yardHtml.indexOf('type3-frame'))
     expect(yardHtml.indexOf('type3-jumper-foreground')).toBeGreaterThan(yardHtml.indexOf('type3-pickets'))
 
-    await wrapper.get('[data-testid="type3-drawing-color-schematic"]').setValue(true)
+    await wrapper.get('[data-testid="type3-drawing-color-schematic"]').trigger('click')
     expect(wrapper.get('[data-testid="type3-jumper-foreground"]').attributes('fill')).toBe('#d1d5db')
   })
 
@@ -235,7 +235,7 @@ describe('Type3Drawing', () => {
     expect(wrapper.get('[data-testid="type3-jumper-foreground"]').attributes('stroke-dasharray')).toBeUndefined()
     expect(wrapper.find('[data-testid="type3-jumper-background"]').exists()).toBe(false)
 
-    await wrapper.get('[data-testid="type3-drawing-view-yard"]').setValue(true)
+    await wrapper.get('[data-testid="type3-drawing-view-yard"]').trigger('click')
     expect(wrapper.get('[data-testid="type3-jumper-foreground"]').attributes('stroke-dasharray')).toBeUndefined()
     expect(wrapper.find('[data-testid="type3-jumper-background"]').exists()).toBe(false)
   })
@@ -255,7 +255,7 @@ describe('Type3Drawing', () => {
     const net = wrapper.get('[data-testid="type3-lower-net"]')
     expect(net.attributes('height')).toBe('301')
     expect(wrapper.get('[data-testid="type3-lower-net-image"]').attributes('href')).toBe('/lower.png')
-    await wrapper.get('[data-testid="type3-drawing-view-yard"]').setValue()
+    await wrapper.get('[data-testid="type3-drawing-view-yard"]').trigger('click')
     expect(wrapper.find('[data-testid="type3-lower-net"]').exists()).toBe(true)
     wrapper.unmount()
   })
@@ -290,11 +290,11 @@ describe('Type3Drawing', () => {
     expect(html.indexOf('data-testid="type3-upper-net"')).toBeLessThan(html.indexOf('data-testid="type3-frame"'))
     expect(wrapper.find('[data-testid="type3-lower-rail"]').exists()).toBe(shieldType === 'upperAndLowerNet')
 
-    await wrapper.get('[data-testid="type3-drawing-fill-toggle"]').setValue(false)
+    await wrapper.get('[data-testid="type3-drawing-fill-toggle"]').trigger('click')
     expect(wrapper.findAll('[data-testid="type3-picket"]')).toHaveLength(0)
     expect(wrapper.find('[data-testid="type3-upper-net"]').exists()).toBe(true)
 
-    await wrapper.get('[data-testid="type3-drawing-color-schematic"]').setValue()
+    await wrapper.get('[data-testid="type3-drawing-color-schematic"]').trigger('click')
     expect(wrapper.get('[data-testid="type3-upper-net-background"]').attributes('fill')).toBe('#d1d5db')
   })
 
@@ -360,7 +360,7 @@ it.each(['vertical', 'horizontal'] as const)('renders the offset %s yard with fe
   const wrapper = mount(Type3Drawing)
   const axis = direction === 'vertical' ? 'x' : 'y'
   const facade = wrapper.findAll('[data-testid="type3-picket"]').map(picket => Number(picket.attributes(axis)))
-  await wrapper.get('[data-testid="type3-drawing-view-yard"]').setValue()
+  await wrapper.get('[data-testid="type3-drawing-view-yard"]').trigger('click')
   const yard = wrapper.findAll('[data-testid="type3-picket"]').map(picket => Number(picket.attributes(axis)))
   expect(yard).toHaveLength(facade.length - 1)
   yard.forEach((start, index) => expect(start).toBeCloseTo((facade[index]! + facade[index + 1]!) / 2))
@@ -382,7 +382,7 @@ it.each(['vertical', 'horizontal'] as const)('shows the opposite %s filling thro
   const axis = direction === 'vertical' ? 'x' : 'y'
   const size = direction === 'vertical' ? 'width' : 'height'
   for (const side of ['street', 'yard'] as const) {
-    if (side === 'yard') await wrapper.get('[data-testid="type3-drawing-view-yard"]').setValue()
+    if (side === 'yard') await wrapper.get('[data-testid="type3-drawing-view-yard"]').trigger('click')
     const near = wrapper.findAll('[data-testid="type3-picket"]')
     const far = wrapper.findAll('[data-testid="type3-opposite-picket"]')
     expect(near).toHaveLength(side === 'street' ? store.numberOfSticks : store.numberOfSticks - 1)
@@ -396,9 +396,9 @@ it.each(['vertical', 'horizontal'] as const)('shows the opposite %s filling thro
     const farPattern = wrapper.get('[data-testid="type3-opposite-pickets"]').attributes('fill')
     expect(farPattern).toMatch(side === 'street' ? /^url\(#type3-yard-/ : /^url\(#type3-facade-/)
   }
-  await wrapper.get('[data-testid="type3-drawing-color-schematic"]').setValue()
+  await wrapper.get('[data-testid="type3-drawing-color-schematic"]').trigger('click')
   expect(wrapper.get('[data-testid="type3-opposite-pickets"]').attributes('fill')).toBe('#bfdbfe')
-  await wrapper.get('[data-testid="type3-drawing-fill-toggle"]').setValue(false)
+  await wrapper.get('[data-testid="type3-drawing-fill-toggle"]').trigger('click')
   expect(wrapper.findAll('[data-testid="type3-opposite-picket"]')).toHaveLength(0)
   expect(wrapper.findAll('[data-testid="type3-picket"]')).toHaveLength(0)
   wrapper.unmount()
@@ -430,7 +430,7 @@ it('shows the two trimmed edge pieces in the rear layer and in the yard view', a
   expect(Number(rear[0]!.attributes('width'))).toBe(38)
   expect(Number(rear[8]!.attributes('width'))).toBe(38)
   expect(wrapper.findAll('[data-testid="type3-picket"]')).toHaveLength(8)
-  await wrapper.get('[data-testid="type3-drawing-view-yard"]').setValue()
+  await wrapper.get('[data-testid="type3-drawing-view-yard"]').trigger('click')
   expect(wrapper.findAll('[data-testid="type3-picket"]')).toHaveLength(9)
   expect(wrapper.findAll('[data-testid="type3-opposite-picket"]')).toHaveLength(8)
   store.yardTrimCode = 'none'
@@ -453,7 +453,7 @@ it.each(['vertical', 'horizontal'] as const)('overlays each %s picket with its p
   store.reliefFacadeImage = '/street-profile.png'; store.reliefYardImage = '/yard-profile.png'
   const wrapper = mount(Type3Drawing)
   for (const side of ['street', 'yard'] as const) {
-    if (side === 'yard') await wrapper.get('[data-testid="type3-drawing-view-yard"]').setValue()
+    if (side === 'yard') await wrapper.get('[data-testid="type3-drawing-view-yard"]').trigger('click')
     for (const opposite of [false, true]) {
       const group = wrapper.get(`[data-testid="type3-${opposite ? 'opposite-pickets' : 'pickets'}"]`)
       const pickets = group.findAll(opposite ? '[data-testid="type3-opposite-picket"]' : '[data-testid="type3-picket"]')
@@ -477,12 +477,12 @@ it.each(['vertical', 'horizontal'] as const)('overlays each %s picket with its p
       expect(group.attributes('fill')).toMatch(/^url\(#type3-/)
     }
   }
-  await wrapper.get('[data-testid="type3-drawing-color-schematic"]').setValue()
+  await wrapper.get('[data-testid="type3-drawing-color-schematic"]').trigger('click')
   expect(wrapper.findAll('image[href$="-profile.png"]')).toHaveLength(0)
-  await wrapper.get('[data-testid="type3-drawing-color-realistic"]').setValue()
-  await wrapper.get('[data-testid="type3-drawing-fill-toggle"]').setValue(false)
+  await wrapper.get('[data-testid="type3-drawing-color-realistic"]').trigger('click')
+  await wrapper.get('[data-testid="type3-drawing-fill-toggle"]').trigger('click')
   expect(wrapper.findAll('image[href$="-profile.png"]')).toHaveLength(0)
-  await wrapper.get('[data-testid="type3-drawing-fill-toggle"]').setValue(true)
+  await wrapper.get('[data-testid="type3-drawing-fill-toggle"]').trigger('click')
   store.fillingNeedsRecalculation = true
   await wrapper.vm.$nextTick()
   expect(wrapper.findAll('image[href$="-profile.png"]')).toHaveLength(0)
@@ -501,7 +501,7 @@ it.each(['vertical', 'horizontal'] as const)('draws continuous %s near-picket ou
   store.reliefFacadeImage = '/front-relief.png'; store.reliefYardImage = '/yard-relief.png'
   const wrapper = mount(Type3Drawing)
   for (const yard of [false, true]) {
-    if (yard) await wrapper.get('[data-testid="type3-drawing-view-yard"]').setValue()
+    if (yard) await wrapper.get('[data-testid="type3-drawing-view-yard"]').trigger('click')
     const near = wrapper.get('[data-testid="type3-pickets"]')
     const outlines = near.findAll('[data-testid="type3-picket-outline"]')
     expect(outlines).toHaveLength(near.findAll('[data-testid="type3-picket"]').length)
@@ -510,7 +510,7 @@ it.each(['vertical', 'horizontal'] as const)('draws continuous %s near-picket ou
     const html = near.html()
     expect(html.lastIndexOf('data-testid="type3-picket-outline"')).toBeGreaterThan(html.lastIndexOf('<image'))
   }
-  await wrapper.get('[data-testid="type3-drawing-fill-toggle"]').setValue(false)
+  await wrapper.get('[data-testid="type3-drawing-fill-toggle"]').trigger('click')
   expect(wrapper.findAll('[data-testid="type3-picket-outline"]')).toHaveLength(0)
   wrapper.unmount()
 })
@@ -530,7 +530,7 @@ it.each(['vertical', 'horizontal'] as const)('renders the saved %s facade while 
   expect(wrapper.findAll('[data-testid="type3-opposite-picket"]')).toHaveLength(0)
   expect(wrapper.find('pattern image[href="/saved-facade.png"]').exists()).toBe(true)
   expect(wrapper.find('pattern image[href="/pending-yard.png"]').exists()).toBe(false)
-  await wrapper.get('[data-testid="type3-drawing-view-yard"]').setValue()
+  await wrapper.get('[data-testid="type3-drawing-view-yard"]').trigger('click')
   expect(wrapper.findAll('[data-testid="type3-picket"]')).toHaveLength(0)
   expect(wrapper.findAll('[data-testid="type3-opposite-picket"]')).toHaveLength(store.numberOfSticks)
   store.fillingYardReady = true
@@ -552,7 +552,7 @@ it('renders only detail 4 and central detail 6 reinforcement for horizontal fill
   store.raspolozheniyePolotna = 'horizontal'
   const wrapper = mount(Type3Drawing)
   for (const yard of [false, true]) {
-    if (yard) await wrapper.get('[data-testid="type3-drawing-view-yard"]').setValue()
+    if (yard) await wrapper.get('[data-testid="type3-drawing-view-yard"]').trigger('click')
     expect(wrapper.findAll('[data-testid="type3-detail-4"]')).toHaveLength(2)
     expect(wrapper.findAll('[data-testid="type3-detail-5"]')).toHaveLength(0)
     expect(wrapper.findAll('[data-testid="type3-detail-6"]')).toHaveLength(1)
