@@ -18,6 +18,8 @@ const emit = defineEmits<{
 
 const calc = useCalculation()
 
+const colorAttempted = ref(false)
+const selectionAttempted = ref(false)
 const showModal  = ref(false)
 const modalTitle = ref('Внимание')
 const modalMsg   = ref('')
@@ -228,11 +230,11 @@ function isSelected(row: LamelRow) {
 async function onContinue() {
   if (savingSelection.value) return
   if (!selectedRow.value) {
-    openModal('Вы не заполнили этот блок!')
+    selectionAttempted.value = true
     return
   }
   if (!calc.colorFacadeId.value && !calc.colorFacade.value) {
-    openModal('Выберите цвет ламелей!')
+    colorAttempted.value = true
     return
   }
   if (selectionSaveFailed.value && !await save(selectedRow.value)) return
@@ -313,6 +315,7 @@ const displayedRows = computed(() => {
       />
     </div>
 
+    <p v-if="selectionAttempted && !selectedRow" role="alert" class="text-sm text-red-700">Выберите материал заполнения</p>
     <div class="catalog-table-container filling-table-scroll" tabindex="0" :aria-busy="tableLoading">
       <table class="catalog-table">
         <thead class="sticky top-0 z-[9]">
@@ -354,6 +357,7 @@ const displayedRows = computed(() => {
                 <div class="flex flex-col gap-2">
                   <label class="font-semibold">Цвет ламелей</label>
                   <ColorSelectMenu :model-value="selectedColorId" :items="colorItems" :disabled="savingSelection" placeholder="Выберите цвет" @update:model-value="selectColor" />
+                  <p v-if="colorAttempted && (!calc.colorFacadeId.value && !calc.colorFacade.value)" role="alert" class="text-sm text-red-700">Выберите цвет</p>
                   <p v-if="!selectedColorId && calc.colorFacade.value" class="text-sm text-gray-500">Сохранённый цвет: {{ calc.colorFacade.value }}</p>
                 </div>
               </td>

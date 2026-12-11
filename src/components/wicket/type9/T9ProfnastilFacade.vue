@@ -16,15 +16,7 @@ const emit = defineEmits<{
 
 const calc = useCalculation()
 
-const showModal  = ref(false)
-const modalTitle = ref('Внимание')
-const modalMsg   = ref('')
-
-function openModal(msg: string, title = 'Внимание') {
-  modalTitle.value = title
-  modalMsg.value   = msg
-  showModal.value  = true
-}
+const selectionAttempted = ref(false)
 
 const profnastilFilterDataUrl = computed(() => wicketProfnastilFilterDataUrl(calc.modelId.value))
 
@@ -152,7 +144,7 @@ function isSelected(row: ProfnastilRow) {
 
 function onContinue() {
   if (!selectedRow.value) {
-    openModal('Вы не заполнили этот блок!')
+    selectionAttempted.value = true
     return
   }
   emit('next')
@@ -174,16 +166,6 @@ const { sortColumn, sortDirection, sortedRows, sortBy } = useMaterialTableSort((
 
 <template>
   <div class="flex flex-col gap-3">
-
-    <B24Modal
-      v-model:open="showModal"
-      :title="modalTitle"
-      :description="modalMsg"
-    >
-      <template #footer="{ close }">
-        <B24Button color="air-primary" @click="close">Понятно</B24Button>
-      </template>
-    </B24Modal>
 
     <div class="sticky-header-fill sticky top-0 z-10 pb-2 bg-gray-50 border-b border-gray-200 flex items-center justify-between flex-wrap gap-2">
       <B24Button label="Назад"  color="air-secondary" @click="emit('back')" />
@@ -207,6 +189,7 @@ const { sortColumn, sortDirection, sortedRows, sortBy } = useMaterialTableSort((
     </div>
 
     <div class="overflow-x-auto filling-table-scroll" tabindex="0" :aria-busy="tableLoading">
+      <p v-if="selectionAttempted && !selectedRow" role="alert" class="text-sm text-red-700">Выберите материал заполнения</p>
       <table class="w-full border-collapse text-sm">
         <thead class="sticky top-0 z-[9] bg-gray-100">
           <tr>

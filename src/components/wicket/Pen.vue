@@ -81,6 +81,22 @@ function isNoteMissing(side: typeof sides[number]): boolean {
   return additionalPenModeHasNote(side.mode) && side.note.trim() === ''
 }
 
+const submitted = ref(false)
+
+function catalogChoiceError(side: typeof sides[number]): string {
+  if (side.mode === 'standard' && side.id == null) return 'Выберите стандартную ручку из каталога'
+  if (side.needsMapping && !side.touched) return 'Выберите доступную модель ручки заново или укажите «Не требуется»'
+  if (side.id != null && !penItems.value.some(item => item.materialItemId === side.id)) return 'Выберите доступную модель ручки'
+  return ''
+}
+
+function catalogColorError(side: typeof sides[number], pen: typeof penItems.value[number]): string {
+  if (pen.mountingType !== 'threaded') return ''
+  if (side.colorId == null && !pen.canUseFrameColor) return `Выберите цвет: ${side.label.toLowerCase()}`
+  if (side.colorId != null && !pen.colors.some(color => color.id === side.colorId)) return 'Цвет недоступен для выбранной ручки'
+  return ''
+}
+
 function validationError(): string {
   const missingNote = sides.find(isNoteMissing)
   if (missingNote) return `Заполните примечание для ручки ${missingNote.code === 'street' ? 'с улицы' : 'со двора'}`
@@ -89,14 +105,11 @@ function validationError(): string {
   if (loading.value || loadFailed.value) return 'Не удалось загрузить справочник ручек'
   for (const side of sides) {
     if (!isCurrentCatalogSide(side) || !usesCatalog(side)) continue
-    if (side.mode === 'standard' && side.id == null) return 'Выберите стандартную ручку из каталога'
-    if (side.needsMapping && !side.touched) return 'Выберите доступную модель ручки заново или укажите «Не требуется»'
-    if (side.id == null) continue
+    const choiceError = catalogChoiceError(side)
+    if (choiceError) return choiceError
     const pen = penItems.value.find(item => item.materialItemId === side.id)
-    if (!pen) return 'Выберите доступную модель ручки'
-    if (pen.mountingType !== 'threaded') continue
-    if (side.colorId == null && !pen.canUseFrameColor) return `Выберите цвет: ${side.label.toLowerCase()}`
-    if (side.colorId != null && !pen.colors.some(color => color.id === side.colorId)) return 'Цвет недоступен для выбранной ручки'
+    const colorError = pen ? catalogColorError(side, pen) : ''
+    if (colorError) return colorError
   }
   return ''
 }
@@ -197,7 +210,7 @@ let saveQueue: Promise<boolean> = Promise.resolve(true)
 function save(): Promise<boolean> {
   const operation = saveQueue.then(async () => {
     const invalid = validationError()
-    if (invalid) { error.value = invalid; return false }
+    if (invalid) return false
     const restorePersistedSelection = capturePersistedSelection()
     let persisted = false
     syncFields()
@@ -278,8 +291,8 @@ function selectColor(index: number, value: string | number | undefined) {
   changed()
 }
 async function validateAndSave(): Promise<boolean> {
-  error.value = validationError()
-  if (error.value) return false
+  submitted.value = true
+  if (validationError()) return false
   let currentRevision: number
   do {
     currentRevision = revision
@@ -331,9 +344,10 @@ onMounted(async () => {
         </div>
         <label v-if="additionalPenModeHasNote(side.mode)" class="flex flex-col gap-2">
           <span class="font-semibold">Примечание</span>
-          <textarea v-model="side.note" required :aria-invalid="!!error && isNoteMissing(side)" rows="4" maxlength="1000" :name="`${side.code}-pen-note`"
+          <textarea v-model="side.note" required :aria-invalid="submitted && isNoteMissing(side)" rows="4" maxlength="1000" :name="`${side.code}-pen-note`"
             :placeholder="side.mode === 'custom' ? 'Опишите форму, размеры и крепление нестандартной ручки' : 'Укажите модель, размеры и крепление ручки заказчика'"
             class="w-full rounded border border-gray-300 bg-white px-3 py-2 aria-invalid:border-red-500" @input="changed" />
+          <span v-if="submitted && isNoteMissing(side)" role="alert" class="text-sm text-red-600">Заполните примечание для ручки {{ side.code === 'street' ? 'с улицы' : 'со двора' }}</span>
         </label>
       </section>
     </template>
@@ -347,6 +361,7 @@ onMounted(async () => {
           :aria-label="side.code === 'street' ? 'Поиск ручки с улицы' : 'Поиск ручки со двора'"
           placeholder="Поиск по названию ручки"
           class="w-full rounded-md border border-gray-300 bg-white px-3 py-2" />
+        <p v-if="submitted && catalogChoiceError(side)" role="alert" class="text-sm text-red-600">{{ catalogChoiceError(side) }}</p>
         <div class="catalog-table-container" tabindex="0" role="region" :aria-label="side.label">
           <table class="catalog-table pen-table">
             <thead>
@@ -408,6 +423,7 @@ onMounted(async () => {
                     <p v-else-if="pen.mountingType === 'threaded' && !pen.canUseFrameColor"
                       class="text-sm text-gray-600">Для ручки нет доступных цветов</p>
                     <p v-else class="text-sm text-gray-600">Окрашивается в цвет каркаса</p>
+                    <p v-if="submitted && catalogColorError(side, pen)" role="alert" class="text-sm text-red-600">{{ catalogColorError(side, pen) }}</p>
                   </td>
                 </tr>
               </template>

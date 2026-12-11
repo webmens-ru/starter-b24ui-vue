@@ -439,14 +439,14 @@ describe('StolbVariantOtkritiya navigation', () => {
     expect(calc.jumperProfile.value).toBeNull()
   })
 
-  it('rejects a missing opening option and keeps the existing modal message', async () => {
+  it('rejects a missing opening option and shows the message below the opening options', async () => {
     const wrapper = mountComponent()
     await flushPromises()
     vi.mocked(saveWicketData).mockClear()
 
     expect(await validateBeforeLeave(wrapper)).toBe(false)
     await flushPromises()
-    expect(document.body.textContent).toContain('Выберите вариант открытия')
+    expect(wrapper.get('[data-testid="opening-choice-error"]').text()).toBe('Выберите вариант открытия')
     expect(saveWicketData).not.toHaveBeenCalled()
     await getNextButton(wrapper).trigger('click')
     expect(wrapper.emitted('next')).toBeUndefined()

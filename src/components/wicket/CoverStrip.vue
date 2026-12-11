@@ -22,6 +22,7 @@ const selectMenuUi = {
 const loading = ref(true)
 const loadFailed = ref(false)
 const error = ref('')
+const submitted = ref(false)
 const rows = calc.coverStripDrafts
 const editing = ref<number | null>(null)
 const pendingSaves = ref(0)
@@ -224,6 +225,7 @@ function confirmColor(index: number) {
   changed()
 }
 async function validateAndSave(): Promise<boolean> {
+  submitted.value = true
   if (editing.value !== null) {
     error.value = 'Сохраните изменения или нажмите «Отмена».'
     return false
@@ -255,7 +257,7 @@ onMounted(async () => {
       <h2 class="text-2xl font-bold flex-1 text-center">Нащельник</h2>
       <B24Button label="Далее" color="air-secondary" @click="next" />
     </div>
-    <p v-if="error" role="alert" class="text-sm text-red-600">{{ error }}</p>
+    <p v-if="error && editing === null" role="alert" class="text-sm text-red-600">{{ error }}</p>
     <p v-if="loading">Загрузка...</p>
     <p v-else-if="loadFailed" role="alert">Не удалось загрузить справочник нащельников. Повторите открытие шага.</p>
     <template v-else>
@@ -298,6 +300,7 @@ onMounted(async () => {
                         :model-value="row.materialItemId ?? undefined" :items="materialOptions" value-key="id"
                         placeholder="Выберите материал" @update:model-value="materialChanged(index, $event)"
                       />
+                      <p v-if="submitted && row.materialItemId === null" role="alert" class="text-sm text-red-600">Выберите материал</p>
                     </div>
                     <div v-for="definition in itemFor(row.materialItemId)?.orderParameters.filter(def => def.code === 'color' && def.dataType === 'color') ?? []" :key="definition.attributeId" class="flex flex-col gap-2">
                       <label :for="`cover-strip-color-${index}-${definition.attributeId}`" class="font-semibold">{{ definition.name }}</label>
@@ -307,6 +310,7 @@ onMounted(async () => {
                         :items="definition.values" value-key="id" placeholder="Выберите цвет"
                         @update:model-value="colorChanged(index, definition.attributeId, $event)"
                       />
+                      <p v-if="submitted && !row.parameters.some(parameter => parameter.attributeId === definition.attributeId && parameter.colorId)" role="alert" class="text-sm text-red-600">Выберите цвет</p>
                     </div>
                   </div>
                   <label class="flex flex-col gap-2">
@@ -316,6 +320,7 @@ onMounted(async () => {
                       placeholder="Укажите особенности установки этого нащельника" class="w-full resize-y rounded border border-gray-300 bg-white px-3 py-2"
                       @input="revision++" @change="changed" />
                   </label>
+                  <p v-if="editing === index && error && !structuralValidation" role="alert" class="text-sm text-red-600">{{ error }}</p>
                   <div v-if="editing === index" class="flex flex-wrap justify-center gap-2">
                     <B24Button label="Сохранить" color="air-primary" size="sm"
                       :disabled="pendingSaves > 0 || !!structuralValidation" @click="saveEdit" />

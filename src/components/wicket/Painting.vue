@@ -171,20 +171,18 @@ async function saveSelection(): Promise<boolean> {
   const paint = selectedPaint.value
   const color = selectedColor.value
   if (!customerPainting.value && !customerPaint.value && !unchangedUnavailable.value) {
-    if (loading.value || !paint) { error.value = 'Выберите краску из списка.'; return false }
-    if (paint.isFixedColor && !color) { error.value = 'Выберите цвет из списка.'; return false }
+    if (loading.value || !paint) return false
+    if (paint.isFixedColor && !color) return false
   }
   const preserve = customerPainting.value || (!customerPaint.value && unchangedUnavailable.value)
   const acceptsNote = paint != null && (!paint.isFixedColor || paint.requiresColorNote)
   const editNote = !customerPainting.value && acceptsNote
   if (editNote && paint?.requiresColorNote && !draftNote.value.trim()) {
     if (!tableMode.value && !sortedPaints.value.some(item => item.id === paint.id)) paintSearch.value = ''
-    error.value = 'Укажите требования к индивидуальной окраске'
     return false
   }
   const saveCustomerPaint = !preserve && customerPaint.value
   if (saveCustomerPaint && !draftNote.value.trim()) {
-    error.value = 'Укажите примечание к краске заказчика.'
     return false
   }
   const note = editNote || saveCustomerPaint ? draftNote.value.trim() : preserve ? calc.colorShieldNote.value.trim() : ''
@@ -288,6 +286,7 @@ onMounted(async () => { calc.setActivePage(primerStep.value ? 'page_priming' : '
       <p v-if="loading">Загрузка красок…</p>
       <p v-if="!loading && !customerPaint && !(tableMode ? tablePaints.length : paintItems.length)" role="status">В этой категории пока нет доступных красок.</p>
       <div v-if="error || catalogError" role="alert" class="text-red-600 whitespace-pre-line">{{ error || catalogError }}<B24Button v-if="catalogError" label="Повторить загрузку" :disabled="saving" @click="load" /></div>
+      <p v-if="submitted && !loading && !customerPaint && !unchangedUnavailable && (!selectedPaint || (tableMode && selectedPaint.isFixedColor && !selectedColor))" role="alert" class="text-sm text-red-600">{{ tableMode ? 'Выберите краску и цвет в таблице.' : 'Выберите краску из списка.' }}</p>
       <PaintNoteField v-if="customerPaint" v-model="draftNote" customer-supplied :disabled="saving"
         :required="true" :submitted="submitted" @change="saveNote" />
       <PaintCatalogTable v-else-if="tableMode" :paints="tablePaints" :paint-id="draftPaintId" :color-id="draftColorId" :disabled="loading || saving" @select="onTableSelect">
@@ -336,6 +335,7 @@ onMounted(async () => { calc.setActivePage(primerStep.value ? 'page_priming' : '
       </div>
       <label v-if="!customerPaint && !tableMode && !individual" class="flex flex-col gap-2"><span class="font-semibold">Цвет рамы</span>
         <ColorSelectMenu data-testid="paint-color" :model-value="draftColorId == null ? '' : String(draftColorId)" :items="colorItems" value-key="id" placeholder="Выберите цвет" :disabled="loading || saving || !selectedPaint" @update:model-value="onColorChange($event ?? null)" />
+        <span v-if="submitted && selectedPaint?.isFixedColor && !selectedColor && !unchangedUnavailable" role="alert" class="text-sm text-red-600">Выберите цвет из списка.</span>
       </label>
       </template>
       <p v-if="primerStep && loading">Загрузка грунтовок…</p>

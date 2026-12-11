@@ -25,6 +25,7 @@ const emit = defineEmits<{
 const calc = useCalculation()
 
 // ─── Модальное окно ───────────────────────────────────────────────────────────
+const selectionAttempted = ref(false)
 const showModal  = ref(false)
 const modalTitle = ref('Внимание')
 const modalMsg   = ref('')
@@ -249,7 +250,7 @@ async function validateStep(): Promise<boolean> {
     return false
   }
   if (!selectedRow.value) {
-    openModal('Вы не заполнили этот блок!')
+    selectionAttempted.value = true
     return false
   }
   return appearanceFields.value[0]?.validate() ?? false
@@ -335,6 +336,7 @@ const displayedRows = computed(() => {
     </div>
 
     <!-- Таблица -->
+    <p v-if="selectionAttempted && !selectedRow" role="alert" class="text-sm text-red-700">Выберите материал заполнения</p>
     <div class="catalog-table-container filling-table-scroll" tabindex="0" :aria-busy="tableLoading">
       <table class="catalog-table">
         <thead class="sticky top-0 z-[9]">

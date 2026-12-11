@@ -34,16 +34,10 @@ function isCurrent() {
 onBeforeUnmount(() => { disposed = true })
 
 // ─── Модальное окно ───────────────────────────────────────────────────────────
-const showModal  = ref(false)
-const modalTitle = ref('Внимание')
-const modalMsg   = ref('')
 const saveError = ref('')
+const submitted = ref(false)
 
-function openModal(msg: string, title = 'Внимание') {
-  modalTitle.value = title
-  modalMsg.value   = msg
-  showModal.value  = true
-}
+
 
 // ─── Столбы ──────────────────────────────────────────────────────────────────
 const stolbOptions      = ref<PipeOption[]>([])
@@ -387,7 +381,7 @@ async function save(version = editVersion): Promise<boolean> {
   saveError.value = ''
   const problem = selectionProblem()
   if (problem) {
-    openModal(problem)
+    saveError.value = problem
     return false
   }
   syncCalcFields()
@@ -442,23 +436,8 @@ async function validateAndSave(): Promise<boolean> {
   if (!isCurrent()) return false
   postsNoteError.value = effectivePosts.value === 0 && !specialPostsNote.value.trim()
   if (postsNoteError.value) return false
-  const problem = selectionProblem() || postProfileProblem.value || jumperProfileProblem.value
-  if (problem) {
-    openModal(problem)
-    return false
-  }
-  if (openingOptionId.value === null) {
-    openModal('Выберите вариант открытия')
-    return false
-  }
-  if (postsChoice.value === null) {
-    openModal('Выберите наличие столбов')
-    return false
-  }
-  if (!isComplete()) {
-    openModal('Выберите положение перемычки и трубу для неё.')
-    return false
-  }
+  submitted.value = true
+  if (selectionProblem() || postProfileProblem.value || jumperProfileProblem.value || !isComplete()) return false
   return await save()
 }
 
@@ -502,16 +481,6 @@ onMounted(async () => {
 
 <template>
   <div class="flex flex-col gap-4">
-
-    <B24Modal
-      v-model:open="showModal"
-      :title="modalTitle"
-      :description="modalMsg"
-    >
-      <template #footer="{ close }">
-        <B24Button color="air-primary" @click="close">Понятно</B24Button>
-      </template>
-    </B24Modal>
 
     <!-- Заголовок + кнопки -->
     <div class="sticky-header-fill sticky top-0 z-10 pb-2 bg-gray-50 border-b border-gray-200 flex items-center justify-between flex-wrap gap-2">
@@ -558,6 +527,8 @@ onMounted(async () => {
             </div>
           </label>
         </div>
+        <p v-if="calc.postsPresenceProblem.value" role="alert" class="text-red-600">{{ calc.postsPresenceProblem.value.message }}</p>
+        <p v-else-if="submitted && postsChoice === null" role="alert" class="text-red-600">Выберите наличие столбов</p>
         <div v-if="effectivePosts === 0" class="w-full space-y-2">
           <label for="specialPostsNote" class="block text-sm font-semibold">Примечание</label>
           <textarea
@@ -588,9 +559,10 @@ onMounted(async () => {
         </div>
       </div>
 
+      <p v-if="showStolbList && (stolbError || postProfileProblem)" role="alert" class="text-red-600">{{ stolbError || postProfileProblem }}</p>
+      <p v-else-if="submitted && showStolbList && !stolbLoading && !postDescriptor.profile" role="alert" class="text-red-600">Выберите трубу столба</p>
+
       <!-- Вариант открытия -->
-      <p v-if="postProfileProblem" role="alert" class="text-red-600">{{ postProfileProblem }}</p>
-      <p v-if="openingProblem" role="alert" class="text-red-600">{{ openingProblem }}</p>
       <div class="opening-grid">
         <label
           v-for="opt in openingOptions"
@@ -617,11 +589,10 @@ onMounted(async () => {
         </label>
       </div>
 
+      <p v-if="openingProblem" role="alert" class="text-red-600">{{ openingProblem }}</p>
+      <p v-else-if="submitted && !selectedOpening" data-testid="opening-choice-error" role="alert" class="text-red-600">Выберите вариант открытия</p>
+
       <!-- Перемычка -->
-      <p v-if="calc.postsPresenceProblem.value" role="alert" class="text-red-600">{{ calc.postsPresenceProblem.value.message }}</p>
-      <p v-if="jumperProblem" role="alert" class="text-red-600">{{ jumperProblem }}</p>
-      <p v-if="showSortament && sortamentError" role="alert" class="text-red-600">{{ sortamentError }}</p>
-      <p v-if="jumperProfileProblem" role="alert" class="text-red-600">{{ jumperProfileProblem }}</p>
       <div v-show="showPeremichka" class="flex flex-col items-start gap-2 w-full">
         <div class="peremichka-select-wrap">
           <span class="text-sm font-semibold whitespace-nowrap">Перемычка:</span>
@@ -637,6 +608,8 @@ onMounted(async () => {
             />
           </div>
         </div>
+        <p v-if="jumperProblem" role="alert" class="text-red-600">{{ jumperProblem }}</p>
+        <p v-else-if="submitted && selectedOpening && !selectedJumper" role="alert" class="text-red-600">Выберите положение перемычки</p>
         <div v-show="showSortament" class="peremichka-select-wrap">
           <span class="text-sm font-semibold whitespace-nowrap">Труба:</span>
           <div class="select-full-width">
@@ -650,6 +623,8 @@ onMounted(async () => {
             />
           </div>
         </div>
+        <p v-if="showSortament && (sortamentError || jumperProfileProblem)" role="alert" class="text-red-600">{{ sortamentError || jumperProfileProblem }}</p>
+        <p v-else-if="submitted && showSortament && !sortamentLoading && !jumperDescriptor.profile" role="alert" class="text-red-600">Выберите трубу для перемычки</p>
       </div>
 
     </div>

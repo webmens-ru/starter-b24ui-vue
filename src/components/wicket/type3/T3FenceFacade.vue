@@ -34,15 +34,7 @@ async function validateBeforeLeave(): Promise<boolean> {
 }
 defineExpose({ validateBeforeLeave })
 
-const showModal  = ref(false)
-const modalTitle = ref('Внимание')
-const modalMsg   = ref('')
-
-function openModal(msg: string, title = 'Внимание') {
-  modalTitle.value = title
-  modalMsg.value   = msg
-  showModal.value  = true
-}
+const selectionAttempted = ref(false)
 
 const filters = reactive({
   companies:     [] as string[],
@@ -248,7 +240,7 @@ async function selectRow(row: FenceRow) {
 
 async function onContinue() {
   if (!selectedRow.value) {
-    openModal('Вы не заполнили этот блок!')
+    selectionAttempted.value = true
     return
   }
   if (appearanceFields.value?.validate?.() === false) return
@@ -264,16 +256,6 @@ onMounted(async () => {
 <template>
   <div class="flex flex-col gap-3">
 
-    <B24Modal
-      v-model:open="showModal"
-      :title="modalTitle"
-      :description="modalMsg"
-    >
-      <template #footer="{ close }">
-        <B24Button color="air-primary" @click="close">Понятно</B24Button>
-      </template>
-    </B24Modal>
-
     <div class="sticky-header-fill sticky top-0 z-10 pb-2 bg-gray-50 border-b border-gray-200 flex items-center justify-between flex-wrap gap-2">
       <B24Button label="Назад"  color="air-secondary" @click="emit('back')" />
       <span class="text-3xl font-bold flex-1 text-center">Фасад — материал</span>
@@ -283,6 +265,7 @@ onMounted(async () => {
     <p v-if="yardCleared" role="status" class="text-center text-sm">Выберите материал двора заново: его ширина должна совпадать с фасадом.</p>
     <p v-if="saveError" role="alert" class="text-red-700">{{ saveError }}</p>
 
+    <p v-if="selectionAttempted && !selectedRow" role="alert" class="text-sm text-red-700">Выберите материал заполнения</p>
     <FenceMaterialTable
       :model-id="calc.modelId.value" :rows="rows" :selected-row="selectedRow"
       :loading="tableLoading" :filters="filters" :pagination="pagination"

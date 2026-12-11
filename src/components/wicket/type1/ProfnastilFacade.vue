@@ -28,6 +28,8 @@ const emit = defineEmits<{
 
 const calc = useCalculation()
 
+const colorAttempted = ref(false)
+const selectionAttempted = ref(false)
 const showModal  = ref(false)
 const modalTitle = ref('Внимание')
 const modalMsg   = ref('')
@@ -290,12 +292,12 @@ async function validateStep(): Promise<boolean> {
     return false
   }
   if (!selectedRow.value) {
-    openModal('Вы не заполнили этот блок!')
+    selectionAttempted.value = true
     return false
   }
   if (!hasRequiredFillingColor(selectedColorId.value, calc.colorFacade.value)
     || colorLoading.value || !colors.value.some(color => color.id === selectedColorId.value)) {
-    openModal('Вы не выбрали цвет!')
+    colorAttempted.value = true
     return false
   }
   return true
@@ -373,6 +375,7 @@ onMounted(async () => {
       />
     </div>
 
+    <p v-if="selectionAttempted && !selectedRow" role="alert" class="text-sm text-red-700">Выберите материал заполнения</p>
     <ProfnastilMaterialTable
       :model-id="calc.modelId.value" :rows="rows" :selected-row="selectedRow"
       :loading="tableLoading" :filters="filters" :pagination="pagination"
@@ -391,6 +394,7 @@ onMounted(async () => {
             class="w-full"
             @update:model-value="chooseColor($event === undefined ? undefined : Number($event))"
           />
+          <p v-if="colorAttempted && (!hasRequiredFillingColor(selectedColorId, calc.colorFacade.value) || colorLoading || !colors.some(color => color.id === selectedColorId))" role="alert" class="text-sm text-red-700">Выберите цвет</p>
           <span v-if="colorLoading" class="text-xs text-gray-400">Загрузка цветов...</span>
         </div>
       </template>
