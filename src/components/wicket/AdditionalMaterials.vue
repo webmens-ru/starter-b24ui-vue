@@ -20,6 +20,7 @@ const result = ref<ProductRowListResponse | null>(null)
 const loading = ref(false)
 const busy = ref(false)
 const adding = ref(false)
+const editing = ref(false)
 const error = ref('')
 let mounted = true
 let pendingAdd: { fingerprint: string; key: string } | null = null
@@ -32,7 +33,7 @@ const children = computed(() => (result.value?.productRows ?? []).filter(row =>
   row.parentProductRowId === context.productRowId && row.relationRole === 'wicket_material',
 ).sort((a, b) => a.sortOrder - b.sortOrder || a.id - b.id))
 const materials = computed(() => children.value.map(productRow => ({
-  productRow, disabled: busy.value || loading.value || !!error.value,
+  productRow, disabled: adding.value || busy.value || loading.value || !!error.value,
 })))
 const retailTotal = computed(() => {
   const rows = children.value
@@ -124,14 +125,14 @@ onUnmounted(() => { mounted = false })
       <h2 class="text-center text-xl font-bold sm:text-2xl">Дополнительные материалы</h2>
     </div>
 
-    <B24Button v-if="canAdd && !adding" label="Добавить материал" color="air-primary" class="self-start" @click="adding = true" />
+    <B24Button v-if="canAdd && !adding" label="Добавить материал" color="air-primary" class="self-start" :disabled="editing" @click="adding = true" />
     <p v-if="loading" role="status">Загрузка материалов…</p>
     <div v-if="error" class="flex flex-wrap items-center gap-2">
       <p role="alert" class="text-red-600">{{ error }}</p>
       <B24Button label="Обновить список" color="air-secondary" :disabled="loading || busy" @click="load" />
     </div>
     <div v-if="parent" class="catalog-table-container additional-materials-table">
-      <WicketMaterialsTable presentation="wizard" :product-row-id="parent.id" :materials="materials" @update-quantity="updateQuantity" @delete="remove">
+      <WicketMaterialsTable presentation="wizard" :product-row-id="parent.id" :materials="materials" @update-quantity="updateQuantity" @delete="remove" @editing="editing = $event">
         <template v-if="adding" #addMaterial>
           <AddMaterialProductRow inline :order-id="context.orderId" :wicket-model-id="Number(context.modelId)"
             :disabled="!canAdd" @submit="addMaterial" @close="adding = false" />

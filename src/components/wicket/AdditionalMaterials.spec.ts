@@ -8,6 +8,8 @@ import { useCalculation } from '../../composables/useCalculation'
 import AdditionalMaterials from './AdditionalMaterials.vue'
 import AddMaterialProductRow from '../order/AddMaterialProductRow.vue'
 import WicketMaterialsTable from '../order/WicketMaterialsTable.vue'
+import ProductRowActionsMenu from '../order/ProductRowActionsMenu.vue'
+
 
 vi.mock('../../app/api/productRows', () => ({
   createWicketMaterial: vi.fn(),
@@ -31,6 +33,7 @@ it('adds, updates and removes materials of the current wicket using the order ro
   } as ProductRowSummary
   const material = {
     ...parent, id: 8, isActual: true, name: 'Петля', parentProductRowId: 7, relationRole: 'wicket_material',
+    allowedActions: ['product_row.change_quantity', 'product_row.delete'],
     lockVersion: 1, quantity: 1, article: 'hinge-16', materialTypeId: 12, materialTypeName: 'Комплектующие',
     finalDealerUnitPrice: 100, finalRetailUnitPrice: 120, dealerTotalPrice: 100, retailTotalPrice: 120,
   } as ProductRowSummary
@@ -94,9 +97,23 @@ it('adds, updates and removes materials of the current wicket using the order ro
   expect(wrapper.text()).not.toContain('100,00 ₽')
   expect(wrapper.text()).toContain('120,00 ₽')
   expect(wrapper.text()).not.toContain('1 120,00')
-  table.vm.$emit('updateQuantity', material, 2)
+  table.getComponent(ProductRowActionsMenu).vm.$emit('edit')
+  await nextTick()
+  const formCell = table.get('tbody tr[data-product-row="8"] > td[colspan="6"]')
+  expect(formCell.get('form').text()).toContain('Петля')
+  await formCell.get('input[type="number"]').setValue(3)
+  await formCell.findAll('button').find(button => button.text() === 'Отмена')!.trigger('click')
+  expect(updateProductRow).not.toHaveBeenCalled()
+
+  table.getComponent(ProductRowActionsMenu).vm.$emit('edit')
+  await nextTick()
+  const form = table.get('tbody tr[data-product-row="8"] form')
+  expect(form.get<HTMLInputElement>('input[type="number"]').element.value).toBe('1')
+  await form.get('input[type="number"]').setValue(2)
+  await form.get('textarea').setValue('Смазать перед монтажом')
+  await form.trigger('submit')
   await flushPromises()
-  expect(updateProductRow).toHaveBeenCalledWith({ orderId: 42, productRowId: 8, lockVersion: 1, quantity: 2 })
+  expect(updateProductRow).toHaveBeenCalledWith({ orderId: 42, productRowId: 8, lockVersion: 1, quantity: 2, materialNote: 'Смазать перед монтажом' })
   expect(wrapper.text()).toContain('240,00 ₽')
   table.vm.$emit('delete', changed)
   await flushPromises()

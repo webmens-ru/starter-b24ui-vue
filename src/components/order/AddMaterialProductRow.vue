@@ -104,7 +104,7 @@ async function loadItems(typeCode: string): Promise<void> {
 }
 
 function submit(): void {
-  if (!canSubmit.value || !selectedItem.value) return
+  if (props.disabled || !canSubmit.value || !selectedItem.value) return
   emit('submit', {
     materialItemId: selectedItem.value.id,
     quantity: quantity.value,
@@ -137,7 +137,7 @@ onMounted(() => { void loadTypes() })
 </script>
 
 <template>
-  <section :role="inline ? undefined : 'dialog'" :aria-modal="inline ? undefined : true" aria-labelledby="add-material-title"
+  <form @submit.prevent="submit" :role="inline ? undefined : 'dialog'" :aria-modal="inline ? undefined : true" aria-labelledby="add-material-title"
     :class="inline ? '' : 'rounded-xl border border-gray-200 bg-white p-5 shadow-sm'">
     <div class="flex items-start justify-between gap-4">
       <div :class="{ 'sr-only': wicketModelId !== undefined }">
@@ -214,10 +214,14 @@ onMounted(() => { void loadTypes() })
         <input v-model="withInstallation" type="checkbox" aria-label="Добавить установку" :disabled="disabled">
         Добавить установку
       </label>
-      <div class="flex justify-end gap-2">
+      <div v-if="inline" class="flex flex-wrap justify-center gap-2">
+        <B24Button label="Сохранить" type="submit" color="air-primary" size="sm" :disabled="disabled || !canSubmit" />
+        <B24Button label="Отмена" type="button" color="air-secondary" size="sm" :disabled="disabled" @click="emit('close')" />
+      </div>
+      <div v-else class="flex justify-end gap-2">
         <button type="button" class="rounded border border-gray-300 px-4 py-2" :disabled="disabled" @click="emit('close')">Отмена</button>
         <button type="button" class="rounded bg-blue-600 px-4 py-2 font-medium text-white disabled:opacity-40" :aria-label="wicketModelId === undefined ? 'Добавить материал в заказ' : 'Добавить материал к калитке'" :disabled="disabled || !canSubmit" @click="submit">Добавить</button>
       </div>
     </div>
-  </section>
+  </form>
 </template>
