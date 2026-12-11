@@ -83,6 +83,7 @@ describe('ShieldType top-only subtype', () => {
     expect(await validateBeforeLeave(wrapper)).toBe(false)
     expect(note.attributes('required')).toBeDefined()
     expect(note.attributes('aria-invalid')).toBe('true')
+    expect(wrapper.get('#customer-net-note-error').text()).toBe('Заполните примечание к сетке')
     await wrapper.get('textarea#customerNetNote').setValue('Сетка заказчика\nПередать в цех')
     expect(await validateBeforeLeave(wrapper)).toBe(true)
     expect(saveWicketData).toHaveBeenLastCalledWith(expect.objectContaining({
@@ -107,6 +108,7 @@ describe('ShieldType top-only subtype', () => {
     await wrapper.get(option).setValue(true)
     expect(wrapper.find('.grille-net-card').exists()).toBe(false)
     expect(await validateBeforeLeave(wrapper)).toBe(false)
+    expect(wrapper.get('#heightLowerPartCustom-error').text()).toBe('Введите значение больше 0 мм')
     await wrapper.get('#heightLowerPartCustom').setValue('275')
     expect(await validateBeforeLeave(wrapper)).toBe(false)
     await wrapper.get('#customerNetNote').setValue('Изготовить по образцу')
@@ -359,7 +361,7 @@ describe('ShieldType top-only subtype', () => {
 
     expect(await validateBeforeLeave(wrapper)).toBe(false)
     await flushPromises()
-    expect(document.body.textContent).toContain('Выберите значение больше 0: Высота верхней части')
+    expect(wrapper.findAll('[role=alert]').map(alert => alert.text())).toContain('Выберите сетку верхней части')
     expect(saveWicketData).not.toHaveBeenCalled()
     await getNextButton(wrapper).trigger('click')
     expect(wrapper.emitted('next')).toBeUndefined()

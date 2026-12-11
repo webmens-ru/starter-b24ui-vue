@@ -45,16 +45,7 @@ function geometrySnapshot(): string {
 let savedGeometry = geometrySnapshot()
 onBeforeUnmount(() => { disposed = true; if (debounceTimer) clearTimeout(debounceTimer) })
 
-// ─── Модальное окно ───────────────────────────────────────────────────────────
-const showModal  = ref(false)
-const modalTitle = ref('Внимание')
-const modalMsg   = ref('')
-
-function openModal(msg: string, title = 'Внимание') {
-  modalTitle.value = title
-  modalMsg.value   = msg
-  showModal.value  = true
-}
+const validationAttempted = ref(false)
 
 // ─── Тип щита ────────────────────────────────────────────────────────────────
 const shieldType = ref<FrameSubtypeSelection>('')
@@ -446,76 +437,20 @@ async function save(): Promise<boolean> {
 
 // ─── Валидация ───────────────────────────────────────────────────────────────
 function validate(): boolean {
-  if (!isFrameSubtypeCode(shieldType.value)) {
-    openModal('Выберите тип щита')
-    return false
-  }
-  if (showSidePart.value && !isGrilleSide(grilleLocation.value)) {
-    openModal('Выберите расположение решётки')
-    return false
-  }
-  errHeightTop.value   = false
-  errHeightLower.value = false
-  errWidthSide.value   = false
-
-  const msgs: string[] = []
+  validationAttempted.value = true
+  errHeightTop.value = showHeightTop.value && !(Number(heightTopPart.value) > 0)
+  errHeightLower.value = showHeightLower.value && !(Number(heightLowerPart.value) > 0)
+  errWidthSide.value = showSidePart.value && !(Number(widthSidePart.value) > 0)
+  errHeightUpperNet.value = showHeightTop.value && isExecutorTop.value && !assortmentHeightUpperNetId.value
+  errHeightLowerNet.value = showHeightLower.value && isExecutorLower.value && !assortmentHeightLowerNetId.value
+  errGrilleNet.value = showSidePart.value && isExecutorSide.value && !assortmentSideGrilleNetId.value
   customerNetNoteInvalid.value = showCustomerNetNote.value && !customerNetNote.value.trim()
-  if (customerNetNoteInvalid.value) msgs.push(hasCustomNet.value ? 'Заполните примечание к сетке' : 'Заполните примечание к сетке заказчика')
-  const provTop = providerTop.value
-  const provLower = providerLower.value
-  const provSide = providerSide.value
 
-  if (showHeightTop.value) {
-    const v = heightTopPart.value
-    if (!v || v === '0' || Number(v) <= 0) {
-      errHeightTop.value = true
-      msgs.push('Выберите значение больше 0: Высота верхней части')
-    } else {
-      errHeightTop.value = false
-      if (provTop === 'executor' && !assortmentHeightUpperNetId.value) {
-        errHeightUpperNet.value = true
-        msgs.push('Выберите конкретную сетку верхней части')
-      } else {
-        errHeightUpperNet.value = false
-      }
-    }
-  }
-  if (showHeightLower.value) {
-    const v = heightLowerPart.value
-    if (!v || v === '0' || Number(v) <= 0) {
-      errHeightLower.value = true
-      msgs.push('Выберите значение больше 0: Высота нижней части')
-    } else {
-      errHeightLower.value = false
-      if (provLower === 'executor' && !assortmentHeightLowerNetId.value) {
-        errHeightLowerNet.value = true
-        msgs.push('Выберите конкретную сетку нижней части')
-      } else {
-        errHeightLowerNet.value = false
-      }
-    }
-  }
-  if (showSidePart.value) {
-    const v = widthSidePart.value
-    if (!v || v === '0' || Number(v) <= 0) {
-      errWidthSide.value = true
-      msgs.push('Выберите значение больше 0: Ширина боковой решётки')
-    } else {
-      errWidthSide.value = false
-      if (provSide === 'executor' && !assortmentSideGrilleNetId.value) {
-        errGrilleNet.value = true
-        msgs.push('Выберите конкретную сетку боковой решётки')
-      } else {
-        errGrilleNet.value = false
-      }
-    }
-  }
-
-  if (msgs.length) {
-    openModal(msgs.join('\n'))
-    return false
-  }
-  return true
+  return isFrameSubtypeCode(shieldType.value)
+    && (!showSidePart.value || isGrilleSide(grilleLocation.value))
+    && !errHeightTop.value && !errHeightLower.value && !errWidthSide.value
+    && !errHeightUpperNet.value && !errHeightLowerNet.value && !errGrilleNet.value
+    && !customerNetNoteInvalid.value
 }
 
 async function validateAndSave(): Promise<boolean> {
@@ -583,16 +518,6 @@ onMounted(async () => {
 <template>
   <div class="flex flex-col gap-4">
 
-    <B24Modal
-      v-model:open="showModal"
-      :title="modalTitle"
-      :description="modalMsg"
-    >
-      <template #footer="{ close }">
-        <B24Button color="air-primary" @click="close">Понятно</B24Button>
-      </template>
-    </B24Modal>
-
     <!-- Заголовок + кнопки -->
     <div class="sticky-header-fill sticky top-0 z-10 pb-2 bg-gray-50 border-b border-gray-200 flex items-center justify-between flex-wrap gap-2">
       <B24Button label="Назад" color="air-secondary" @click="emit('back')" />
@@ -629,6 +554,8 @@ onMounted(async () => {
         </label>
       </div>
 
+      <p v-if="validationAttempted && !isFrameSubtypeCode(shieldType)" role="alert" class="text-sm text-red-700">Выберите тип щита</p>
+
       <div v-if="showSidePart" class="flex flex-col gap-3">
         <span class="font-semibold text-sm">Расположение решётки:</span>
         <div class="grille-location-cards">
@@ -649,6 +576,7 @@ onMounted(async () => {
             </div>
           </label>
         </div>
+        <p v-if="validationAttempted && !isGrilleSide(grilleLocation)" role="alert" class="text-sm text-red-700">Выберите расположение решётки</p>
       </div>
 
       <p v-if="netsLoading" role="status" class="text-sm text-gray-600">Загрузка сеток…</p>
@@ -694,8 +622,11 @@ onMounted(async () => {
               class="w-full px-3 py-2 border rounded border-gray-300 bg-white"
               :class="errHeightTop ? 'border-red-500' : ''"
               placeholder="Введите произвольное значение"
-              @input="debouncedSave"
+              :aria-invalid="errHeightTop"
+              :aria-describedby="errHeightTop ? 'heightTopPartCustom-error' : undefined"
+              @input="errHeightTop = false; debouncedSave()"
             />
+            <p v-if="errHeightTop" id="heightTopPartCustom-error" role="alert" class="text-sm text-red-700">Введите значение больше 0 мм</p>
           </div>
           <!-- Карточки выбора сетки верхней части (только для executor) -->
           <div
@@ -726,6 +657,7 @@ onMounted(async () => {
                 </div>
               </div>
             </div>
+            <p v-if="errHeightUpperNet || errHeightTop" role="alert" class="text-sm text-red-700">Выберите сетку верхней части</p>
           </div>
         </template>
       </div>
@@ -764,8 +696,11 @@ onMounted(async () => {
               class="w-full px-3 py-2 border rounded border-gray-300 bg-white"
               :class="errHeightLower ? 'border-red-500' : ''"
               placeholder="Введите произвольное значение"
-              @input="debouncedSave"
+              :aria-invalid="errHeightLower"
+              :aria-describedby="errHeightLower ? 'heightLowerPartCustom-error' : undefined"
+              @input="errHeightLower = false; debouncedSave()"
             />
+            <p v-if="errHeightLower" id="heightLowerPartCustom-error" role="alert" class="text-sm text-red-700">Введите значение больше 0 мм</p>
           </div>
           <div
             v-if="isExecutorLower"
@@ -795,6 +730,7 @@ onMounted(async () => {
                 </div>
               </div>
             </div>
+            <p v-if="errHeightLowerNet || errHeightLower" role="alert" class="text-sm text-red-700">Выберите сетку нижней части</p>
           </div>
         </template>
       </div>
@@ -834,8 +770,11 @@ onMounted(async () => {
               class="w-full px-3 py-2 border rounded border-gray-300 bg-white"
               :class="errWidthSide ? 'border-red-500' : ''"
               placeholder="Введите произвольное значение"
-              @input="debouncedSave"
+              :aria-invalid="errWidthSide"
+              :aria-describedby="errWidthSide ? 'widthSidePartCustom-error' : undefined"
+              @input="errWidthSide = false; debouncedSave()"
             />
+            <p v-if="errWidthSide" id="widthSidePartCustom-error" role="alert" class="text-sm text-red-700">Введите значение больше 0 мм</p>
           </div>
           <div
             v-if="isExecutorSide"
@@ -865,6 +804,7 @@ onMounted(async () => {
                 </div>
               </div>
             </div>
+            <p v-if="errGrilleNet || errWidthSide" role="alert" class="text-sm text-red-700">Выберите сетку боковой части</p>
           </div>
         </template>
       </div>
@@ -877,11 +817,13 @@ onMounted(async () => {
           v-model="customerNetNote"
           required
           :aria-invalid="customerNetNoteInvalid"
+          :aria-describedby="customerNetNoteInvalid ? 'customer-net-note-error' : undefined"
           @input="customerNetNoteInvalid = false"
           rows="5"
           maxlength="1000"
           class="block w-full rounded border border-gray-300 bg-white px-3 py-2 aria-invalid:border-red-500"
         />
+        <p v-if="customerNetNoteInvalid" id="customer-net-note-error" role="alert" class="text-sm text-red-700">Заполните примечание к сетке</p>
       </div>
     </div>
   </div>
