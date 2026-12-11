@@ -142,6 +142,30 @@ describe('independent additional pens', () => {
     wrapper.unmount()
   })
 
+  it.each(['street', 'yard'])('clears only the %s note when switching handle type', async (side) => {
+    const otherSide = side === 'street' ? 'yard' : 'street'
+    const wrapper = mountPen(true)
+    const selectMode = (target: string, mode: string) =>
+      wrapper.get(`[data-testid="pen-mode-${target}-${mode}"]`).trigger('click')
+    const note = (target: string) => wrapper.get<HTMLTextAreaElement>(`textarea[name="${target}-pen-note"]`)
+
+    await selectMode(side, 'custom')
+    await selectMode(otherSide, 'customer')
+    await note(side).setValue('По эскизу')
+    await note(otherSide).setValue('Модель заказчика')
+    await selectMode(side, 'custom')
+    expect(note(side).element.value).toBe('По эскизу')
+
+    await selectMode(side, 'customer')
+    expect(note(side).element.value).toBe('')
+    expect(note(otherSide).element.value).toBe('Модель заказчика')
+    await note(side).setValue('Другая модель')
+    await selectMode(side, 'none')
+    await selectMode(side, 'customer')
+    expect(note(side).element.value).toBe('')
+    wrapper.unmount()
+  })
+
   it('restores a custom note and clears former catalog selection when the side changes mode', async () => {
     const calc = useCalculation()
     calc.loadFromApi({

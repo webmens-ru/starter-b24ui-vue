@@ -260,6 +260,7 @@ function soleCatalogColor(pen?: PenItem) {
 
 function selectMode(index: number, mode: AdditionalPenMode) {
   const side = sides[index]!
+  if (side.mode !== mode) side.note = ''
   side.mode = mode
   side.touched = true
   changed()
