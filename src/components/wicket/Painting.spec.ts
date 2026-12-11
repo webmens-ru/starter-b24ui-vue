@@ -264,7 +264,13 @@ describe('separate paint and color', () => {
   await w.get('textarea').setValue('   ')
   expect(await w.vm.validateBeforeLeave()).toBe(false)
   expect(saveWicketData).not.toHaveBeenCalled()
+  const note = w.get('textarea')
+  expect(note.attributes('aria-invalid')).toBe('true')
+  expect(note.element.nextElementSibling?.getAttribute('role')).toBe('alert')
+  expect(note.element.nextElementSibling?.textContent?.trim()).toBe('Заполните примечание к краске заказчика.')
   await w.get('textarea').setValue('  По образцу заказчика  ')
+  expect(note.attributes('aria-invalid')).toBe('false')
+  expect(note.element.nextElementSibling).toBeNull()
   expect(await w.vm.validateBeforeLeave()).toBe(true)
   expect(saveWicketData).toHaveBeenLastCalledWith(expect.objectContaining({
    paintId: null, paintColorId: null, colorShieldNote: 'По образцу заказчика', providesPaintCode: 'customer',
