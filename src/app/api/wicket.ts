@@ -678,7 +678,7 @@ export async function getPensByLock(lockSetId: number, modelId?: number): Promis
 
 /** Список дополнительных ручек (скоб) из dir_additional_pen. */
 export async function getAdditionalPens(modelId?: number | string, mountingType?: 'welding' | 'threaded'): Promise<{
-  items: Array<{ materialItemId: number; marking: string; mountingType?: 'welding' | 'threaded'; canUseFrameColor: boolean; price?: number | null; priceManufacture?: number; squarePaint?: number; heightMode?: 'fixed' | 'wicket'; height?: number | null; colors: { id: number; name: string; label?: string }[]; imageUrls?: string[] }>
+  items: Array<{ materialItemId: number; marking: string; mountingType?: 'welding' | 'threaded'; canUseFrameColor: boolean; price?: number | null; priceManufacture?: number; squarePaint?: number; heightMode?: 'fixed' | 'wicket'; height?: number | null; colors: { id: number; name: string; label?: string; hex?: string | null }[]; imageUrls?: string[] }>
 }> {
   if (isMock) return mockGetAdditionalPens()
   const params = { ...(modelId == null || modelId === '' ? {} : { modelId }), ...(mountingType == null ? {} : { mountingType }) }

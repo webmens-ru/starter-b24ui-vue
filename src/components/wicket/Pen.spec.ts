@@ -21,7 +21,7 @@ const SelectStub = defineComponent({
   name: 'B24SelectMenu',
   props: ['modelValue', 'items'],
   emits: ['update:modelValue'],
-  template: '<div data-testid="color-select" />',
+  template: '<div data-testid="color-select"><slot name="leading" /></div>',
 })
 
 function mountPen(configuration = false, catalogSide?: 'street' | 'yard') {
@@ -250,8 +250,9 @@ describe('independent additional pens', () => {
 
   it('shows compact photo tables and places the color control immediately below the selected handle', async () => {
     vi.mocked(getAdditionalPens).mockResolvedValueOnce({ items: [
-      { materialItemId: 7, marking: 'Ручка', mountingType: 'threaded', canUseFrameColor: true, colors: [{ id: 4, name: 'Чёрный' }], imageUrls: ['/pen.jpg'] },
+      { materialItemId: 7, marking: 'Ручка', mountingType: 'threaded', canUseFrameColor: true, colors: [{ id: 4, name: 'Белый', hex: '#F4F4F4' }], imageUrls: ['/pen.jpg'] },
     ] })
+    useCalculation().colorShieldHex.value = '#315c2b'
     const wrapper = mountPen()
     await flushPromises()
     expect(wrapper.findAll('.catalog-table-container table')).toHaveLength(2)
@@ -266,8 +267,10 @@ describe('independent additional pens', () => {
       expect(color.element.closest('td')?.colSpan).toBe(3)
     }
     const [streetColor] = wrapper.findAllComponents(ColorSelectMenu)
-    expect(streetColor!.props('items')).toEqual([{ id: 'frame', label: 'Цвет каркаса' }, { id: 4, label: 'Чёрный' }])
+    expect(streetColor!.props('items')).toEqual([{ id: 'frame', label: 'Цвет каркаса', hex: '#315c2b' }, { id: 4, label: 'Белый', hex: '#F4F4F4' }])
     streetColor!.vm.$emit('update:modelValue', 4)
+    await flushPromises()
+    expect(wrapper.get('[data-testid="street-pen-color"] [data-color-swatch]').attributes('style')).toContain('background-color: #F4F4F4')
     expect(await validateBeforeLeave(wrapper)).toBe(true)
     expect(saveWicketData).toHaveBeenLastCalledWith(expect.objectContaining({ additionalPenStreetColorId: 4 }))
     streetColor!.vm.$emit('update:modelValue', 'frame')

@@ -4,6 +4,7 @@ import './shared/catalogTable.css'
 import { formatMaterialPrice } from './shared/materialPrice'
 import MaterialSortHeader from './shared/MaterialSortHeader.vue'
 import ColorSelectMenu from './shared/ColorSelectMenu.vue'
+import ColorSwatch from './shared/ColorSwatch.vue'
 import { numericMaterialValue, useMaterialTableSort } from './shared/materialTableSort'
 import { computed, onMounted, reactive, ref } from 'vue'
 import { participantRoleLabel } from '../../app/participantRoles'
@@ -284,7 +285,7 @@ function selectPenFromCheckbox(index: number, id: number | null, event: Event): 
 }
 function colorItems(pen: PenItem) {
   const colors = pen.colors.map(color => ({ id: color.id, label: color.label ?? color.name, hex: color.hex }))
-  return pen.canUseFrameColor ? [{ id: 'frame', label: 'Цвет каркаса' }, ...colors] : colors
+  return pen.canUseFrameColor ? [{ id: 'frame', label: 'Цвет каркаса', hex: calc.colorShieldHex.value }, ...colors] : colors
 }
 function selectColor(index: number, value: string | number | undefined) {
   if (value === undefined) return
@@ -409,7 +410,8 @@ onMounted(async () => {
                 </tr>
                 <tr v-if="side.id === pen.materialItemId" class="bg-gray-50">
                   <td :colspan="showPrices ? 4 : 3" class="pen-color-cell">
-                    <p v-if="fixedColors[index]" class="text-sm text-gray-600">
+                    <p v-if="fixedColors[index]" class="flex items-center gap-2 text-sm text-gray-600">
+                      <ColorSwatch :hex="fixedColors[index]?.hex" />
                       Цвет ручки: {{ fixedColors[index]?.label ?? fixedColors[index]?.name }}
                     </p>
                     <label v-else-if="pen.mountingType === 'threaded'
