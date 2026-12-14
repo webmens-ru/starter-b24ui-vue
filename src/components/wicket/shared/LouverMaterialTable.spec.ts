@@ -31,13 +31,13 @@ it('renders five columns and selects by ID only through checkboxes', async () =>
   expect(wrapper.emitted('deselect')).toBeUndefined()
 })
 
-it('filters available rows by manufacturer, form and coating IDs despite identical captions', async () => {
-  for (const index of [0, 1, 2]) {
+it('filters available rows by form and coating IDs despite identical captions', async () => {
+  for (const index of [0, 1]) {
     const wrapper = create()
     const filters = wrapper.findAllComponents(MaterialFilterMenu)
-    expect(filters).toHaveLength(3)
+    expect(filters.map(filter => filter.props('label'))).toEqual(['Форма', 'Тип покрытия'])
     expect(filters[index]!.props('options')).toHaveLength(2)
-    filters[index]!.vm.$emit('update:modelValue', [String([11, 21, 31][index])])
+    filters[index]!.vm.$emit('update:modelValue', [String([21, 31][index])])
     await wrapper.vm.$nextTick()
     expect(wrapper.findAll('tbody tr')).toHaveLength(1)
     await wrapper.get('tbody input').setValue(true)
@@ -47,11 +47,11 @@ it('filters available rows by manufacturer, form and coating IDs despite identic
 
 it('accepts multiple IDs within one filter and combines different filters', async () => {
   const wrapper = create()
-  const [manufacturer, form] = wrapper.findAllComponents(MaterialFilterMenu)
-  manufacturer!.vm.$emit('update:modelValue', ['10', '11'])
+  const [form, coating] = wrapper.findAllComponents(MaterialFilterMenu)
+  form!.vm.$emit('update:modelValue', ['20', '21'])
   await wrapper.vm.$nextTick()
   expect(wrapper.findAll('tbody tr[data-material-id]')).toHaveLength(2)
-  form!.vm.$emit('update:modelValue', ['21'])
+  coating!.vm.$emit('update:modelValue', ['31'])
   await wrapper.vm.$nextTick()
   expect(wrapper.get('tbody tr').attributes('data-material-id')).toBe('2')
 })
@@ -59,6 +59,7 @@ it('accepts multiple IDs within one filter and combines different filters', asyn
 it('blocks mouse, keyboard and checkbox selection when disabled or loading', async () => {
   for (const state of [{ disabled: true }, { loading: true }]) {
     const wrapper = create(state)
+    expect(wrapper.get<HTMLInputElement>('input[type="search"]').element.disabled).toBe(true)
     expect(wrapper.findAllComponents(MaterialFilterMenu).every(filter => filter.props('disabled') === true)).toBe(true)
     for (const row of wrapper.findAll('tbody tr[data-material-id]')) {
       await row.trigger('click')
@@ -107,10 +108,33 @@ it('keeps the color below the selected material across sorting and filtering', a
   assertColorRow()
   await wrapper.get('[data-material-sort="price"]').trigger('click')
   assertColorRow()
-  wrapper.getComponent(MaterialFilterMenu).vm.$emit('update:modelValue', ['11'])
+  wrapper.getComponent(MaterialFilterMenu).vm.$emit('update:modelValue', ['21'])
   await wrapper.vm.$nextTick()
   assertColorRow()
   expect(wrapper.findAll('tbody tr[data-material-id]').map(row => row.attributes('data-material-id'))).toEqual(['1', '2'])
   await wrapper.setProps({ selectedId: null })
   expect(wrapper.find('tbody input[type="text"]').exists()).toBe(false)
+})
+
+it('searches by the displayed name and keeps the selected material when the search is cleared', async () => {
+  const wrapper = create({
+    rows: [first, { ...second, material: 'Домик 115/90' }],
+    selectedId: 1,
+  }, { appearance: '<label>Цвет</label>' })
+  const search = wrapper.get('input[aria-label="Наименование"]')
+  await search.setValue('  ДОМИК  ')
+  const ids = () => wrapper.findAll('tbody tr[data-material-id]').map(row => row.attributes('data-material-id'))
+  expect(ids()).toEqual(['2'])
+
+  const [, coating] = wrapper.findAllComponents(MaterialFilterMenu)
+  coating!.vm.$emit('update:modelValue', ['30'])
+  await wrapper.vm.$nextTick()
+  expect(ids()).toEqual([])
+  expect(wrapper.get('tbody').text()).toContain('Нет данных')
+
+  await search.setValue('')
+  expect(ids()).toEqual(['1'])
+  expect(wrapper.get('tbody tr.selected').text()).toContain('Сталь')
+  expect(wrapper.text()).toContain('Цвет')
+  expect(wrapper.emitted('select')).toBeUndefined()
 })
