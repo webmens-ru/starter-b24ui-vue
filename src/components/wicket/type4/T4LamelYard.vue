@@ -226,7 +226,6 @@ const columns = [
   { code: 'material', label: 'Наименование', value: (row: LamelRow) => row.material },
   { code: 'company', label: 'Производитель материала', value: (row: LamelRow) => row.company },
   { code: 'width', label: 'Ширина ламели', value: (row: LamelRow) => numericMaterialValue(row.width) },
-  { code: 'colorTitles', label: 'Цвет', value: (row: LamelRow) => row.colorTitles?.join(', ') || row.color },
   { code: 'typeOfCoating', label: 'Тип покрытия', value: (row: LamelRow) => row.typeOfCoating },
   { code: 'price', label: 'Цена за м²', value: (row: LamelRow) => numericMaterialValue(row.price) },
 ]
@@ -292,7 +291,7 @@ const displayedRows = computed(() => {
         </thead>
         <tbody>
           <tr v-if="tableLoading">
-            <td colspan="7" class="text-center py-4 text-gray-400">Загрузка...</td>
+            <td :colspan="columns.length" class="text-center py-4 text-gray-400">Загрузка...</td>
           </tr>
 
           <template v-for="row in displayedRows" :key="row.id">
@@ -311,7 +310,6 @@ const displayedRows = computed(() => {
               <td class="font-semibold">{{ row.material }}</td>
               <td>{{ row.company }}</td>
               <td>{{ row.width }}</td>
-              <td>{{ row.colorTitles?.join(', ') || row.color }}</td>
               <td>{{ row.typeOfCoating }}</td>
               <td class="text-right whitespace-nowrap">{{ formatMaterialPrice(row.price) }}</td>
             </tr>
@@ -328,7 +326,7 @@ const displayedRows = computed(() => {
           </template>
 
           <tr v-if="!tableLoading && rows.length === 0 && !selectedRow">
-            <td colspan="7" class="text-center py-4 text-gray-400">Нет данных</td>
+            <td :colspan="columns.length" class="text-center py-4 text-gray-400">Нет данных</td>
           </tr>
         </tbody>
       </table>
