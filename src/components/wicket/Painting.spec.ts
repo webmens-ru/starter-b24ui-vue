@@ -35,7 +35,7 @@ async function chooseColor(w: VueWrapper, id: string): Promise<void> {
 }
 describe('separate paint and color', () => {
  beforeEach(() => { setActivePinia(createPinia()); vi.clearAllMocks(); vi.mocked(saveWicketData).mockReset().mockResolvedValue({ lockVersion: 2 }); const c=useCalculation(); c.orderId.value=42;c.productRowId.value=7;c.modelId.value='1';vi.mocked(getColorShield).mockResolvedValue(catalog()) })
- it('lists individual paints with prices and without type headings', async () => {
+ it('lists individual paints by type and searches the displayed type', async () => {
   const data = catalog()
   data.colorShield = data.colorShield.filter(item => item.isFixedColor)
   data.colorShield.push(
@@ -50,12 +50,17 @@ describe('separate paint and color', () => {
   const table = w.get('[data-testid="paint-product"]')
   const ids = () => table.findAll('[data-paint-product-checkbox]').map(option => option.attributes('value'))
   expect(ids()).toEqual(['81', '82'])
+  expect(table.findAll('thead th').map(header => header.text())).toContain('Тип краски ↕')
+  expect(table.findAll('tbody tr').map(row => row.get('td:nth-child(2)').text())).toEqual(['Порошковая', 'Эмаль'])
   expect(table.findAll('tbody tr').map(row => row.get('td:last-child').text().replace(/\s/g, ' '))).toEqual([
     '1 012,00 ₽', '880,00 ₽',
   ])
   await table.get('[data-material-sort="price"]').trigger('click')
   expect(ids()).toEqual(['82', '81'])
-  await w.get('input[aria-label="Поиск по названию краски"]').setValue('Paint 81')
+  const search = w.get('input[aria-label="Поиск по типу краски"]')
+  await search.setValue('Paint 81')
+  expect(ids()).toEqual([])
+  await search.setValue('  ПОРОШ  ')
   expect(ids()).toEqual(['81'])
   w.unmount()
  })

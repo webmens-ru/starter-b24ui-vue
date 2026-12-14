@@ -77,13 +77,16 @@ const primers = computed(() => {
 })
 const paintItems = computed(() => paints.value.filter(item => category.value == null || item.paintCategoryId === category.value))
 const paintSearch = ref('')
+function paintTypeLabel(item: PaintItem): string {
+  return item.paintTypeName ?? 'Без типа'
+}
 const paintColumns = [
-  { code: 'name', label: 'Наименование', value: (item: PaintItem) => item.name },
+  { code: 'type', label: 'Тип краски', value: paintTypeLabel },
   { code: 'price', label: 'Цена за м²', value: (item: PaintItem) => numericMaterialValue(item.priceM2) },
 ]
 const { sortedRows: sortedPaints, sortColumn: paintSortColumn, sortDirection: paintSortDirection, sortBy: sortPaints } = useMaterialTableSort(() => {
   const query = paintSearch.value.trim().toLocaleLowerCase('ru')
-  return paintItems.value.filter(item => item.name.toLocaleLowerCase('ru').includes(query))
+  return paintItems.value.filter(item => paintTypeLabel(item).toLocaleLowerCase('ru').includes(query))
 }, paintColumns)
 const colorItems = computed(() => (selectedPaint.value?.colors ?? []).map(item => ({ id: String(item.id), label: item.label ?? item.name, hex: item.hex })))
 const primerSearch = ref('')
@@ -296,8 +299,8 @@ onMounted(async () => { calc.setActivePage(primerStep.value ? 'page_priming' : '
         </template>
       </PaintCatalogTable>
       <div v-else-if="paintItems.length" class="flex flex-col gap-2">
-        <input v-model="paintSearch" type="search" aria-label="Поиск по названию краски"
-          placeholder="Поиск по названию краски" class="w-full rounded-md border border-gray-300 bg-white px-3 py-2" />
+        <input v-model="paintSearch" type="search" aria-label="Поиск по типу краски"
+          placeholder="Поиск по типу краски" class="w-full rounded-md border border-gray-300 bg-white px-3 py-2" />
         <div class="catalog-table-container filling-table-scroll" tabindex="0" role="region" aria-label="Доступные краски">
           <table class="catalog-table" data-testid="paint-product">
             <thead class="sticky top-0 z-[9]">
@@ -313,10 +316,10 @@ onMounted(async () => { calc.setActivePage(primerStep.value ? 'page_priming' : '
                 <tr class="catalog-table-hoverable"
                   :class="{ selected: draftPaintId === item.id }">
                   <td class="catalog-table-choice">
-                    <input type="checkbox" :value="item.id" :aria-label="item.name" :data-paint-product-checkbox="item.id"
+                    <input type="checkbox" :value="item.id" :aria-label="paintTypeLabel(item)" :data-paint-product-checkbox="item.id"
                       :checked="draftPaintId === item.id" :disabled="loading || saving" @click="onPaintChange(item.id, $event)" />
                   </td>
-                  <td class="font-semibold">{{ item.name }}</td>
+                  <td class="font-semibold">{{ paintTypeLabel(item) }}</td>
                   <td class="text-right whitespace-nowrap">{{ formatMaterialPrice(item.priceM2) }}</td>
                 </tr>
                 <tr v-if="draftPaintId === item.id && (individual || requiresNote)" class="bg-gray-50">
