@@ -73,7 +73,7 @@ it.each(['facade', 'yard'] as const)('places the %s color field in a full-width 
   await flushPromises()
   expect(wrapper.text()).not.toContain('Производитель')
   const color = wrapper.findAll('label').find(label => label.text().startsWith('Цвет'))!
-  expect(color.element.closest('td')?.getAttribute('colspan')).toBe('4')
+  expect(color.element.closest('td')?.getAttribute('colspan')).toBe('5')
   expect(color.element.closest('tr')).toBe(wrapper.get('tbody tr.selected').element.nextElementSibling)
   expect(color.element.closest('.profnastil-fields')?.classList.contains('color-only')).toBe(true)
   wrapper.unmount()

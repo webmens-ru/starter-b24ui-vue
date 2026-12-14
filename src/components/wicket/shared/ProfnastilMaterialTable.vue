@@ -40,6 +40,7 @@ function typeLabel(row: ProfnastilRow): string {
 const columns = [
   { code: 'selected', label: 'Выбор', value: isSelected },
   { code: 'profileTypeName', label: 'Наименование', value: typeLabel },
+  { code: 'profnastilForm', label: 'Форма', value: (row: ProfnastilRow) => row.profnastilFormTitle ?? '' },
   { code: 'typeOfCoating', label: 'Тип покрытия', value: (row: ProfnastilRow) => row.typeOfCoating },
   { code: 'price', label: 'Цена за м²', value: (row: ProfnastilRow) => numericMaterialValue(row.priceM2) },
 ]
@@ -98,6 +99,7 @@ const displayedRows = computed(() => {
                 />
               </td>
               <td class="font-semibold">{{ typeLabel(row) }}</td>
+              <td>{{ row.profnastilFormTitle || '—' }}</td>
               <td>{{ row.typeOfCoating }}</td>
               <td class="text-right whitespace-nowrap">{{ formatMaterialPrice(row.priceM2) }}</td>
             </tr>

@@ -13,11 +13,11 @@ it('selects by material ID when display names are identical and preserves the sa
   }, global: { stubs: ['MaterialFilterMenu'] } })
   expect(wrapper.findAll('material-filter-menu-stub').map(filter => filter.attributes('label'))).toEqual(['Наименование', 'Форма', 'Тип покрытия'])
   expect(wrapper.findAll('tbody tr')).toHaveLength(2)
-  expect(wrapper.findAll('thead th')).toHaveLength(4)
-  expect(wrapper.findAll('thead th').map(cell => cell.text())).toEqual(['Выбор ↕', 'Наименование ↕', 'Тип покрытия ↕', 'Цена за м² ↓'])
+  expect(wrapper.findAll('thead th').map(cell => cell.text())).toEqual(['Выбор ↕', 'Наименование ↕', 'Форма ↕', 'Тип покрытия ↕', 'Цена за м² ↓'])
   expect(wrapper.text()).not.toContain('Старое название')
   expect(wrapper.findAll('tbody tr').map(row => row.findAll('td')[1]!.text())).toEqual(['Одинаково', 'Одинаково'])
-  expect(wrapper.findAll('tbody tr').map(row => row.findAll('td')[3]!.text().replace(/\s/g, ' '))).toEqual(['1 250,50 ₽', '1 250,50 ₽'])
+  expect(wrapper.findAll('tbody tr').map(row => row.findAll('td')[2]!.text())).toEqual(['Форма С8', 'Форма С8'])
+  expect(wrapper.findAll('tbody tr').map(row => row.findAll('td')[4]!.text().replace(/\s/g, ' '))).toEqual(['1 250,50 ₽', '1 250,50 ₽'])
   await wrapper.findAll('tbody input')[1]!.setValue(true)
   expect(wrapper.emitted('select')?.[0]).toEqual([row])
   const selected = wrapper.findAll('tbody input')[0]!
@@ -44,15 +44,15 @@ it('passes model-specific filter URLs and emits coating IDs without using captio
   expect(wrapper.findAllComponents({ name: 'MaterialFilterMenu' })[0]!.props('url')).toContain('/type1/')
 })
 
-it('spans all four columns for loading and empty states', async () => {
+it('spans all five columns for loading and empty states', async () => {
   const wrapper = mount(ProfnastilMaterialTable, { props: {
     modelId: '1', rows: [], selectedRow: null, loading: true,
     filters: { materials: [], typeOfCoating: [] },
     pagination: { page: 1, pageSize: 100, pageCount: 1, totalCount: 0 },
   }, global: { stubs: ['MaterialFilterMenu'] } })
-  expect(wrapper.get('tbody td').attributes('colspan')).toBe('4')
+  expect(wrapper.get('tbody td').attributes('colspan')).toBe('5')
   await wrapper.setProps({ loading: false })
-  expect(wrapper.get('tbody td').attributes('colspan')).toBe('4')
+  expect(wrapper.get('tbody td').attributes('colspan')).toBe('5')
 })
 
 it('sorts the full filtered catalog before paginating and toggles numeric, text and selection order', async () => {

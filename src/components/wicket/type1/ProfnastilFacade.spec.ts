@@ -86,7 +86,7 @@ describe('ProfnastilFacade color contract', () => {
     await flushPromises()
     expect(apiMocks.getProfnastilColors).toHaveBeenLastCalledWith('1', 7)
     const color = wrapper.findComponent(SelectMenuStub).element
-    expect(color.closest('td')?.getAttribute('colspan')).toBe('4')
+    expect(color.closest('td')?.getAttribute('colspan')).toBe('5')
     expect(color.closest('tr')).toBe(wrapper.get('tbody tr.selected').element.nextElementSibling)
     apiMocks.saveWicketData.mockClear()
     wrapper.findComponent(SelectMenuStub).vm.$emit('update:modelValue', 999)

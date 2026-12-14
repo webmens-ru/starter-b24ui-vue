@@ -133,7 +133,7 @@ describe('ProfnastilYard', () => {
     await wrapper.get('tbody input[type="checkbox"]').setValue(true)
     await flushPromises()
     const colorCell = wrapper.get('.appearance-fields').element.closest('td')
-    expect(colorCell?.getAttribute('colspan')).toBe('4')
+    expect(colorCell?.getAttribute('colspan')).toBe('5')
     expect(colorCell?.closest('tr')).toBe(wrapper.get('tbody tr.selected').element.nextElementSibling)
     expect(wrapper.get('.appearance-fields').classes()).toContain('full-width')
 
