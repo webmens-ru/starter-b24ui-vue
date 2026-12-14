@@ -44,7 +44,7 @@ onMounted(() => calc.setActivePage('page2_lamel_concave_side'))
 
 <template>
   <div class="space-y-5">
-    <div class="flex items-center justify-between gap-4 border-b pb-3">
+    <div class="flex items-center justify-between gap-4 border-b border-gray-200 pb-3">
       <B24Button label="Назад" color="air-secondary" :disabled="saving" @click="emit('back')" />
       <h2 class="flex-1 text-center text-3xl font-bold">Установка ламелей</h2>
       <B24Button label="Далее" color="air-secondary" :disabled="saving" @click="next" />
