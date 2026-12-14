@@ -51,10 +51,12 @@ function netTile(net: { area: { width: number; height: number }; image: string; 
   return net.side ? { width: net.area.width, height: Math.max(1, net.area.width * ratio) } : { width: Math.max(1, net.area.height * ratio), height: net.area.height }
 }
 const yardMaterial = computed(() => yard.value && calc.fillSide.value === 2)
-const hasFill = computed(() => showFill.value && calc.fillSide.value !== 0 && Boolean(yardMaterial.value ? calc.idYard.value : calc.idFacade.value))
 const isHouse = computed(() => calc.louverLayoutCode.value === 'house')
 const isClassic = computed(() => calc.louverLayoutCode.value === 'classic')
 const isPlanken = computed(() => calc.louverLayoutCode.value === 'planken')
+const hasFill = computed(() => showFill.value && calc.fillSide.value !== 0
+  && Boolean(yardMaterial.value ? calc.idYard.value : calc.idFacade.value)
+  && (!calc.fillingNeedsRecalculation.value || (isHouse.value && calc.louverDrawingPreview.value !== null)))
 const planken = computed(() => {
  if (!isPlanken.value || !hasFill.value || error.value) return { parts: [], error: '' }
  try {
@@ -72,7 +74,8 @@ const house = computed(() => {
  try { return { parts: buildHouse(g.value.central, Number(calc.louverLamellaWidth.value), Number(calc.louverInstallationStep.value), Number(p?.count ?? calc.louverLamellaCount.value), Number(p?.bottom ?? calc.louverBottomGap.value ?? 2), Number(p?.top ?? calc.louverTopGap.value ?? 0), p?.code ?? calc.louverHouseOptionCode.value ?? ''), error: '' } }
  catch (e) { return { parts: [], error: e instanceof Error ? e.message : 'Не удалось построить домик.' } }
 })
-const previewError = computed(() => error.value || planken.value.error || classic.value.error || house.value.error)
+const fillingError = computed(() => planken.value.error || classic.value.error || house.value.error)
+const canDrawFilling = computed(() => hasFill.value && !fillingError.value)
 const frameColor = computed(() => schematic.value ? '#d1d5db' : calc.colorShieldHex.value || '#66686c')
 const reverse = computed(() => yard.value && calc.fillSide.value === 1)
 const fillingProps = computed(() => ({
@@ -99,8 +102,8 @@ const viewBox = computed(() => {
 </script>
 <template>
   <div class="flex flex-col gap-3">
-    <p v-if="previewError" role="alert">{{ previewError }}</p>
-    <svg v-else data-testid="type6-drawing-svg" class="block h-auto max-h-[650px] w-full" :viewBox="viewBox" role="img" aria-label="Чертёж калитки типа 6">
+    <p v-if="error || fillingError" role="alert">{{ error || fillingError }}</p>
+    <svg v-if="!error" data-testid="type6-drawing-svg" class="block h-auto max-h-[650px] w-full" :viewBox="viewBox" role="img" aria-label="Чертёж калитки типа 6">
       <g :transform="yard ? `translate(${g.width} 0) scale(-1 1)` : undefined">
         <rect x="0" y="0" :width="g.width" :height="g.height" fill="none" stroke="#d9dde5" stroke-dasharray="12 8" />
         <rect v-if="g.extraRail.visible && jumperPresentation.layer === 'background'" data-testid="type6-jumper-background" :x="g.extraRail.x" :y="g.extraRail.y" :width="g.extraRail.width" :height="g.extraRail.height" fill="none" stroke="#000" stroke-dasharray="12 8" />
@@ -114,11 +117,11 @@ const viewBox = computed(() => {
                 <rect v-bind="net.area" :fill="frameColor" /><rect v-bind="net.area" :fill="`url(#type6-net-${id}-${index})`" />
               </template>
             </g>
-            <g v-if="isPlanken && hasFill" data-testid="planken-filling">
+            <g v-if="isPlanken && canDrawFilling" data-testid="planken-filling">
               <MaterialFillingDrawing v-for="(part, index) in planken.parts" :key="index" v-bind="fillingProps" :area="part" :id-prefix="`${fillingProps.idPrefix}-${index}`" />
             <rect v-for="(strip, index) in strips" :key="`strip-${index}`" data-testid="planken-strip" :data-role="yard ? 'additional' : 'main'" v-bind="strip" :fill="fillingProps.color || '#d1d5db'" stroke="#30343a" stroke-width="0.7" />
             </g>
-            <g v-else-if="(isClassic || isHouse) && hasFill" :data-testid="isHouse ? 'house-filling' : 'classic-filling'">
+            <g v-else-if="(isClassic || isHouse) && canDrawFilling" :data-testid="isHouse ? 'house-filling' : 'classic-filling'">
               <g v-for="(part, index) in (isHouse ? house.parts : classic.parts)" :key="index">
                 <MaterialFillingDrawing v-bind="fillingProps" :area="part" :id-prefix="`${fillingProps.idPrefix}-classic-${index}`" />
                 <rect :data-testid="isHouse ? 'house-seam' : 'classic-seam'" v-bind="part" fill="none" stroke="#30343a" stroke-width="0.7" />
@@ -126,7 +129,7 @@ const viewBox = computed(() => {
               <rect v-for="(strip, index) in strips" :key="`strip-${index}`" :data-testid="isHouse ? 'house-strip' : 'classic-strip'" v-bind="strip" :fill="fillingProps.color || '#d1d5db'" stroke="#30343a" stroke-width="0.7" />
               <rect v-if="calc.louverTopProfileHeight.value" :data-testid="isHouse ? 'house-top-strip' : 'classic-top-strip'" :x="g.central.x + 0.5" :y="g.central.y" :width="g.central.width - 1" :height="Number(calc.louverTopProfileHeight.value)" :fill="fillingProps.color || '#d1d5db'" stroke="#30343a" stroke-width="0.7" />
             </g>
-            <MaterialFillingDrawing v-else-if="hasFill" v-bind="fillingProps" />
+            <MaterialFillingDrawing v-else-if="canDrawFilling" v-bind="fillingProps" />
           </template>
           <template #inner>
             <g :fill="frameColor" stroke="#000" stroke-width="1">

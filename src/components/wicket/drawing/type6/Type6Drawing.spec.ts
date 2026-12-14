@@ -1,6 +1,7 @@
 import { createPinia, setActivePinia } from 'pinia'
 import { mount } from '@vue/test-utils'
 import { beforeEach, describe, expect, it } from 'vitest'
+import { useWicketWizardStore } from '../../../../stores/wicket/wicketWizardStore'
 import { useWicketFormStore } from '../../../../stores/wicket/wicketFormStore'
 import { resolveDrawingComponent } from '../drawingRegistry'
 import WicketBaseDrawing from '../WicketBaseDrawing.vue'
@@ -26,6 +27,7 @@ describe('type 6 drawing', () => {
     expect(w.findAll('[data-testid="house-seam"]')).toHaveLength(20)
     expect(w.findAll('[data-testid="house-strip"]')).toHaveLength(2)
     const before = Number(w.findAll('[data-testid="house-seam"]')[19].attributes('y'))
+    s.fillingNeedsRecalculation = true
     s.louverDrawingPreview={count:20,bottom:2,top:13,code:'manual_bottom'}
     await w.vm.$nextTick()
     expect(Number(w.findAll('[data-testid="house-seam"]')[19].attributes('y'))).toBe(before+10)
@@ -94,11 +96,38 @@ describe('type 6 drawing', () => {
     expect(new Set(clips).size).toBe(16)
     expect(w.findAll('[data-testid="filling-texture"]')).toHaveLength(16)
   })
+  it('keeps the frame and new mesh visible while the saved house layout needs recalculation', async () => {
+    useWicketWizardStore().modelId = '6'
+    const s = useWicketFormStore()
+    s.louverLayoutCode = 'house'; s.louverLamellaWidth = 115; s.louverInstallationStep = 90
+    s.louverLamellaCount = 20; s.louverBottomGap = 2; s.louverTopGap = 3; s.louverHouseOptionCode = 'manual_top'
+    const w = draw()
+    expect(w.findAll('[data-testid="house-seam"]')).toHaveLength(20)
+
+    s.markFillingForRecalculation()
+    s.shieldType = 'upperAndLowerNet'
+    s.heightTopPart = '300'; s.heightLowerPart = '300'
+    s.upperGrilleNetImage = '/upper-mesh.png'; s.lowerGrilleNetImage = '/lower-mesh.png'
+    await w.vm.$nextTick()
+
+    expect(w.find('[data-testid="type6-outer-frame"]').exists()).toBe(true)
+    expect(w.findAll('[data-testid="type6-net"] image').map(image => image.attributes('href')))
+      .toEqual(expect.arrayContaining(['/upper-mesh.png', '/lower-mesh.png']))
+    expect(w.find('[data-testid="house-filling"]').exists()).toBe(false)
+    expect(w.find('[role="alert"]').exists()).toBe(false)
+    expect(s.idFacade).toBe(10)
+
+    s.louverLamellaCount = 12
+    s.fillingNeedsRecalculation = false
+    await w.vm.$nextTick()
+    expect(w.findAll('[data-testid="house-seam"]')).toHaveLength(12)
+  })
   it('rejects a planken layout that no longer fits', () => {
     const s = useWicketFormStore()
     s.louverLayoutCode = 'planken'; s.louverLamellaWidth = 100; s.louverLamellaCount = 25
     const w = draw()
     expect(w.find('[role="alert"]').exists()).toBe(true)
+    expect(w.find('[data-testid="type6-outer-frame"]').exists()).toBe(true)
     expect(w.find('[data-testid="planken-filling"]').exists()).toBe(false)
   })
   it.each([[700, 1500], [1000, 2000]])('draws only the common 60 mm frame at %s×%s with 5 mm filling clearance', (width, height) => {
