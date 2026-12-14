@@ -39,7 +39,6 @@ const selectionAttempted = ref(false)
 const filters = reactive({
   companies:     [] as string[],
   fenceForm: [] as string[],
-  profileIds: [] as string[],
   manufacturers: [] as string[],
   materials:     [] as string[],
   widthFence:    [] as string[],

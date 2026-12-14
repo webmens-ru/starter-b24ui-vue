@@ -7,7 +7,7 @@ it('selects by material ID when display names are identical and preserves the sa
   const saved = { ...row, id: 21 }
   const wrapper = mount(FenceMaterialTable, { props: {
     modelId: '3', rows: [row], selectedRow: saved, loading: false,
-    filters: { profileIds: [], typeOfCoating: [] },
+    filters: { typeOfCoating: [] },
     pagination: { page: 1, pageSize: 100, pageCount: 1, totalCount: 1 },
   }, global: { stubs: ['MaterialFilterMenu'] } })
   expect(wrapper.findAll('tbody tr')).toHaveLength(2)
@@ -38,25 +38,22 @@ it('selects by material ID when display names are identical and preserves the sa
 it('passes model-specific filter URLs and emits coating IDs without using captions', async () => {
   const wrapper = mount(FenceMaterialTable, { props: {
     modelId: '3', rows: [], selectedRow: null, loading: false,
-    filters: { profileIds: [], typeOfCoating: [] },
+    filters: { typeOfCoating: [] },
     pagination: { page: 1, pageSize: 100, pageCount: 1, totalCount: 0 },
   }, global: { stubs: ['MaterialFilterMenu'] } })
   const filters = wrapper.findAllComponents({ name: 'MaterialFilterMenu' })
-  expect(filters[0]!.props('dataKey')).toBe('fenceForm')
-  expect(filters[1]!.props('dataKey')).toBe('profile')
-  filters[1]!.vm.$emit('update:modelValue', ['12'])
-  expect(wrapper.emitted('update:filters')?.[0]).toEqual([{ profileIds: ['12'], typeOfCoating: [] }])
-  expect(filters[2]!.props('url')).toContain('/type3/')
-  filters[2]!.vm.$emit('update:modelValue', ['707'])
-  expect(wrapper.emitted('update:filters')?.[1]).toEqual([{ profileIds: [], typeOfCoating: ['707'] }])
+  expect(filters.map(filter => filter.props('dataKey'))).toEqual(['fenceForm', 'typeOfCoating'])
+  expect(filters[1]!.props('url')).toContain('/type3/')
+  filters[1]!.vm.$emit('update:modelValue', ['707'])
+  expect(wrapper.emitted('update:filters')?.[0]).toEqual([{ typeOfCoating: ['707'] }])
   await wrapper.setProps({ modelId: '1' })
-  expect(filters[2]!.props('url')).toContain('/type1/')
+  expect(filters[1]!.props('url')).toContain('/type1/')
 })
 
 it('spans all five columns for loading and empty states', async () => {
   const wrapper = mount(FenceMaterialTable, { props: {
     modelId: '1', rows: [], selectedRow: null, loading: true,
-    filters: { profileIds: [], typeOfCoating: [] },
+    filters: { typeOfCoating: [] },
     pagination: { page: 1, pageSize: 100, pageCount: 1, totalCount: 0 },
   }, global: { stubs: ['MaterialFilterMenu'] } })
   expect(wrapper.get('tbody td').attributes('colspan')).toBe('5')
@@ -68,7 +65,26 @@ it('spans all five columns for loading and empty states', async () => {
 it('shows the restored material caption when profile metadata is unavailable', () => {
   const wrapper = mount(FenceMaterialTable, { props: {
     modelId: '3', rows: [], selectedRow: { id: 17, company: '', material: 'Сохранённый профиль', widthFence: 100, typeOfCoating: '' }, loading: false,
-    filters: { profileIds: [], typeOfCoating: [] }, pagination: { page: 1, pageSize: 100, pageCount: 1, totalCount: 0 },
+    filters: { typeOfCoating: [] }, pagination: { page: 1, pageSize: 100, pageCount: 1, totalCount: 0 },
   }, global: { stubs: ['MaterialFilterMenu'] } })
   expect(wrapper.get('tbody tr').text()).toContain('Сохранённый профиль')
+})
+
+it('searches displayed names across pages without changing the saved selection', async () => {
+  const saved = { id: 17, company: '', material: 'Сохранённый профиль', widthFence: 100, typeOfCoating: '', price: '150' }
+  const trapeze = { ...saved, id: 18, profileMarking: 'Металл Профиль — МП TRAPEZE 118', price: '100' }
+  const wrapper = mount(FenceMaterialTable, { props: {
+    modelId: '3', rows: [saved, trapeze], selectedRow: saved, loading: false,
+    filters: { typeOfCoating: [] }, pagination: { page: 2, pageSize: 1, pageCount: 2, totalCount: 2 },
+  }, global: { stubs: ['MaterialFilterMenu'] } })
+
+  const search = wrapper.get('input[aria-label="Наименование"]')
+  await search.setValue('  trapeze  ')
+  expect(wrapper.findAll('tbody tr').map(row => row.text())).toEqual([expect.stringContaining('МП TRAPEZE 118')])
+  expect(wrapper.emitted('page')?.[0]).toEqual([1])
+  await search.setValue('профиль из другого каталога')
+  expect(wrapper.get('tbody').text()).toBe('Нет данных')
+  await search.setValue('')
+  expect(wrapper.get('tbody tr.selected').text()).toContain('Сохранённый профиль')
+  expect(wrapper.emitted('select')).toBeUndefined()
 })
