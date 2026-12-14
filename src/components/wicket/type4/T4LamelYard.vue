@@ -224,8 +224,6 @@ onMounted(async () => {
 const columns = [
   { code: 'selected', label: 'Выбор', value: isSelected },
   { code: 'material', label: 'Наименование', value: (row: LamelRow) => row.material },
-  { code: 'company', label: 'Производитель материала', value: (row: LamelRow) => row.company },
-  { code: 'width', label: 'Ширина ламели', value: (row: LamelRow) => numericMaterialValue(row.width) },
   { code: 'typeOfCoating', label: 'Тип покрытия', value: (row: LamelRow) => row.typeOfCoating },
   { code: 'price', label: 'Цена за м²', value: (row: LamelRow) => numericMaterialValue(row.price) },
 ]
@@ -308,8 +306,6 @@ const displayedRows = computed(() => {
                 />
               </td>
               <td class="font-semibold">{{ row.material }}</td>
-              <td>{{ row.company }}</td>
-              <td>{{ row.width }}</td>
               <td>{{ row.typeOfCoating }}</td>
               <td class="text-right whitespace-nowrap">{{ formatMaterialPrice(row.price) }}</td>
             </tr>

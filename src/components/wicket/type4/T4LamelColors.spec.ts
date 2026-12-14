@@ -49,11 +49,13 @@ describe.each([['Facade', T4LamelFacade], ['Yard', T4LamelYard]] as const)('Type
     expect(getLamelTable).toHaveBeenCalledWith('4', expect.objectContaining({ materialIds: [12], colors: [] }), 1)
     expect(wrapper.findComponent({ name: 'ColorSelectMenu' }).props('items')).toEqual(palette)
     const selected = wrapper.get('tbody tr.selected').element
-    expect(wrapper.findAll('thead th').map(header => header.text())).not.toContain('Цвет ↕')
-    expect(selected.querySelectorAll('td')).toHaveLength(6)
+    expect(wrapper.findAll('thead th').map(header => header.text())).toEqual([
+      'Выбор ↕', 'Наименование ↕', 'Тип покрытия ↕', 'Цена за м² ↓',
+    ])
+    expect(selected.querySelectorAll('td')).toHaveLength(4)
     expect(selected.textContent).not.toContain('Старый текст')
-    expect(wrapper.findAllComponents({ name: 'MaterialFilterMenu' }).map(filter => filter.props('label'))).toContain('Цвет')
-    const colorCell = wrapper.get('tbody td[colspan="6"]')
+    expect(wrapper.findAllComponents({ name: 'MaterialFilterMenu' }).map(filter => filter.props('label'))).toEqual(expect.arrayContaining(['Цвет', 'Производитель материала', 'Ширина ламели']))
+    const colorCell = wrapper.get('tbody td[colspan="4"]')
     expect(colorCell.element.parentElement).toBe(selected.nextElementSibling)
     expect(colorCell.findComponent({ name: 'ColorSelectMenu' }).exists()).toBe(true)
     expect(saveWicketData).not.toHaveBeenCalled()
