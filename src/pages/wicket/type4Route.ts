@@ -9,6 +9,7 @@ export const type4Route = defineWicketRoute([
   fixedFillingSection('page2_facade_lamel'),
   {
     menu: { page: 'page2_lamel_concave_side', label: 'Установка ламелей', url: 'lamel-concave-side' },
+    showInMenu: false,
     pages: ['page2_lamel_concave_side'],
     visible: state => state.fillSide !== 0 && state.providesMaterial !== 'customer' && state.lamelConcaveSideSelectable === true,
     validate: () => ({ valid: true, errors: [] }),

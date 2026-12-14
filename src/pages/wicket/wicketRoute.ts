@@ -20,6 +20,7 @@ type InternalTransition = (
 
 export interface WicketRouteSection {
   menu: WicketMenuItem
+  showInMenu?: boolean
   pages: string[]
   summaryBlockCodes?: readonly string[]
   visible: (state: WicketSharedNavState) => boolean
@@ -70,7 +71,7 @@ export function defineWicketRoute(sections: WicketRouteSection[]): WicketRouteDe
       if (state.modelId !== '3' || !state.fillingNeedsRecalculation) return true
       return destination <= filling
     },
-    menu: state => visibleSections(state).map(section => section.menu),
+    menu: state => visibleSections(state).filter(section => section.showInMenu !== false).map(section => section.menu),
     validations: state => new Map(
       visibleSections(state).map(section => [section.menu.page, section.validate(state)]),
     ),

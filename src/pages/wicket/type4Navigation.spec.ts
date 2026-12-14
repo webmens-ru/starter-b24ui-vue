@@ -29,6 +29,7 @@ describe('type4Navigation', () => {
         expect(getNextPage('page2_lamel_concave_side', supported)).toBe('page_painting')
         expect(getPrevPage('page2_lamel_concave_side', supported)).toBe('page2_facade_lamel')
         expect(getPrevPage('page_painting', supported)).toBe('page2_lamel_concave_side')
+        expect(type4Route.menu(supported).map(item => item.page)).not.toContain('page2_lamel_concave_side')
       })
       it('Одна сторона → page_painting (пропуск yard)', () => {
         expect(getNextPage('page2_facade_lamel', state({ fillSide: 1 }))).toBe('page_painting')
