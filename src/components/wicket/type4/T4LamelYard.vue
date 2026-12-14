@@ -9,6 +9,7 @@ import { useCalculation } from '../../../composables/useCalculation'
 import { getLamelTable, saveWicketData, recalculate, type LamelRow, type SidingPagination } from '../../../app/api/wicket'
 import ColorSelectMenu from '../shared/ColorSelectMenu.vue'
 import MaterialFilterMenu from '../shared/MaterialFilterMenu.vue'
+import { useLamelNameSearch } from './useLamelNameSearch'
 import { wicketLamelFilterDataUrl } from '../shared/wicketMaterialApiPaths'
 
 const emit = defineEmits<{
@@ -24,7 +25,6 @@ const selectionAttempted = ref(false)
 const lamelFilterDataUrl = computed(() => wicketLamelFilterDataUrl(calc.modelId.value))
 
 const filters = reactive({
-  materials:     [] as string[],
   typeOfCoating: [] as string[],
 })
 
@@ -40,7 +40,7 @@ async function loadTable() {
   tableLoading.value = true
   try {
     const modelId = calc.modelId.value
-    const requestFilters = { companies: [], width: [], colors: [], ...filters }
+    const requestFilters = { companies: [], materials: [], width: [], colors: [], ...filters }
     const result = await loadMaterialTable(page => getLamelTable(modelId, requestFilters, page), current)
     if (!current()) return
     rows.value        = result.table
@@ -56,10 +56,7 @@ async function loadTable() {
   }
 }
 
-function goToPage(page: number) {
-  if (page < 1 || page > pagination.value.pageCount) return
-  pagination.value.page = page
-}
+const { nameSearch, matchesName, matchingRows, filteredPagination, goToPage } = useLamelNameSearch(rows, pagination)
 
 watch(filters, () => {
   loadTable()
@@ -224,10 +221,12 @@ const columns = [
   { code: 'typeOfCoating', label: 'Тип покрытия', value: (row: LamelRow) => row.typeOfCoating },
   { code: 'price', label: 'Цена за м²', value: (row: LamelRow) => numericMaterialValue(row.price) },
 ]
-const { sortColumn, sortDirection, sortedRows, sortBy } = useMaterialTableSort(() => rows.value, columns, () => pagination.value, () => goToPage(1))
+const { sortColumn, sortDirection, sortedRows, sortBy } = useMaterialTableSort(() => matchingRows.value, columns, () => filteredPagination.value, () => goToPage(1))
 const displayedRows = computed(() => {
   const selected = selectedRow.value
-  return selected && !sortedRows.value.some(isSelected) ? [selected, ...sortedRows.value] : sortedRows.value
+  return selected && matchesName(selected) && !sortedRows.value.some(isSelected)
+    ? [selected, ...sortedRows.value]
+    : sortedRows.value
 })
 </script>
 
@@ -241,12 +240,8 @@ const displayedRows = computed(() => {
     </div>
 
     <div class="flex gap-2 flex-wrap bg-gray-50 py-2 px-1 rounded border border-gray-200">
-      <MaterialFilterMenu
-        label="Материал"
-        :url="lamelFilterDataUrl"
-        data-key="material"
-        v-model="filters.materials"
-      />
+      <input v-model="nameSearch" type="search" aria-label="Наименование" placeholder="Наименование"
+        class="min-w-48 flex-1 rounded-md border border-gray-200 bg-white px-3 text-sm focus:outline-none focus:ring-1 focus:ring-blue-500" />
       <MaterialFilterMenu
         label="Тип покрытия"
         :url="lamelFilterDataUrl"
@@ -300,7 +295,7 @@ const displayedRows = computed(() => {
             </tr>
           </template>
 
-          <tr v-if="!tableLoading && rows.length === 0 && !selectedRow">
+          <tr v-if="!tableLoading && displayedRows.length === 0">
             <td :colspan="columns.length" class="text-center py-4 text-gray-400">Нет данных</td>
           </tr>
         </tbody>
@@ -308,18 +303,18 @@ const displayedRows = computed(() => {
     </div>
 
     <div
-      v-if="pagination.pageCount > 1"
+      v-if="filteredPagination.pageCount > 1"
       class="flex items-center justify-between gap-3 pt-1"
     >
       <span class="text-sm text-gray-500">
-        Записей: {{ pagination.totalCount }},
-        страница {{ pagination.page }} из {{ pagination.pageCount }}
+        Записей: {{ filteredPagination.totalCount }},
+        страница {{ filteredPagination.page }} из {{ filteredPagination.pageCount }}
       </span>
       <div class="flex items-center gap-1">
-        <button class="px-2 py-1 text-sm rounded border border-gray-300 bg-white hover:bg-gray-50 disabled:opacity-40 disabled:cursor-not-allowed" :disabled="pagination.page <= 1" @click="goToPage(1)">«</button>
-        <button class="px-2 py-1 text-sm rounded border border-gray-300 bg-white hover:bg-gray-50 disabled:opacity-40 disabled:cursor-not-allowed" :disabled="pagination.page <= 1" @click="goToPage(pagination.page - 1)">‹</button>
-        <button class="px-2 py-1 text-sm rounded border border-gray-300 bg-white hover:bg-gray-50 disabled:opacity-40 disabled:cursor-not-allowed" :disabled="pagination.page >= pagination.pageCount" @click="goToPage(pagination.page + 1)">›</button>
-        <button class="px-2 py-1 text-sm rounded border border-gray-300 bg-white hover:bg-gray-50 disabled:opacity-40 disabled:cursor-not-allowed" :disabled="pagination.page >= pagination.pageCount" @click="goToPage(pagination.pageCount)">»</button>
+        <button class="px-2 py-1 text-sm rounded border border-gray-300 bg-white hover:bg-gray-50 disabled:opacity-40 disabled:cursor-not-allowed" :disabled="filteredPagination.page <= 1" @click="goToPage(1)">«</button>
+        <button class="px-2 py-1 text-sm rounded border border-gray-300 bg-white hover:bg-gray-50 disabled:opacity-40 disabled:cursor-not-allowed" :disabled="filteredPagination.page <= 1" @click="goToPage(filteredPagination.page - 1)">‹</button>
+        <button class="px-2 py-1 text-sm rounded border border-gray-300 bg-white hover:bg-gray-50 disabled:opacity-40 disabled:cursor-not-allowed" :disabled="filteredPagination.page >= filteredPagination.pageCount" @click="goToPage(filteredPagination.page + 1)">›</button>
+        <button class="px-2 py-1 text-sm rounded border border-gray-300 bg-white hover:bg-gray-50 disabled:opacity-40 disabled:cursor-not-allowed" :disabled="filteredPagination.page >= filteredPagination.pageCount" @click="goToPage(filteredPagination.pageCount)">»</button>
       </div>
     </div>
 

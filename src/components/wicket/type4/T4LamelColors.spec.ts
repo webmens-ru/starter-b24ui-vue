@@ -54,10 +54,34 @@ describe.each([['Facade', T4LamelFacade], ['Yard', T4LamelYard]] as const)('Type
     ])
     expect(selected.querySelectorAll('td')).toHaveLength(4)
     expect(selected.textContent).not.toContain('Старый текст')
-    expect(wrapper.findAllComponents({ name: 'MaterialFilterMenu' }).map(filter => filter.props('label'))).toEqual(['Материал', 'Тип покрытия'])
+    expect(wrapper.findAllComponents({ name: 'MaterialFilterMenu' }).map(filter => filter.props('label'))).toEqual(['Тип покрытия'])
     const colorCell = wrapper.get('tbody td[colspan="4"]')
     expect(colorCell.element.parentElement).toBe(selected.nextElementSibling)
     expect(colorCell.findComponent({ name: 'ColorSelectMenu' }).exists()).toBe(true)
+    expect(saveWicketData).not.toHaveBeenCalled()
+    wrapper.unmount()
+  })
+  it('searches names across pages without changing the saved selection', async () => {
+    const calc = useCalculation()
+    calc[`id${side}`].value = 12
+    const second = { ...material, id: 13, material: 'RH77M02' }
+    vi.mocked(getLamelTable).mockImplementation(async (_model, filters, page) => ({
+      table: filters.materialIds || page === 1 ? [material] : [second],
+      pagination: { page: page ?? 1, pageSize: 1, totalCount: 2, pageCount: 2 },
+    }))
+    const wrapper = mount(component, { global })
+    await flushPromises()
+    expect(wrapper.get('tbody').text()).not.toContain('RH77M02')
+
+    const search = wrapper.get('input[aria-label="Наименование"]')
+    await search.setValue('  rh77  ')
+    expect(wrapper.findAll('tbody input').map(input => (input.element as HTMLInputElement).checked)).toEqual([false])
+    expect(wrapper.get('tbody').text()).toContain('RH77M02')
+    await search.setValue('нет совпадений')
+    expect(wrapper.get('tbody').text()).toContain('Нет данных')
+    await search.setValue('')
+    expect(wrapper.get('tbody tr.selected').text()).toContain('Сталь')
+    expect(calc[`id${side}`].value).toBe(12)
     expect(saveWicketData).not.toHaveBeenCalled()
     wrapper.unmount()
   })
