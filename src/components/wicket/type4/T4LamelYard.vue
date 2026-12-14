@@ -24,11 +24,8 @@ const selectionAttempted = ref(false)
 const lamelFilterDataUrl = computed(() => wicketLamelFilterDataUrl(calc.modelId.value))
 
 const filters = reactive({
-  companies:     [] as string[],
   materials:     [] as string[],
-  width:         [] as string[],
   typeOfCoating: [] as string[],
-  colors:        [] as string[],
 })
 
 const rows         = ref<LamelRow[]>([])
@@ -43,7 +40,7 @@ async function loadTable() {
   tableLoading.value = true
   try {
     const modelId = calc.modelId.value
-    const requestFilters = { ...filters }
+    const requestFilters = { companies: [], width: [], colors: [], ...filters }
     const result = await loadMaterialTable(page => getLamelTable(modelId, requestFilters, page), current)
     if (!current()) return
     rows.value        = result.table
@@ -245,34 +242,16 @@ const displayedRows = computed(() => {
 
     <div class="flex gap-2 flex-wrap bg-gray-50 py-2 px-1 rounded border border-gray-200">
       <MaterialFilterMenu
-        label="Производитель материала"
-        :url="lamelFilterDataUrl"
-        data-key="company"
-        v-model="filters.companies"
-      />
-      <MaterialFilterMenu
         label="Материал"
         :url="lamelFilterDataUrl"
         data-key="material"
         v-model="filters.materials"
       />
       <MaterialFilterMenu
-        label="Ширина ламели"
-        :url="lamelFilterDataUrl"
-        data-key="width"
-        v-model="filters.width"
-      />
-      <MaterialFilterMenu
         label="Тип покрытия"
         :url="lamelFilterDataUrl"
         data-key="typeOfCoating"
         v-model="filters.typeOfCoating"
-      />
-      <MaterialFilterMenu
-        label="Цвет"
-        :url="lamelFilterDataUrl"
-        data-key="color"
-        v-model="filters.colors"
       />
     </div>
 

@@ -54,7 +54,7 @@ describe.each([['Facade', T4LamelFacade], ['Yard', T4LamelYard]] as const)('Type
     ])
     expect(selected.querySelectorAll('td')).toHaveLength(4)
     expect(selected.textContent).not.toContain('Старый текст')
-    expect(wrapper.findAllComponents({ name: 'MaterialFilterMenu' }).map(filter => filter.props('label'))).toEqual(expect.arrayContaining(['Цвет', 'Производитель материала', 'Ширина ламели']))
+    expect(wrapper.findAllComponents({ name: 'MaterialFilterMenu' }).map(filter => filter.props('label'))).toEqual(['Материал', 'Тип покрытия'])
     const colorCell = wrapper.get('tbody td[colspan="4"]')
     expect(colorCell.element.parentElement).toBe(selected.nextElementSibling)
     expect(colorCell.findComponent({ name: 'ColorSelectMenu' }).exists()).toBe(true)
