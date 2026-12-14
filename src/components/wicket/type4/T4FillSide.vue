@@ -141,7 +141,7 @@ onMounted(async () => {
 .fixed-selection {
   max-width: 600px;
   margin-inline: auto;
-  padding: 16px;
+  padding: 8px 16px;
   border: 2px solid #3b82f6;
   border-radius: 12px;
   background: #eff6ff;
