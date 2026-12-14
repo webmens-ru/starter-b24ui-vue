@@ -4,6 +4,7 @@ import { computed, onMounted, ref, watch } from 'vue'
 import { getMaterialTypes, getMaterialItems, getStandaloneMaterialItems, type MaterialItemDto, type MaterialTypeDto } from '../../app/api/wicket'
 import type { MaterialParameterSelection, ProductRowInstallationRole } from '../../app/api/productRows'
 
+import ColorSelectMenu from '../wicket/shared/ColorSelectMenu.vue'
 import { formatOrderPrice } from './orderPrice'
 
 export interface StandaloneMaterialSubmission {
@@ -190,13 +191,27 @@ onMounted(() => { void loadTypes() })
       <p v-for="parameter in unavailableParameters" :key="parameter.attributeId" role="alert" class="text-sm text-red-700">
         Для обязательного свойства «{{ parameter.name }}» нет доступных значений. Материал нельзя добавить.
       </p>
-      <label v-for="parameter in visibleParameters" :key="parameter.attributeId" class="text-sm text-gray-700">
-        {{ parameter.name }}
-        <select v-model.number="parameterValues[parameter.attributeId]" :data-material-parameter="parameter.attributeId" :aria-label="parameter.name" :disabled="disabled" class="mt-1 block w-full rounded border border-gray-300 px-3 py-2">
+      <div v-for="parameter in visibleParameters" :key="parameter.attributeId" class="space-y-1 text-sm text-gray-700">
+        <label :for="`material-parameter-${parameter.attributeId}`" class="block">
+          {{ parameter.name }}
+        </label>
+        <ColorSelectMenu
+          v-if="parameter.dataType === 'color'"
+          :id="`material-parameter-${parameter.attributeId}`"
+          :model-value="parameterValues[parameter.attributeId] ?? undefined"
+          :items="parameter.required ? parameter.values : [{ id: 0, label: 'Не выбрано' }, ...parameter.values]"
+          :data-material-parameter="parameter.attributeId"
+          :aria-label="parameter.name"
+          :disabled="disabled"
+          placeholder="Выберите цвет"
+          :search-input="{ placeholder: 'Поиск по цвету' }"
+          @update:model-value="parameterValues[parameter.attributeId] = Number($event) || null"
+        />
+        <select v-else :id="`material-parameter-${parameter.attributeId}`" v-model.number="parameterValues[parameter.attributeId]" :data-material-parameter="parameter.attributeId" :aria-label="parameter.name" :disabled="disabled" class="mt-1 block w-full rounded border border-gray-300 px-3 py-2">
           <option :value="null">{{ parameter.required ? 'Выберите значение' : 'Не выбрано' }}</option>
           <option v-for="value in parameter.values" :key="value.id" :value="value.id">{{ value.label }}</option>
         </select>
-      </label>
+      </div>
       <label class="text-sm text-gray-700">Количество
         <input v-model.number="quantity" type="number" min="1" step="1" aria-label="Количество материала" :disabled="disabled" class="mt-1 block w-28 rounded border border-gray-300 px-3 py-2">
       </label>

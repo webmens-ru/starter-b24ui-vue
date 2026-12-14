@@ -1,6 +1,7 @@
 import { flushPromises, mount } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
+import ColorSelectMenu from '../wicket/shared/ColorSelectMenu.vue'
 import AddMaterialProductRow from './AddMaterialProductRow.vue'
 
 const mocks = vi.hoisted(() => ({
@@ -161,7 +162,7 @@ describe('AddMaterialProductRow', () => {
     mocks.getStandaloneMaterialItems.mockResolvedValue([{
       id: 104, name: 'Один материал', article: '', price: 900,
       orderParameters: [{ attributeId: 7, code: 'finish', name: 'Оттенок', dataType: 'color', required: true,
-        values: Array.from({ length: 30 }, (_, index) => ({ id: index + 1, label: `Цвет ${index + 1}` })) }],
+        values: Array.from({ length: 30 }, (_, index) => ({ id: index + 1, label: `Цвет ${index + 1}`, hex: '#F4F4F4' })) }],
     }])
     const wrapper = mountForm({ orderId: 42 })
     await flushPromises()
@@ -171,7 +172,9 @@ describe('AddMaterialProductRow', () => {
     await wrapper.get('[aria-label="Материал"]').setValue('104')
     expect(wrapper.get('[aria-label="Добавить материал в заказ"]').attributes('disabled')).toBeDefined()
     const select = wrapper.get('[data-material-parameter="7"]')
-    expect(select.findAll('option')).toHaveLength(31)
+    const colorMenu = wrapper.getComponent(ColorSelectMenu)
+    expect(colorMenu.props('items')).toHaveLength(30)
+    expect(colorMenu.props('items')[28]).toMatchObject({ id: 29, hex: '#F4F4F4' })
     await select.setValue('29')
     await wrapper.get('[aria-label="Добавить материал в заказ"]').trigger('click')
     expect(wrapper.emitted('submit')?.[0]?.[0]).toMatchObject({ materialItemId: 104, parameters: [{ attributeId: 7, colorId: 29 }] })
