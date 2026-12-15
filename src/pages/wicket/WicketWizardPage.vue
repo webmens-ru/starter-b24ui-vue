@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { loadFillingMaterialGroupLabels } from '../../app/fillingMaterialGroups'
 import { shallowRef, ref, computed, onMounted, onUnmounted, watch, provide, type Component } from 'vue'
 import { useRoute } from 'vue-router'
 import { ru } from '@bitrix24/b24ui-nuxt/locale'
@@ -146,6 +147,7 @@ async function initCalculation(): Promise<void> {
         console.warn('getLocks:', error)
         return []
       }),
+      loadFillingMaterialGroupLabels(),
     ])
     if (!isCurrentInitialization(generation)) return
     calc.addonItems.value = { doorCloser: [], bumper: [], skud: [] }

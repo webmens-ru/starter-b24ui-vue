@@ -1,5 +1,6 @@
-import { describe, expect, it } from 'vitest'
-import { fillingMaterialGroupLabel, isFillingMaterialGroup } from './fillingMaterialGroups'
+import { describe, expect, it, vi } from 'vitest'
+import api from './api'
+import { fillingMaterialGroupLabel, fillingMaterialGroupOptions, isFillingMaterialGroup, loadFillingMaterialGroupLabels } from './fillingMaterialGroups'
 import { readFillingMaterialGroup } from './api/legacyFillingMaterialGroups'
 import { canonicalizeWicketRootSavePayload } from './api/wicketRootSavePayload'
 import { applyWicketApiFieldMappings } from '../stores/wicket/wicketLoadApiApply'
@@ -13,6 +14,31 @@ describe('filling group property boundary', () => {
     expect(fillingMaterialGroupLabel('profnastil')).toBe('Профнастил')
     expect(isFillingMaterialGroup('Сайдинг')).toBe(false)
     expect(fillingMaterialGroupLabel('unknown')).toBe('')
+  })
+  it('loads editable captions without introducing new choices or resolving by title', async () => {
+    const get = vi.spyOn(api, 'get').mockResolvedValueOnce({ data: { data: { items: [
+      { code: 'profnastil', title: 'Общая подпись' },
+      { code: 'siding', title: 'Общая подпись' },
+      { code: 'fence', title: '  ' },
+      { code: 'unsupported', title: 'Несуществующий вид' },
+    ] } } })
+    try {
+      await loadFillingMaterialGroupLabels()
+      expect(fillingMaterialGroupOptions(['siding', 'profnastil'])).toEqual([
+        { value: 'siding', label: 'Общая подпись' },
+        { value: 'profnastil', label: 'Общая подпись' },
+      ])
+      expect(fillingMaterialGroupLabel('fence')).toBe('Штакетник')
+      expect(isFillingMaterialGroup('unsupported')).toBe(false)
+      expect(readFillingMaterialGroup({ materialFacadeGlob: 'Профнастил' }, 'facade')).toBe('profnastil')
+      expect(canonicalizeWicketRootSavePayload({ orderId: 42, productRowId: 7, modelId: '1',
+        materialFacadeGlob: 'profnastil' }).materialFacadeGroupCode).toBe('profnastil')
+      get.mockRejectedValueOnce(new Error('offline'))
+      await loadFillingMaterialGroupLabels()
+      expect(fillingMaterialGroupLabel('profnastil')).toBe('Профнастил')
+    } finally {
+      get.mockRestore()
+    }
   })
   it('prefers modern properties without reviving invalid saved selections', () => {
     expect(readFillingMaterialGroup({ materialFacadeGroupCode: 'sheet', materialFacadeGlob: 'Сайдинг' }, 'facade')).toBe('sheet')

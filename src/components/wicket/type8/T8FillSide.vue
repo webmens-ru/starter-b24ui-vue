@@ -145,7 +145,7 @@ onMounted(async () => {
           <label class="lock-card block" :class="{ selected: calc.materialFacadeGlob.value === 'sheet' }">
             <input v-model="calc.materialFacadeGlob.value" type="radio" name="materialFacadeGroup" value="sheet" class="sr-only" @click="chooseMaterialGroup" />
             <div class="card-content">
-              <span class="block text-center font-semibold">Лист металлический</span>
+              <span class="block text-center font-semibold">{{ fillingMaterialGroupLabel('sheet') }}</span>
             </div>
           </label>
         </div>

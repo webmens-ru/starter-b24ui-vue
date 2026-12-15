@@ -20,13 +20,13 @@ defineExpose({ validateBeforeLeave: (direction?: 'back' | 'forward') =>
 
 const fillSideOptions = fillingSideCountOptions()
 
-const materialOptions = fillingMaterialGroupOptions(['siding', 'profnastil'])
+const materialOptions = computed(() => fillingMaterialGroupOptions(['siding', 'profnastil']))
 
 /** Калитка тип 1: первая сторона (фасад) — только сайдинг (см. бэкенд Type1). */
 const isType1 = computed(() => String(calc.modelId.value) === '1')
 
 const materialFacadeOptions = computed(() =>
-  isType1.value ? fillingMaterialGroupOptions(['siding']) : materialOptions,
+  isType1.value ? fillingMaterialGroupOptions(['siding']) : materialOptions.value,
 )
 
 function clearFacadeSelection() {

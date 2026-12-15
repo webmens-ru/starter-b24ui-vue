@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import type { Component } from 'vue'
+import api from '../../app/api'
 import { useCalculation } from '../../composables/useCalculation'
 import { saveWicketData, recalculate } from '../../app/api/wicket'
 import * as groups from '../../app/fillingMaterialGroups'
@@ -19,6 +20,35 @@ const fillingComponents = import.meta.glob<{ default: Component }>('./type*/*Fil
 const cases = Object.entries(fillingComponents).map(([path, component]) => [path.match(/type(\d+)/)![1]!, component.default] as const)
 
 describe('material provider in filling', () => {
+  it.each(cases)('type %s refreshes directory captions while keeping the available choices', async (modelId, component) => {
+    const facadeCodes = ['siding', 'profnastil', 'fence', 'lamella', 'spSiding', 'louver', 'siding', 'sheet',
+      'profnastil', 'profnastil', 'profnastil'] as const
+    const code = facadeCodes[Number(modelId) - 1]!
+    const displayedCode = modelId === '7' ? 'spSiding' : code
+    const calc = useCalculation()
+    calc.modelId.value = modelId
+    calc.fillSide.value = 1
+    calc.materialFacadeGlob.value = code
+    const wrapper = mount(component, { global: { stubs: ['B24Button'] } })
+    const get = vi.spyOn(api, 'get').mockResolvedValue({ data: { data: { items:
+      groups.fillingMaterialGroupCodes.map(code => ({ code, title: `Подпись ${code}` })) } } })
+    try {
+      await flushPromises()
+      const inputs = () => wrapper.findAll('input[type="radio"]').map(input => input.attributes('value'))
+      const original = inputs()
+      await groups.loadFillingMaterialGroupLabels()
+      await flushPromises()
+      expect(wrapper.text()).toContain(`Подпись ${displayedCode}`)
+      expect(inputs()).toEqual(original)
+      expect(calc.materialFacadeGlob.value).toBe(code)
+    } finally {
+      wrapper.unmount()
+      get.mockResolvedValueOnce({ data: { data: { items: [] } } })
+      await groups.loadFillingMaterialGroupLabels()
+      get.mockRestore()
+    }
+  })
+
   it.each(cases.filter(([id]) => Number(id) <= 5 && id !== '4'))('type %s does not guess invalid yard group when selecting Double', async (modelId, component) => {
     const calc = useCalculation()
     calc.modelId.value = modelId

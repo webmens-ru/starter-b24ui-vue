@@ -63,7 +63,7 @@ async function save() {
   calc.updateOrCreateBlock('filling', [
     { paramCode: 'fillingProvider', name: 'Материал заполнения', value: participantRoleLabel('provide', calc.providesMaterial.value) },
     { paramCode: 'sideCount', name: 'Сторона заполнения',          value: fillingSideCountLabel(calc.fillSide.value) },
-    { paramCode: 'facadeGroup', name: 'Материал заполнения (фасад)', value: fillingMaterialGroupLabel(calc.materialFacadeGlob.value) },
+    { paramCode: 'facadeGroup', name: 'Материал заполнения (фасад)', value: fillingMaterialGroupLabel('spSiding') },
   ], 'Заполнение')
 
   await saveWicketData({
@@ -145,7 +145,7 @@ onMounted(async () => {
           <label class="lock-card block" :class="{ selected: calc.materialFacadeGlob.value === 'siding' }">
             <input v-model="calc.materialFacadeGlob.value" type="radio" name="materialFacadeGroup" value="siding" class="sr-only" @click="chooseMaterialGroup" />
             <div class="card-content">
-              <span class="block text-center font-semibold">SP сайдинг</span>
+              <span class="block text-center font-semibold">{{ fillingMaterialGroupLabel('spSiding') }}</span>
             </div>
           </label>
         </div>

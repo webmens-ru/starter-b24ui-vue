@@ -4,7 +4,7 @@ import { hasInvalidFillingGroupSelection, fillingMaterialGroupLabel, fillingMate
 import { participantRoleLabel } from '../../../app/participantRoles'
 import MaterialProvider from '../MaterialProvider.vue'
 import { saveNoFilling } from '../saveNoFilling'
-import { onMounted } from 'vue'
+import { computed, onMounted } from 'vue'
 import { useCalculation } from '../../../composables/useCalculation'
 import { saveWicketData, recalculate } from '../../../app/api/wicket'
 
@@ -20,7 +20,7 @@ defineExpose({ validateBeforeLeave: (direction?: 'back' | 'forward') =>
 
 const fillSideOptions = fillingSideCountOptions()
 
-const materialOptions = fillingMaterialGroupOptions(['fence'])
+const materialOptions = computed(() => fillingMaterialGroupOptions(['fence']))
 
 function clearFacadeSelection() {
   calc.idFacade.value = ''

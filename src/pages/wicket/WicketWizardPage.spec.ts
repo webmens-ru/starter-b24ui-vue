@@ -10,6 +10,11 @@ import type { WicketRouteDefinition } from './wicketRoute'
 import { type1Route } from './type1Route'
 import WicketMenu from '../../components/WicketMenu.vue'
 
+vi.mock('../../app/fillingMaterialGroups', async importOriginal => ({
+  ...(await importOriginal<typeof import('../../app/fillingMaterialGroups')>()),
+  loadFillingMaterialGroupLabels: vi.fn().mockResolvedValue(undefined),
+}))
+
 const mocks = vi.hoisted(() => ({
   route: { path: '/wicket/type1', query: {} as Record<string, unknown> } as {
     path: string
