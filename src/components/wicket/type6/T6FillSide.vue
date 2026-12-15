@@ -131,11 +131,11 @@ onMounted(async () => {
       <!-- Сторона заполнения (фиксированно: Одна сторона) -->
       <div>
         <h2 class="text-center text-xl font-semibold mb-3">Сторона заполнения</h2>
-        <div class="option-grid">
-          <label class="lock-card" :class="{ selected: calc.fillSide.value === 1 }">
+        <div class="mx-auto w-full max-w-[600px]">
+          <label class="lock-card block" :class="{ selected: calc.fillSide.value === 1 }">
             <input v-model="calc.fillSide.value" type="radio" name="fillingSideCount" :value="1" class="sr-only" @click="chooseFillingSideCount" />
             <div class="card-content">
-              <span class="block text-sm font-semibold text-center">{{ fillingSideCountLabel(1) }}</span>
+              <span class="block text-center font-semibold">{{ fillingSideCountLabel(1) }}</span>
             </div>
           </label>
         </div>
@@ -144,11 +144,11 @@ onMounted(async () => {
       <!-- Материал заполнения (фасад) — фиксированно: Жалюзи -->
       <div>
         <h2 class="text-center text-xl font-semibold mb-3">Материал заполнения (фасад)</h2>
-        <div class="option-grid">
-          <label class="lock-card" :class="{ selected: calc.materialFacadeGlob.value === 'louver' }">
+        <div class="mx-auto w-full max-w-[600px]">
+          <label class="lock-card block" :class="{ selected: calc.materialFacadeGlob.value === 'louver' }">
             <input v-model="calc.materialFacadeGlob.value" type="radio" name="materialFacadeGroup" value="louver" class="sr-only" @click="chooseMaterialGroup" />
             <div class="card-content">
-              <span class="block text-sm font-semibold text-center">{{ fillingMaterialGroupLabel('louver') }}</span>
+              <span class="block text-center font-semibold">{{ fillingMaterialGroupLabel('louver') }}</span>
             </div>
           </label>
         </div>
@@ -159,22 +159,6 @@ onMounted(async () => {
 </template>
 
 <style scoped>
-.option-grid {
-  display: grid;
-  grid-template-columns: 1fr;
-  gap: 12px;
-  padding: 4px;
-}
-
-@media (min-width: 640px) {
-  .option-grid {
-    grid-template-columns: repeat(2, 1fr);
-    min-width: 350px;
-    max-width: 600px;
-    margin-inline: auto;
-  }
-}
-
 .lock-card {
   border: 2px solid #e5e7eb;
   border-radius: 12px;
@@ -189,6 +173,6 @@ onMounted(async () => {
 }
 
 .card-content {
-  padding: 12px;
+  padding: 8px 16px;
 }
 </style>
