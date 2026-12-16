@@ -11,7 +11,7 @@ it('selects by material ID when display names are identical and preserves the sa
     filters: { materials: [], typeOfCoating: [] },
     pagination: { page: 1, pageSize: 100, pageCount: 1, totalCount: 1 },
   }, global: { stubs: ['MaterialFilterMenu'] } })
-  expect(wrapper.findAll('material-filter-menu-stub').map(filter => filter.attributes('label'))).toEqual(['Форма', 'Тип покрытия'])
+  expect(wrapper.findAll('material-filter-menu-stub').map(filter => filter.attributes('label'))).toEqual(['Наименование', 'Форма', 'Тип покрытия'])
   expect(wrapper.findAll('tbody tr')).toHaveLength(2)
   expect(wrapper.findAll('thead th').map(cell => cell.text())).toEqual(['Выбор ↕', 'Наименование ↕', 'Форма ↕', 'Тип покрытия ↕', 'Цена за м² ↓'])
   expect(wrapper.text()).not.toContain('Старое название')
@@ -33,9 +33,9 @@ it('passes model-specific filter URLs and emits coating IDs without using captio
     pagination: { page: 1, pageSize: 100, pageCount: 1, totalCount: 0 },
   }, global: { stubs: ['MaterialFilterMenu'] } })
   const filters = wrapper.findAllComponents({ name: 'MaterialFilterMenu' })
-  expect(filters.map(filter => filter.props('dataKey'))).toEqual(['profnastilForm', 'typeOfCoating'])
+  expect(filters.map(filter => filter.props('dataKey'))).toEqual(['material', 'profnastilForm', 'typeOfCoating'])
   expect(filters[0]!.props('url')).toContain('/type2/')
-  filters[1]!.vm.$emit('update:modelValue', ['707', '708'])
+  filters[2]!.vm.$emit('update:modelValue', ['707', '708'])
   expect(wrapper.emitted('update:filters')?.[0]).toEqual([{ materials: [], typeOfCoating: ['707', '708'] }])
   await wrapper.setProps({ modelId: '1' })
   expect(wrapper.findAllComponents({ name: 'MaterialFilterMenu' })[0]!.props('url')).toContain('/type1/')
@@ -87,24 +87,20 @@ it('loads every catalog page in order and stops when the filter request becomes 
   expect(fetchPage.mock.calls).toEqual([[1]])
 })
 
-it('matches a substring of the displayed name before paginating and preserves the selection', async () => {
-  const saved = { id: 1, material: 'С-8', typeOfCoating: 'Матовый', thickness: 0.45, priceM2: '1200' }
-  const match = { ...saved, id: 2, profileTypeName: 'Металлпрофиль — МП-10', priceM2: '1000' }
+it('emits multiple profile IDs and keeps the selected material while filtering changes', async () => {
+  const saved = { id: 1, profileTypeId: 17, material: 'С-8', typeOfCoating: 'Матовый', thickness: 0.45, priceM2: '1200' }
   const wrapper = mount(ProfnastilMaterialTable, { props: {
-    modelId: '1', rows: [saved, match], selectedRow: saved, loading: false,
+    modelId: '1', rows: [], selectedRow: saved, loading: false,
     filters: { materials: [], typeOfCoating: [] },
-    pagination: { page: 1, pageSize: 1, pageCount: 2, totalCount: 2 },
+    pagination: { page: 1, pageSize: 1, pageCount: 1, totalCount: 0 },
   }, global: { stubs: ['MaterialFilterMenu'] } })
 
-  expect(wrapper.get('tbody').text()).not.toContain('МП-10')
-  const search = wrapper.get('input[aria-label="Наименование"]')
-  await search.setValue('  ПРОФИЛЬ  ')
-  expect(wrapper.get('tbody').text()).toContain('Металлпрофиль — МП-10')
+  const filter = wrapper.findAllComponents({ name: 'MaterialFilterMenu' })[0]!
+  filter.vm.$emit('update:modelValue', ['19', '21'])
+  expect(wrapper.emitted('update:filters')).toEqual([[{ materials: ['19', '21'], typeOfCoating: [] }]])
+  await wrapper.setProps({ filters: { materials: ['19', '21'], typeOfCoating: [] } })
   expect(wrapper.find('tbody tr.selected').exists()).toBe(false)
-  expect(wrapper.emitted('page')).toEqual([[1]])
-  await search.setValue('нет совпадений')
-  expect(wrapper.get('tbody').text()).toContain('Нет данных')
-  await search.setValue('')
-  expect(wrapper.get('tbody tr.selected').text()).toContain('С-8')
   expect(wrapper.emitted('select')).toBeUndefined()
+  await wrapper.setProps({ filters: { materials: [], typeOfCoating: [] } })
+  expect(wrapper.get('tbody tr.selected').text()).toContain('С-8')
 })
