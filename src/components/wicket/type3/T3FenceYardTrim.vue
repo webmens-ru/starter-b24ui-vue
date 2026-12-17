@@ -124,7 +124,7 @@ onMounted(() => { calc.setActivePage('page2_yard_fence_trim'); void load() })
       </div>
     </div>
     <fieldset v-if="!butt" :disabled="loading || saving" class="min-w-0 space-y-4">
-      <legend class="w-full text-center text-xl font-semibold mb-3">Подрезка крайних планок</legend>
+      <legend class="w-full text-center text-xl font-semibold mb-3 wicket-field-heading">Подрезка крайних планок</legend>
       <div class="option-grid wicket-choice-group">
         <label class="lock-card"><input type="radio" class="sr-only" name="yardTrim" data-testid="trim-none" :checked="choice === 'none'" @change="select('none')" /><div class="card-content"><span class="block text-sm font-semibold text-center">Без подрезки</span></div></label>
         <label class="lock-card"><input type="radio" class="sr-only" name="yardTrim" data-testid="trim-edge" :checked="choice === 'edge'" :disabled="!available" @change="select('edge')" /><div class="card-content"><span class="block text-sm font-semibold text-center">С подрезкой</span></div></label>

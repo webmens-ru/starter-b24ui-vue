@@ -217,7 +217,7 @@ onMounted(async () => {
 
       <!-- Готовность проема -->
       <div class="flex flex-col gap-3 items-center w-full text-center">
-        <span class="w-full text-left text-lg font-semibold">{{ OPENING_LABELS.openingCondition }}</span>
+        <span class="w-full text-left text-lg font-semibold wicket-field-heading">{{ OPENING_LABELS.openingCondition }}</span>
         <div class="wicket-choice-group wicket-choice-group-full-width">
           <label class="lock-card">
             <input
@@ -250,7 +250,7 @@ onMounted(async () => {
       <div class="flex flex-col gap-4">
         <!-- Ширина -->
         <div class="flex flex-col gap-1">
-          <label class="font-semibold text-sm" for="width">{{ OPENING_LABELS.width }}</label>
+          <label class="font-semibold text-sm wicket-field-heading" for="width">{{ OPENING_LABELS.width }}</label>
           <input
             id="width"
             v-model="width"
@@ -267,7 +267,7 @@ onMounted(async () => {
 
         <!-- Высота -->
         <div class="flex flex-col gap-1">
-          <label class="font-semibold text-sm" for="height">{{ OPENING_LABELS.height }}</label>
+          <label class="font-semibold text-sm wicket-field-heading" for="height">{{ OPENING_LABELS.height }}</label>
           <input
             id="height"
             v-model="height"
@@ -284,7 +284,7 @@ onMounted(async () => {
 
         <!-- Просвет -->
         <div class="flex flex-col gap-1">
-          <label class="font-semibold text-sm" for="clearance">{{ OPENING_LABELS.clearance }}</label>
+          <label class="font-semibold text-sm wicket-field-heading" for="clearance">{{ OPENING_LABELS.clearance }}</label>
           <input
             id="clearance"
             v-model="clearance"
@@ -299,7 +299,7 @@ onMounted(async () => {
           <span v-if="errClearance" class="text-xs text-red-500">{{ errClearance }}</span>
         </div>
         <div class="flex flex-col gap-1">
-          <label class="font-semibold text-sm" for="opening-note">Примечание</label>
+          <label class="font-semibold text-sm wicket-field-heading" for="opening-note">Примечание</label>
           <textarea id="opening-note" v-model="note" rows="3" maxlength="1000"
             placeholder="Укажите особенности проёма, например уклон или неровности"
             class="w-full resize-y rounded border border-gray-300 bg-white px-3 py-2"

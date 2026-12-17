@@ -317,7 +317,7 @@ onMounted(async () => {
    <LouverMaterialTable :rows="materials" :selected-id="materialId === '' ? null : Number(materialId)" :loading="busy && !materials.length" :disabled="busy" @select="selectMaterial">
     <template #appearance>
      <div v-if="material" class="flex flex-col gap-2">
-      <label class="font-semibold">Цвет</label>
+      <label class="font-semibold wicket-field-heading">Цвет</label>
       <ColorSelectMenu :model-value="colorId === '' ? undefined : colorId" :items="colorItems" placeholder="Выберите цвет" :disabled="busy" @update:model-value="selectColor" />
       <p v-if="!busy && !colorId" role="alert" class="text-sm text-red-700">Выберите цвет</p>
      </div>
@@ -326,8 +326,8 @@ onMounted(async () => {
   </template>
   <template v-else-if="material">
    <template v-if="material.layoutCode === 'planken'">
-    <label class="flex flex-col gap-1">Нижний отступ, мм <input data-test="bottom-gap" :disabled="busy" v-model.number="bottom" class="w-full rounded border border-gray-300 bg-white px-3 py-2" type="number" min="2" max="30" @change="refreshLayout()" /></label>
-    <label class="flex flex-col gap-1">Верхний отступ, мм <input data-test="top-gap" :disabled="busy" v-model.number="top" class="w-full rounded border border-gray-300 bg-white px-3 py-2" type="number" min="0" max="30" @change="refreshLayout()" /></label>
+    <label class="flex flex-col gap-1"><span class="wicket-field-heading">Нижний отступ, мм</span> <input data-test="bottom-gap" :disabled="busy" v-model.number="bottom" class="w-full rounded border border-gray-300 bg-white px-3 py-2" type="number" min="2" max="30" @change="refreshLayout()" /></label>
+    <label class="flex flex-col gap-1"><span class="wicket-field-heading">Верхний отступ, мм</span> <input data-test="top-gap" :disabled="busy" v-model.number="top" class="w-full rounded border border-gray-300 bg-white px-3 py-2" type="number" min="0" max="30" @change="refreshLayout()" /></label>
    </template>
    <p v-else-if="material.layoutCode === 'classic'">Нижний зазор 2 мм</p>
    <template v-if="house">
@@ -348,16 +348,16 @@ onMounted(async () => {
      </div>
     </div>
     <div data-test="manual-fields" class="flex flex-col gap-3">
-     <label class="flex flex-col gap-1">Положение крайнего шага <select class="w-full rounded border border-gray-300 bg-white px-3 py-2" data-test="edge-side" v-model="edgeSide" :disabled="busy" @change="editManual"><option value="top">Вверху</option><option value="bottom">Внизу</option></select></label>
-     <label class="flex flex-col gap-1">Верхний отступ, мм <input class="w-full rounded border border-gray-300 bg-white px-3 py-2" data-test="top-gap" :aria-invalid="draftEdited && manualFieldErrors.top" :class="{ '!border-red-600 text-red-700': draftEdited && manualFieldErrors.top }" v-model.number="top" type="number" step="1" min="0" :max="material.topProfileHeight" :placeholder="topGapRange" :disabled="busy" @input="editManual" /> <span v-if="draftEdited && manualFieldErrors.top" role="alert" class="block text-sm text-red-700">{{ topGapRange ? `Допустимый диапазон: ${topGapRange}` : 'Введите неотрицательное значение' }}</span></label>
+     <label class="flex flex-col gap-1"><span class="wicket-field-heading">Положение крайнего шага</span> <select class="w-full rounded border border-gray-300 bg-white px-3 py-2" data-test="edge-side" v-model="edgeSide" :disabled="busy" @change="editManual"><option value="top">Вверху</option><option value="bottom">Внизу</option></select></label>
+     <label class="flex flex-col gap-1"><span class="wicket-field-heading">Верхний отступ, мм</span> <input class="w-full rounded border border-gray-300 bg-white px-3 py-2" data-test="top-gap" :aria-invalid="draftEdited && manualFieldErrors.top" :class="{ '!border-red-600 text-red-700': draftEdited && manualFieldErrors.top }" v-model.number="top" type="number" step="1" min="0" :max="material.topProfileHeight" :placeholder="topGapRange" :disabled="busy" @input="editManual" /> <span v-if="draftEdited && manualFieldErrors.top" role="alert" class="block text-sm text-red-700">{{ topGapRange ? `Допустимый диапазон: ${topGapRange}` : 'Введите неотрицательное значение' }}</span></label>
      <template v-for="field in edgeSide === 'top' ? ['edge', 'nominal'] : ['nominal', 'edge']" :key="field">
-      <label v-if="field === 'edge'" class="flex flex-col gap-1">Крайний шаг {{ edgeSide === 'top' ? 'сверху' : 'снизу' }}, мм <input class="w-full rounded border border-gray-300 bg-white px-3 py-2" data-test="edge-step" :aria-invalid="draftEdited && manualFieldErrors.step" :class="{ '!border-red-600 text-red-700': draftEdited && manualFieldErrors.step }" v-model.number="edgeStep" type="number" step="1" :min="material.minInstallationStep" :max="material.installationStep" :disabled="busy" @input="editManual" /> <span v-if="draftEdited && manualFieldErrors.step" role="alert" class="block text-sm text-red-700">Введите значение в допустимом диапазоне</span></label>
+      <label v-if="field === 'edge'" class="flex flex-col gap-1"><span class="wicket-field-heading">Крайний шаг {{ edgeSide === 'top' ? 'сверху' : 'снизу' }}, мм</span> <input class="w-full rounded border border-gray-300 bg-white px-3 py-2" data-test="edge-step" :aria-invalid="draftEdited && manualFieldErrors.step" :class="{ '!border-red-600 text-red-700': draftEdited && manualFieldErrors.step }" v-model.number="edgeStep" type="number" step="1" :min="material.minInstallationStep" :max="material.installationStep" :disabled="busy" @input="editManual" /> <span v-if="draftEdited && manualFieldErrors.step" role="alert" class="block text-sm text-red-700">Введите значение в допустимом диапазоне</span></label>
       <label v-else class="flex flex-col gap-1">
-       Шаг между ламелями, мм
+       <span class="wicket-field-heading">Шаг между ламелями, мм</span>
        <input class="w-full rounded border border-gray-300 bg-gray-100 text-gray-700 px-3 py-2" data-test="nominal-step" :value="material.installationStep" readonly />
       </label>
      </template>
-     <label class="flex flex-col gap-1">Нижний отступ, мм <input class="w-full rounded border border-gray-300 bg-white px-3 py-2" data-test="bottom-gap" :aria-invalid="draftEdited && manualFieldErrors.bottom" :class="{ '!border-red-600 text-red-700': draftEdited && manualFieldErrors.bottom }" v-model.number="bottom" type="number" min="2" max="10" placeholder="2–10 мм" step="1" :disabled="busy" @input="editManual" /> <span v-if="draftEdited && manualFieldErrors.bottom" role="alert" class="block text-sm text-red-700">Введите целое число от 2 до 10 мм</span></label>
+     <label class="flex flex-col gap-1"><span class="wicket-field-heading">Нижний отступ, мм</span> <input class="w-full rounded border border-gray-300 bg-white px-3 py-2" data-test="bottom-gap" :aria-invalid="draftEdited && manualFieldErrors.bottom" :class="{ '!border-red-600 text-red-700': draftEdited && manualFieldErrors.bottom }" v-model.number="bottom" type="number" min="2" max="10" placeholder="2–10 мм" step="1" :disabled="busy" @input="editManual" /> <span v-if="draftEdited && manualFieldErrors.bottom" role="alert" class="block text-sm text-red-700">Введите целое число от 2 до 10 мм</span></label>
      <p v-if="validatingManual" role="status">Проверка раскладки…</p>
     </div>
     <div v-if="!busy && !error && !draftEdited && !options.length">

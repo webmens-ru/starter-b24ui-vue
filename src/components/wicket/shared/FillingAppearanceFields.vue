@@ -195,7 +195,7 @@ onBeforeUnmount(() => {
 <template>
   <div class="appearance-fields" :class="{ single: showManufacturer === false, 'full-width': fullWidth }">
     <label v-if="showManufacturer !== false" class="appearance-field">
-      <span class="font-semibold">Производитель</span>
+      <span class="font-semibold wicket-field-heading">Производитель</span>
       <B24SelectMenu
         data-testid="appearance-manufacturer"
         :model-value="selectedManufacturerId"
@@ -209,7 +209,7 @@ onBeforeUnmount(() => {
     </label>
 
     <label class="appearance-field">
-      <span class="font-semibold">Цвет</span>
+      <span class="font-semibold wicket-field-heading">Цвет</span>
       <ColorSelectMenu
         data-testid="appearance-color"
         :aria-invalid="optionsReady && !loading && !colorValid"

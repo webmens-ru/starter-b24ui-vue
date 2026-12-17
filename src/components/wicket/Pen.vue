@@ -334,7 +334,7 @@ onMounted(async () => {
     <p v-if="error" class="text-sm text-red-600" role="alert">{{ error }}</p>
     <template v-if="configuration">
       <section v-for="(side, index) in sides" :key="side.code" class="flex flex-col gap-3">
-        <h2 class="text-lg font-semibold">{{ side.label }}</h2>
+        <h2 class="text-lg font-semibold wicket-field-heading">{{ side.label }}</h2>
         <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4 wicket-choice-group" role="group" :aria-label="side.label">
           <button v-for="option in ADDITIONAL_PEN_MODES" :key="option.value" type="button"
             :data-testid="`pen-mode-${side.code}-${option.value}`"
@@ -345,7 +345,7 @@ onMounted(async () => {
           </button>
         </div>
         <label v-if="additionalPenModeHasNote(side.mode)" class="flex flex-col gap-2">
-          <span class="font-semibold">Примечание</span>
+          <span class="font-semibold wicket-field-heading">Примечание</span>
           <textarea v-model="side.note" required :aria-invalid="isNoteMissing(side)" rows="4" maxlength="1000" :name="`${side.code}-pen-note`"
             :placeholder="side.mode === 'custom' ? 'Опишите форму, размеры и крепление нестандартной ручки' : 'Укажите модель, размеры и крепление ручки заказчика'"
             class="w-full rounded border border-gray-300 bg-white px-3 py-2 aria-invalid:border-red-500" @input="changed" />
@@ -358,7 +358,7 @@ onMounted(async () => {
     <template v-else>
       <template v-for="(side, index) in sides" :key="side.code">
       <section v-if="isCurrentCatalogSide(side) && usesCatalog(side)" class="flex flex-col gap-3">
-        <h2 v-if="!catalogSide" class="text-center text-lg font-semibold">{{ side.label }}</h2>
+        <h2 v-if="!catalogSide" class="text-center text-lg font-semibold wicket-field-heading">{{ side.label }}</h2>
         <input v-model="catalogSearch[side.code]" type="search"
           :aria-label="side.code === 'street' ? 'Поиск ручки с улицы' : 'Поиск ручки со двора'"
           placeholder="Поиск по названию ручки"
@@ -416,7 +416,7 @@ onMounted(async () => {
                     </p>
                     <label v-else-if="pen.mountingType === 'threaded'
                       && pen.colors.length > (pen.canUseFrameColor ? 0 : 1)" class="flex flex-col gap-2">
-                      <span class="font-semibold">Цвет ручки</span>
+                      <span class="font-semibold wicket-field-heading">Цвет ручки</span>
                       <ColorSelectMenu :data-testid="`${side.code}-pen-color`"
                         :model-value="side.colorId ?? (pen.canUseFrameColor ? 'frame' : undefined)"
                         :items="colorItems(pen)" :aria-required="!pen.canUseFrameColor"

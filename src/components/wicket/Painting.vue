@@ -345,7 +345,7 @@ onMounted(async () => { calc.setActivePage(primerStep.value ? 'page_priming' : '
           </table>
         </div>
       </div>
-      <label v-if="!customerPaint && !tableMode && !individual" class="flex flex-col gap-2"><span class="font-semibold">Цвет рамы</span>
+      <label v-if="!customerPaint && !tableMode && !individual" class="flex flex-col gap-2"><span class="font-semibold wicket-field-heading">Цвет рамы</span>
         <ColorSelectMenu data-testid="paint-color" :aria-invalid="!!selectedPaint?.isFixedColor && !selectedColor && !unchangedUnavailable" :model-value="draftColorId == null ? '' : String(draftColorId)" :items="colorItems" value-key="id" placeholder="Выберите цвет" :disabled="loading || saving || !selectedPaint" @update:model-value="onColorChange($event ?? null)" />
         <span v-if="submitted && selectedPaint?.isFixedColor && !selectedColor && !unchangedUnavailable" role="alert" class="text-sm text-red-600">Выберите цвет из списка.</span>
       </label>
@@ -354,7 +354,7 @@ onMounted(async () => { calc.setActivePage(primerStep.value ? 'page_priming' : '
       <div v-if="primerStep && (error || catalogError)" role="alert" class="text-red-600 whitespace-pre-line">{{ error || catalogError }}<B24Button v-if="catalogError" label="Повторить загрузку" :disabled="saving" @click="load" /></div>
       <p v-if="primerStep && !loading && !selectedPaint && !customerPaint">Сначала выберите краску на предыдущем шаге.</p>
       <div v-if="primerStep && (selectedPaint || customerPaint)" class="flex flex-col gap-2">
-        <p class="font-semibold">Грунтовка (необязательно)</p>
+        <p class="font-semibold wicket-field-heading">Грунтовка (необязательно)</p>
         <p v-if="!primers.length">Для выбранной краски совместимые грунтовки не заданы.</p>
         <template v-else>
           <input v-model="primerSearch" type="search" aria-label="Поиск по названию грунтовки"

@@ -384,7 +384,7 @@ onMounted(async () => {
     >
       <template #appearance>
         <div class="flex flex-col gap-2">
-          <label class="font-semibold">Цвет</label>
+          <label class="font-semibold wicket-field-heading">Цвет</label>
           <ColorSelectMenu
             :model-value="selectedColorId ?? undefined"
             value-key="id"

@@ -12,7 +12,7 @@ const options = fillingOrientationOptions().map(option => ({ ...option,
 
 <template>
   <section>
-    <h2 class="text-center text-xl font-semibold mb-3">Расположение полотна</h2>
+    <h2 class="text-center text-xl font-semibold mb-3 wicket-field-heading">Расположение полотна</h2>
     <p v-if="!isFillingOrientation(selected)" role="alert">Выберите расположение полотна.</p>
     <!-- Варианты -->
     <div class="polotno-grid">

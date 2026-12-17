@@ -240,7 +240,7 @@ defineExpose({ validateBeforeLeave })
 
         <template v-if="showSelection">
           <div>
-            <h2 class="text-lg font-semibold mb-2 text-center">{{ isMulti ? 'Модели' : 'Модель' }}</h2>
+            <h2 class="text-lg font-semibold mb-2 text-center wicket-field-heading">{{ isMulti ? 'Модели' : 'Модель' }}</h2>
 
             <template v-if="isMulti">
               <div class="overflow-x-auto">

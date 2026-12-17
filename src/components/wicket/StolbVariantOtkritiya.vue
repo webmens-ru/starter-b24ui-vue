@@ -541,7 +541,7 @@ onMounted(async () => {
         <p v-if="calc.postsPresenceProblem.value" role="alert" class="text-red-600">{{ calc.postsPresenceProblem.value.message }}</p>
         <p v-else-if="submitted && postsChoice === null" role="alert" class="text-red-600">Выберите наличие столбов</p>
         <div v-if="effectivePosts === 0" class="w-full space-y-2">
-          <label for="specialPostsNote" class="block text-sm font-semibold">Примечание</label>
+          <label for="specialPostsNote" class="block text-sm font-semibold wicket-field-heading">Примечание</label>
           <textarea
             id="specialPostsNote"
             :placeholder="postsChoice === 'special' ? 'Укажите размеры, профиль и особенности изготовления нестандартных столбов' : 'Укажите, к чему и как крепить калитку'"
@@ -556,7 +556,7 @@ onMounted(async () => {
           <p v-if="postsNoteError" role="alert" class="text-sm text-red-500">Заполните примечание</p>
         </div>
         <div v-show="showStolbList" class="stolb-select-wrap">
-          <span class="text-sm font-semibold whitespace-nowrap">Столб</span>
+          <span class="text-sm font-semibold whitespace-nowrap wicket-field-heading">Столб</span>
           <div class="select-full-width">
             <B24SelectMenu
               v-model="stolbId"
@@ -609,7 +609,7 @@ onMounted(async () => {
       <!-- Перемычка -->
       <div v-show="showPeremichka" class="flex flex-col items-start gap-2 w-full">
         <div class="peremichka-select-wrap">
-          <span class="text-sm font-semibold whitespace-nowrap">Перемычка</span>
+          <span class="text-sm font-semibold whitespace-nowrap wicket-field-heading">Перемычка</span>
           <div class="select-full-width">
             <B24SelectMenu
               v-model="peremichkaPolozheniyeId"
@@ -628,7 +628,7 @@ onMounted(async () => {
         <p v-if="jumperProblem" role="alert" class="text-red-600">{{ jumperProblem }}</p>
         <p v-else-if="missingJumper" role="alert" class="text-red-600">Выберите положение перемычки</p>
         <div v-show="showSortament" class="peremichka-select-wrap">
-          <span class="text-sm font-semibold whitespace-nowrap">Труба</span>
+          <span class="text-sm font-semibold whitespace-nowrap wicket-field-heading">Труба</span>
           <div class="select-full-width">
             <B24SelectMenu
               v-model="assortmentJumperId"

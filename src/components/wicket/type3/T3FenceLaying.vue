@@ -155,7 +155,7 @@ onMounted(() => {
       <button v-if="!options.length" class="underline ml-2" @click="load">Повторить загрузку</button>
     </div>
     <fieldset :disabled="loading || saving" class="min-w-0 space-y-4">
-      <legend class="w-full text-center text-xl font-semibold mb-3">Способ укладки</legend>
+      <legend class="w-full text-center text-xl font-semibold mb-3 wicket-field-heading">Способ укладки</legend>
       <div class="option-grid wicket-choice-group">
         <label class="lock-card">
           <input type="radio" class="sr-only" name="fenceLaying" data-testid="laying-butt" :checked="mode === 'butt'" :disabled="!options.some(option => option.gapMm === 0)" @change="changeMode('butt')" />
@@ -167,7 +167,7 @@ onMounted(() => {
         </label>
       </div>
       <label v-if="mode === 'gap'" class="laying-details flex flex-col gap-2">
-        <span class="font-semibold">Зазор между штакетинами</span>
+        <span class="font-semibold wicket-field-heading">Зазор между штакетинами</span>
         <select class="rounded border border-gray-300 bg-white px-3 py-2" data-testid="type3-gap-select" :value="selectedId ?? ''" @change="changeGap">
           <option value="">Выберите зазор</option>
           <option v-for="option in positiveOptions" :key="option.id" :value="option.id">{{ option.label }} — {{ option.quantity }} шт.</option>

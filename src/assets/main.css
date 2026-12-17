@@ -110,3 +110,19 @@
 #app [data-missing-choice="true"] > .lock-card {
   border-color: #ef4444;
 }
+
+/* Captions immediately above wizard inputs and choice groups. */
+#app .wicket-field-heading {
+  display: block;
+  margin-block: 0 4px;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+#app :has(> .wicket-field-heading) {
+  row-gap: 0;
+}
+
+#app .wicket-field-heading + :is(.wicket-choice-group, .polotno-grid, .net-cards-row) {
+  padding-block-start: 0;
+}

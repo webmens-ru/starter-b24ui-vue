@@ -581,7 +581,7 @@ onMounted(async () => {
       <p v-if="validationAttempted && !isFrameSubtypeCode(shieldType)" role="alert" class="text-sm text-red-700">Выберите тип щита</p>
 
       <div v-if="showSidePart" class="flex flex-col gap-3">
-        <span class="font-semibold text-sm">Расположение решётки</span>
+        <span class="font-semibold text-sm wicket-field-heading">Расположение решётки</span>
         <div class="grille-location-cards wicket-choice-group" :data-missing-choice="!isGrilleSide(grilleLocation) || undefined">
           <label
             v-for="opt in grilleLocationOptions"
@@ -635,7 +635,7 @@ onMounted(async () => {
         </div>
         <template v-if="showHeightTop">
           <div v-if="showInputTop" class="flex flex-col gap-2">
-            <label class="font-semibold text-sm whitespace-nowrap" for="heightTopPartCustom">
+            <label class="font-semibold text-sm whitespace-nowrap wicket-field-heading" for="heightTopPartCustom">
               Высота верхней части (мм)
             </label>
             <input
@@ -660,7 +660,7 @@ onMounted(async () => {
             class="w-full p-3 rounded-lg"
             :class="(missingUpperNet || invalidTopDimension) ? 'ring-2 ring-red-500 bg-red-50' : ''"
           >
-            <p class="font-semibold text-sm mb-2">Выберите сетку верхней части</p>
+            <p class="font-semibold text-sm mb-2 wicket-field-heading">Выберите сетку верхней части</p>
             <div class="net-cards-row">
               <div
                 v-for="net in horizontalNetItems"
@@ -712,7 +712,7 @@ onMounted(async () => {
         </div>
         <template v-if="showHeightLower">
           <div v-if="showInputLower" class="flex flex-col gap-2">
-            <label class="font-semibold text-sm whitespace-nowrap" for="heightLowerPartCustom">
+            <label class="font-semibold text-sm whitespace-nowrap wicket-field-heading" for="heightLowerPartCustom">
               Высота нижней части (мм)
             </label>
             <input
@@ -736,7 +736,7 @@ onMounted(async () => {
             class="w-full p-3 rounded-lg"
             :class="(missingLowerNet || invalidLowerDimension) ? 'ring-2 ring-red-500 bg-red-50' : ''"
           >
-            <p class="font-semibold text-sm mb-2">Выберите сетку нижней части</p>
+            <p class="font-semibold text-sm mb-2 wicket-field-heading">Выберите сетку нижней части</p>
             <div class="net-cards-row">
               <div
                 v-for="net in horizontalNetItems"
@@ -767,7 +767,7 @@ onMounted(async () => {
 
       <!-- Ширина боковой решётки (Тип_4) -->
       <div v-if="showSidePart" class="flex flex-col gap-3">
-        <span class="font-semibold text-sm">Ширина сетки боковой решётки</span>
+        <span class="font-semibold text-sm wicket-field-heading">Ширина сетки боковой решётки</span>
         <div class="provider-cards-grid wicket-choice-group">
           <label
             v-for="opt in providerOptions"
@@ -789,7 +789,7 @@ onMounted(async () => {
         </div>
         <template v-if="showSidePart">
           <div v-if="showInputSide" class="flex flex-col gap-2">
-            <label class="font-semibold text-sm whitespace-nowrap" for="widthSidePartCustom">
+            <label class="font-semibold text-sm whitespace-nowrap wicket-field-heading" for="widthSidePartCustom">
               Ширина боковой решётки (мм)
             </label>
             <input
@@ -811,7 +811,7 @@ onMounted(async () => {
             class="w-full mt-2 p-3 rounded-lg"
             :class="(missingSideNet || errWidthSide) ? 'ring-2 ring-red-500 bg-red-50' : ''"
           >
-            <p class="font-semibold text-sm mb-2">Выберите сетку боковой части</p>
+            <p class="font-semibold text-sm mb-2 wicket-field-heading">Выберите сетку боковой части</p>
             <div class="net-cards-row">
               <div
                 v-for="net in netItems"
@@ -840,7 +840,7 @@ onMounted(async () => {
       </div>
 
       <div v-if="showCustomerNetNote" class="space-y-2">
-        <label for="customerNetNote" class="block text-sm font-semibold">Примечание</label>
+        <label for="customerNetNote" class="block text-sm font-semibold wicket-field-heading">Примечание</label>
         <textarea
           id="customerNetNote"
           :placeholder="netNotePlaceholder"

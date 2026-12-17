@@ -56,10 +56,10 @@ function select(paintId: number, colorId: number): void {
 <template>
   <div class="flex flex-col gap-3">
     <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-      <label class="flex flex-col gap-2"><span class="font-semibold">Тип краски</span>
+      <label class="flex flex-col gap-2"><span class="font-semibold wicket-field-heading">Тип краски</span>
         <B24SelectMenu v-model="typeFilter" data-testid="paint-type-filter" :items="typeItems" value-key="id" :search-input="{ placeholder: 'Поиск типа краски' }" class="w-full" :disabled="disabled" />
       </label>
-      <label class="flex flex-col gap-2"><span class="font-semibold">Цвет</span>
+      <label class="flex flex-col gap-2"><span class="font-semibold wicket-field-heading">Цвет</span>
         <input v-model="colorFilter" type="search" data-testid="paint-color-filter" placeholder="Часть названия или RAL-кода" class="w-full h-[34px] rounded-md border border-gray-200 bg-white px-3 text-base placeholder:text-gray-400 focus:outline-none focus:ring-1 focus:ring-blue-500" :disabled="disabled" />
       </label>
     </div>

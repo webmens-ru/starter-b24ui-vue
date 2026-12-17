@@ -294,7 +294,7 @@ onMounted(async () => {
                   </div>
                   <div class="cover-strip-fields grid gap-4">
                     <div class="flex min-w-0 flex-col gap-2">
-                      <label :for="`cover-strip-material-${index}`" class="font-semibold">Материал</label>
+                      <label :for="`cover-strip-material-${index}`" class="font-semibold wicket-field-heading">Материал</label>
                       <B24SelectMenu :b24ui="selectMenuUi" :content="{ align: 'start' }"
                         :id="`cover-strip-material-${index}`" class="w-full" data-material :disabled="editing !== null && (editing !== index || pendingSaves > 0)"
                         :model-value="row.materialItemId ?? undefined" :items="materialOptions" value-key="id"
@@ -303,7 +303,7 @@ onMounted(async () => {
                       <p v-if="submitted && row.materialItemId === null" role="alert" class="text-sm text-red-600">Выберите материал</p>
                     </div>
                     <div v-for="definition in itemFor(row.materialItemId)?.orderParameters.filter(def => def.code === 'color' && def.dataType === 'color') ?? []" :key="definition.attributeId" class="flex flex-col gap-2">
-                      <label :for="`cover-strip-color-${index}-${definition.attributeId}`" class="font-semibold">{{ definition.name }}</label>
+                      <label :for="`cover-strip-color-${index}-${definition.attributeId}`" class="font-semibold wicket-field-heading">{{ definition.name }}</label>
                       <ColorSelectMenu
                         :id="`cover-strip-color-${index}-${definition.attributeId}`" class="w-full" data-color :disabled="editing !== null && (editing !== index || pendingSaves > 0)"
                         :model-value="row.parameters.find(p => p.attributeId === definition.attributeId)?.colorId ?? undefined"
@@ -314,7 +314,7 @@ onMounted(async () => {
                     </div>
                   </div>
                   <label class="flex flex-col gap-2">
-                    <span class="font-semibold">Примечание</span>
+                    <span class="font-semibold wicket-field-heading">Примечание</span>
                     <textarea v-model="row.note" data-note :name="`cover-strip-note-${index + 1}`"
                       rows="1" :disabled="editing !== null && (editing !== index || pendingSaves > 0)" :maxlength="COVER_STRIP_NOTE_MAX_LENGTH"
                       placeholder="Укажите особенности установки этого нащельника" class="w-full resize-y rounded border border-gray-300 bg-white px-3 py-2"

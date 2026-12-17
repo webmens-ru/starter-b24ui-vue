@@ -125,11 +125,11 @@ onMounted(async () => {
     <div v-if="calc.fillSide.value !== 0" class="flex flex-col gap-6 mt-4">
 
       <div>
-        <h2 class="text-center text-xl font-semibold mb-3">Сторона заполнения</h2>
+        <h2 class="text-center text-xl font-semibold mb-3 wicket-field-heading">Сторона заполнения</h2>
         <p class="fixed-selection wicket-choice-single" data-testid="lamella-side-count">{{ fillingSideCountLabel(1) }}</p>
       </div>
       <div>
-        <h2 class="text-center text-xl font-semibold mb-3">Материал заполнения</h2>
+        <h2 class="text-center text-xl font-semibold mb-3 wicket-field-heading">Материал заполнения</h2>
         <p class="fixed-selection wicket-choice-single" data-testid="lamella-material">{{ fillingMaterialGroupLabel('lamella') }}</p>
       </div>
 

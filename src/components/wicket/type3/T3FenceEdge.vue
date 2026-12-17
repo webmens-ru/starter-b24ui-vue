@@ -81,7 +81,7 @@ defineExpose({ validateBeforeLeave: () => {
       <B24Button label="Далее" color="air-secondary" :disabled="saving || disabled || !edgeValid" @click="next" />
     </div>
     <div class="flex min-w-0 flex-col gap-1.5 px-1 py-2" :class="{ 'max-w-[600px] mx-auto': !embedded }">
-      <label :for="`fence-edge-${side}`" class="font-semibold">Форма края</label>
+      <label :for="`fence-edge-${side}`" class="font-semibold wicket-field-heading">Форма края</label>
       <ColorSelectMenu
         :id="`fence-edge-${side}`"
         aria-label="Форма края"

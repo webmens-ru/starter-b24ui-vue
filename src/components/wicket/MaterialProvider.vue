@@ -100,7 +100,7 @@ const choice = computed({
   <RaspolozheniyePolotna v-if="showOrientation" :selected="calc.raspolozheniyePolotna.value"
     :saving="busy" @select="selectOrientation" />
   <fieldset :disabled="busy" class="min-w-0">
-    <legend class="w-full text-center text-xl font-semibold mb-3">Материал заполнения</legend>
+    <legend class="w-full text-center text-xl font-semibold mb-3 wicket-field-heading">Материал заполнения</legend>
     <div class="provider-options flex flex-wrap justify-center gap-3 wicket-choice-group">
       <label v-for="option in options" :key="option.value" class="provider-card">
         <input v-model="choice" name="providesMaterial" type="radio" :value="option.value" class="sr-only" @change="persist" />
@@ -108,7 +108,7 @@ const choice = computed({
       </label>
     </div>
     <div v-if="calc.showCustomerFillingNote.value" class="mt-4 space-y-2">
-      <label for="customerFillingNote" class="block text-sm font-semibold">Примечание</label>
+      <label for="customerFillingNote" class="block text-sm font-semibold wicket-field-heading">Примечание</label>
       <textarea
         id="customerFillingNote"
         placeholder="Укажите материал заказчика, его размеры или требования к монтажу"

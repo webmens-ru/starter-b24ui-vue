@@ -7,7 +7,7 @@ const emit = defineEmits<{ change: [] }>()
 
 <template>
   <fieldset :disabled="disabled" class="min-w-0">
-    <legend class="w-full text-center text-xl font-semibold mb-3">{{ title }}</legend>
+    <legend class="w-full text-center text-xl font-semibold mb-3 wicket-field-heading">{{ title }}</legend>
     <div class="option-grid wicket-choice-group">
       <label v-for="option in options" :key="option.value" class="provider-card">
         <input v-model="model" :name="name" type="radio" :value="option.value" class="sr-only" @change="emit('change')" />

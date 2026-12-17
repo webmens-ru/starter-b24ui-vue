@@ -323,7 +323,7 @@ const displayedRows = computed(() => {
             <tr v-if="isSelected(row)" class="bg-gray-50">
               <td :colspan="columns.length">
                 <div class="flex flex-col gap-2">
-                  <label class="font-semibold">Цвет ламелей</label>
+                  <label class="font-semibold wicket-field-heading">Цвет ламелей</label>
                   <ColorSelectMenu :model-value="selectedColorId" :items="colorItems" :disabled="savingSelection" placeholder="Выберите цвет" @update:model-value="selectColor" />
                   <p v-if="colorAttempted && (!calc.colorFacadeId.value && !calc.colorFacade.value)" role="alert" class="text-sm text-red-700">Выберите цвет</p>
                   <p v-if="!selectedColorId && calc.colorFacade.value" class="text-sm text-gray-500">Сохранённый цвет — {{ calc.colorFacade.value }}</p>
