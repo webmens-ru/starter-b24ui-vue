@@ -110,12 +110,16 @@ function recover(target: 'material' | 'size'): void {
  leavingBack = true
  emit('recover', target)
 }
-function houseProposalText(item: LouverLayoutOption): string {
- switch (item.houseOptionCode) {
-  case 'top_gap': return `Предлагаем установить верхний отступ ${item.topGap} мм, оставив нижний 2 мм.`
-  case 'bottom_gap': return `Предлагаем увеличить нижний отступ до ${item.bottomGap} мм. Верхний отступ составит ${item.topGap} мм.`
-  default: return `Предлагаем добавить одну целую ламель и уменьшить только ${item.edgeStepSide === 'top' ? 'верхний' : 'нижний'} крайний шаг до ${item.edgeStep} мм. Остальные шаги останутся номинальными.`
- }
+function houseProposalRows(item: LouverLayoutOption, installationStep: number) {
+ const edge = item.edgeStep == null ? [] : [[`Крайний шаг ${item.edgeStepSide === 'top' ? 'сверху' : 'снизу'}`, `${item.edgeStep} мм`]]
+ return [
+  ['Количество ламелей', `${item.lamellaCount} шт`],
+  ['Верхний отступ', `${item.topGap} мм`],
+  ...(item.edgeStepSide === 'top' ? edge : []),
+  ['Шаг между ламелями', `${installationStep} мм`],
+  ...(item.edgeStepSide !== 'top' ? edge : []),
+  ['Нижний отступ', `${item.bottomGap} мм`],
+ ]
 }
 async function accept(item: LouverLayoutOption): Promise<void> {
  if (busy.value || !isCurrent()) return
@@ -318,11 +322,17 @@ onMounted(async () => {
    </template>
    <p v-else-if="material.layoutCode === 'classic'">Нижний зазор: 2 мм</p>
    <template v-if="house">
-    <div v-for="item in options" :key="item.houseOptionCode" class="rounded border border-gray-200 py-2 px-1 flex flex-col gap-3">
-     <p>{{ houseProposalText(item) }}</p>
-     <p>{{ item.lamellaCount }} ламелей · нижний отступ {{ item.bottomGap }} мм · верхний отступ {{ item.topGap }} мм</p>
-     <p v-if="item.edgeStep != null">Крайний шаг {{ item.edgeStep }} мм · {{ item.edgeStepSide === 'top' ? 'сверху' : 'снизу' }}</p>
-     <B24Button color="air-primary" :data-test="'accept-' + item.houseOptionCode" :label="persisted && houseCode === item.houseOptionCode ? 'Согласовано' : 'Согласиться'" :disabled="busy" @click="accept(item)" />
+    <div v-if="options.length" class="grid grid-cols-1 gap-3" :class="{ 'sm:grid-cols-2': options.length === 2, 'sm:grid-cols-3': options.length >= 3 }" data-test="house-proposals">
+     <div v-for="item in options" :key="item.houseOptionCode" class="flex flex-col gap-3 rounded border border-gray-200 p-3" data-test="house-proposal">
+      <h3 class="font-semibold">Предлагаем</h3>
+      <dl class="flex flex-col gap-1">
+       <div v-for="[label, value] in houseProposalRows(item, material.installationStep)" :key="label" class="flex flex-wrap gap-x-2">
+        <dt>{{ label }}</dt>
+        <dd>{{ value }}</dd>
+       </div>
+      </dl>
+      <B24Button class="mt-auto" color="air-primary" :data-test="'accept-' + item.houseOptionCode" :label="persisted && houseCode === item.houseOptionCode ? 'Согласовано' : 'Согласиться'" :disabled="busy" @click="accept(item)" />
+     </div>
     </div>
     <div data-test="manual-fields" class="flex flex-col gap-3">
      <label class="flex flex-col gap-1">Положение крайнего шага <select class="w-full rounded border border-gray-300 bg-white px-3 py-2" data-test="edge-side" v-model="edgeSide" :disabled="busy" @change="editManual"><option value="top">Вверху</option><option value="bottom">Внизу</option></select></label>
