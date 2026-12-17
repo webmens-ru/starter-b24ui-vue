@@ -605,7 +605,7 @@ onMounted(async () => {
               @change="onProviderTopChange"
             />
             <div class="card-content">
-              <span class="block text-sm font-semibold text-center">{{ opt.label }}</span>
+              <span class="block text-[14px] font-semibold text-center">{{ opt.label }}</span>
             </div>
           </label>
         </div>
@@ -679,7 +679,7 @@ onMounted(async () => {
               @change="onProviderLowerChange"
             />
             <div class="card-content">
-              <span class="block text-sm font-semibold text-center">{{ opt.label }}</span>
+              <span class="block text-[14px] font-semibold text-center">{{ opt.label }}</span>
             </div>
           </label>
         </div>
@@ -753,7 +753,7 @@ onMounted(async () => {
               @change="onProviderSideChange"
             />
             <div class="card-content">
-              <span class="block text-sm font-semibold text-center">{{ opt.label }}</span>
+              <span class="block text-[14px] font-semibold text-center">{{ opt.label }}</span>
             </div>
           </label>
         </div>
