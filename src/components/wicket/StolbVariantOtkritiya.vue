@@ -125,6 +125,7 @@ function pipeItems(options: PipeOption[], id: string, name: string) {
   }
   return items
 }
+const selectMenuUi = { content: 'w-[var(--reka-combobox-trigger-width)]', viewport: 'w-full' }
 const stolbSelectItems = computed(() => pipeItems(stolbOptions.value, stolbId.value, calc.stolbName.value))
 const peremichkaSelectItems = computed(() => {
   const items = peremichkaOptions.value.map(o => ({ id: String(o.id), label: o.name, disabled: false }))
@@ -555,6 +556,8 @@ onMounted(async () => {
           <div class="select-full-width">
             <B24SelectMenu
               v-model="stolbId"
+              :b24ui="selectMenuUi"
+              :content="{ align: 'start' }"
               :aria-invalid="!stolbId"
               value-key="id"
               :items="stolbSelectItems"
@@ -606,6 +609,8 @@ onMounted(async () => {
           <div class="select-full-width rounded-lg" :class="{ 'ring-1 ring-red-500': missingJumper }">
             <B24SelectMenu
               v-model="peremichkaPolozheniyeId"
+              :b24ui="selectMenuUi"
+              :content="{ align: 'start' }"
               :aria-invalid="missingJumper"
               value-key="id"
               :items="peremichkaSelectItems"
@@ -623,6 +628,8 @@ onMounted(async () => {
           <div class="select-full-width rounded-lg" :class="{ 'ring-1 ring-red-500': missingJumperPipe }">
             <B24SelectMenu
               v-model="assortmentJumperId"
+              :b24ui="selectMenuUi"
+              :content="{ align: 'start' }"
               :aria-invalid="missingJumperPipe"
               value-key="id"
               :items="sortamentSelectItems"
