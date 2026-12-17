@@ -334,7 +334,7 @@ onMounted(async () => {
        <input class="w-full rounded border border-gray-300 bg-gray-100 text-gray-700 px-3 py-2" data-test="nominal-step" :value="material.installationStep" readonly />
       </label>
      </template>
-     <label class="flex flex-col gap-1">Нижний отступ, мм (2–10) <input class="w-full rounded border border-gray-300 bg-white px-3 py-2" data-test="bottom-gap" :aria-invalid="draftEdited && manualFieldErrors.bottom" :class="{ '!border-red-600 text-red-700': draftEdited && manualFieldErrors.bottom }" v-model.number="bottom" type="number" min="2" max="10" step="1" :disabled="busy" @input="editManual" /> <span v-if="draftEdited && manualFieldErrors.bottom" role="alert" class="block text-sm text-red-700">Введите значение в допустимом диапазоне</span></label>
+     <label class="flex flex-col gap-1">Нижний отступ, мм <input class="w-full rounded border border-gray-300 bg-white px-3 py-2" data-test="bottom-gap" :aria-invalid="draftEdited && manualFieldErrors.bottom" :class="{ '!border-red-600 text-red-700': draftEdited && manualFieldErrors.bottom }" v-model.number="bottom" type="number" min="2" max="10" placeholder="2–10 мм" step="1" :disabled="busy" @input="editManual" /> <span v-if="draftEdited && manualFieldErrors.bottom" role="alert" class="block text-sm text-red-700">Введите целое число от 2 до 10 мм</span></label>
      <p>Ламели целые, без подрезки.</p>
      <p v-if="validatingManual" role="status">Проверка раскладки…</p>
      <template v-if="manualOption">
