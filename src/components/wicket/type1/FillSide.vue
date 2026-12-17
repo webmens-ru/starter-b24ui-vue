@@ -175,7 +175,7 @@ onMounted(async () => {
               @change="onFillSideChange"
             />
             <div class="card-content">
-              <span class="block text-sm font-semibold text-center">{{ opt.label }}</span>
+              <span class="block text-[14px] font-semibold text-center">{{ opt.label }}</span>
             </div>
           </label>
         </div>
@@ -198,7 +198,7 @@ onMounted(async () => {
               @change="onMaterialFacadeChange"
             />
             <div class="card-content">
-              <span class="block text-sm font-semibold text-center">{{ opt.label }}</span>
+              <span class="block text-[14px] font-semibold text-center">{{ opt.label }}</span>
             </div>
           </label>
         </div>
@@ -221,7 +221,7 @@ onMounted(async () => {
               @change="onMaterialYardChange"
             />
             <div class="card-content">
-              <span class="block text-sm font-semibold text-center">{{ opt.label }}</span>
+              <span class="block text-[14px] font-semibold text-center">{{ opt.label }}</span>
             </div>
           </label>
         </div>
@@ -233,22 +233,17 @@ onMounted(async () => {
 
 <style scoped>
 .option-grid {
-  display: grid;
-  grid-template-columns: 1fr;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
   gap: 12px;
   padding: 4px;
 }
 
-@media (min-width: 640px) {
-  .option-grid {
-    grid-template-columns: repeat(2, 1fr);
-    min-width: 350px;
-    max-width: 600px;
-    margin-inline: auto;
-  }
-}
-
 .lock-card {
+  flex: 1 1 220px;
+  min-width: 0;
+  max-width: 300px;
   cursor: pointer;
   border: 2px solid #e5e7eb;
   border-radius: 12px;
