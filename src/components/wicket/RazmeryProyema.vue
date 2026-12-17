@@ -217,7 +217,7 @@ onMounted(async () => {
 
       <!-- Готовность проема -->
       <div class="flex flex-col gap-3 items-center w-full text-center">
-        <span class="text-lg font-semibold">{{ OPENING_LABELS.openingCondition }}</span>
+        <span class="w-full text-left text-lg font-semibold">{{ OPENING_LABELS.openingCondition }}</span>
         <div class="wicket-choice-group wicket-choice-group-full-width">
           <label class="lock-card">
             <input
