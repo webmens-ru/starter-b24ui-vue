@@ -306,7 +306,7 @@ it('marks invalid house fields red immediately, blocks forward and permits backw
 it('does not restore a stale house confirmation after changed opening geometry', async () => {
  savedSelection(); const calc = useCalculation(); calc.louverHouseOptionCode.value = 'top_gap'; calc.fillingNeedsRecalculation.value = true
  vi.mocked(getLouverCatalog).mockResolvedValue({ materials: [{ ...material, layoutCode: 'house' }] })
- vi.mocked(getLouverLayout).mockResolvedValue({ options: [{ ...option, bottomGap: 7, topGap: 3, houseOptionCode: 'top_gap' }], selectedCount: 17, selectedOption: null })
+ vi.mocked(getLouverLayout).mockResolvedValue({ options: [{ ...option, bottomGap: 7, topGap: 4, houseOptionCode: 'top_gap' }], selectedCount: 17, selectedOption: null })
  const wrapper = mountForm('layout'); await flushPromises()
  expect(wrapper.get('[data-test="next"]').attributes('disabled')).toBeDefined()
  expect(wrapper.text()).not.toContain('Согласовано')
@@ -371,6 +371,23 @@ it('keeps the newest field preview when an older request fails later', async () 
  expect(wrapper.text()).not.toContain('Старый ответ')
  expect(wrapper.get('[data-test="next"]').attributes('disabled')).toBeUndefined()
  expect(saveWicketData).not.toHaveBeenCalled()
+ wrapper.unmount()
+})
+
+it('marks a matching proposal disabled and saves it when advancing', async () => {
+ savedSelection()
+ vi.mocked(getLouverCatalog).mockResolvedValue({ materials: [{ ...material, layoutCode: 'house', topProfileHeight: 40 }] })
+ vi.mocked(getLouverLayout).mockResolvedValue({ options: [{ ...option, bottomGap: 7, topGap: 4, houseOptionCode: 'top_gap' }], selectedCount: 17 })
+ const wrapper = mountForm('layout'); await flushPromises()
+ expect(wrapper.get('[data-test="accept-top_gap"]').attributes('disabled')).toBeUndefined()
+ await wrapper.get('[data-test="top-gap"]').setValue('4')
+ const button = wrapper.get('[data-test="accept-top_gap"]')
+ expect(button.text()).toBe('Согласовано')
+ expect(button.attributes('disabled')).toBeDefined()
+ expect(button.classes()).toContain('bg-green-100')
+ expect(saveWicketData).not.toHaveBeenCalled()
+ expect(await wrapper.vm.validateBeforeLeave()).toBe(true)
+ expect(saveWicketData).toHaveBeenLastCalledWith(expect.objectContaining({ louverHouseOptionCode: 'top_gap', louverTopGap: 4 }))
  wrapper.unmount()
 })
 

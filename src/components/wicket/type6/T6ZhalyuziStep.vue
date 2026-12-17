@@ -20,6 +20,11 @@ const draftEdited = ref(false)
 const validatingManual = ref(false)
 const edgeStep = ref<number | string>('')
 const edgeSide = ref<'top' | 'bottom'>('bottom')
+const matchingProposal = computed(() => options.value.find(item =>
+ item.bottomGap === bottom.value && item.topGap === top.value
+ && edgeStep.value === (item.edgeStep ?? material.value?.installationStep)
+ && (item.edgeStep == null || item.edgeStepSide === edgeSide.value),
+))
 function invalidateDraft(): void {
  draftEdited.value = true
  revision++
@@ -53,6 +58,11 @@ const manualFieldErrors = computed(() => ({
 async function previewManual(): Promise<void> {
  if (busy.value || !isCurrent() || !house.value || !material.value) return
  invalidateDraft()
+ const proposal = matchingProposal.value
+ if (proposal) {
+  calc.louverDrawingPreview.value = { count: proposal.lamellaCount, bottom: proposal.bottomGap, top: proposal.topGap, code: proposal.houseOptionCode ?? '' }
+  return
+ }
  const token = revision
  const step = Number(edgeStep.value)
  if (!Number.isInteger(bottom.value) || bottom.value < 2 || bottom.value > 10 || !Number.isFinite(top.value) || top.value < 0 || Math.abs(top.value - Math.round(top.value * 100) / 100) > 1e-8 || (material.value.topProfileHeight != null && top.value > material.value.topProfileHeight) || edgeStep.value === '' || !Number.isFinite(step) || step < (material.value.minInstallationStep ?? 0) || step > material.value.installationStep) {
@@ -97,9 +107,9 @@ async function validateBeforeLeave(direction?: 'back' | 'forward'): Promise<bool
  if (house.value && props.stage === 'layout') {
   if (valid.value) return true
   if (Object.values(manualFieldErrors.value).some(Boolean)) return false
-  if (validatingManual.value || !manualOption.value) return false
-  if (!isCurrent() || error.value || !manualOption.value) return false
-  await accept(manualOption.value)
+  const candidate = matchingProposal.value ?? manualOption.value
+  if (validatingManual.value || error.value || !candidate) return false
+  await accept(candidate)
   return valid.value
  }
  if (!valid.value && material.value && colorId.value && (layout.value || house.value && props.stage === 'material')) await persist()
@@ -290,7 +300,7 @@ onMounted(async () => {
   <div class="flex justify-between items-center gap-3">
    <B24Button label="Назад" color="air-secondary" :disabled="busy" @click="back" />
    <h2 class="text-2xl font-bold">{{ stage === 'material' ? 'Жалюзи' : 'Раскладка жалюзи' }}</h2>
-   <B24Button data-test="next" label="Далее" color="air-secondary" :disabled="house && stage === 'layout' ? busy || validatingManual || !!error || Object.values(manualFieldErrors).some(Boolean) || (!valid && !manualOption) : !ready" @click="next" />
+   <B24Button data-test="next" label="Далее" color="air-secondary" :disabled="house && stage === 'layout' ? busy || validatingManual || !!error || Object.values(manualFieldErrors).some(Boolean) || (!valid && !manualOption && !matchingProposal) : !ready" @click="next" />
   </div>
   <p v-if="error" role="alert" class="text-red-700">{{ error }}</p>
   <B24Button v-if="error && colorId && (layout || house && stage === 'material')" data-test="retry-save" label="Повторить сохранение" :disabled="busy" @click="persist()" />
@@ -331,7 +341,11 @@ onMounted(async () => {
         <dd>{{ value }}</dd>
        </div>
       </dl>
-      <B24Button class="mt-auto" color="air-primary" :data-test="'accept-' + item.houseOptionCode" :label="persisted && houseCode === item.houseOptionCode ? 'Согласовано' : 'Согласиться'" :disabled="busy" @click="accept(item)" />
+      <button v-if="matchingProposal === item" type="button" disabled :data-test="'accept-' + item.houseOptionCode"
+              class="mt-auto w-full cursor-default rounded-lg bg-green-100 px-3 py-2 font-semibold text-green-800">
+       Согласовано
+      </button>
+      <B24Button v-else class="mt-auto" color="air-primary" :data-test="'accept-' + item.houseOptionCode" label="Согласиться" :disabled="busy" @click="accept(item)" />
      </div>
     </div>
     <div data-test="manual-fields" class="flex flex-col gap-3">
