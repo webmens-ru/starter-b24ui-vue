@@ -562,7 +562,7 @@ onMounted(async () => {
       <p v-if="validationAttempted && !isFrameSubtypeCode(shieldType)" role="alert" class="text-sm text-red-700">Выберите тип щита</p>
 
       <div v-if="showSidePart" class="flex flex-col gap-3">
-        <span class="font-semibold text-sm">Расположение решётки:</span>
+        <span class="font-semibold text-sm">Расположение решётки</span>
         <div class="grille-location-cards wicket-choice-group">
           <label
             v-for="opt in grilleLocationOptions"
@@ -617,7 +617,7 @@ onMounted(async () => {
         <template v-if="showHeightTop">
           <div v-if="showInputTop" class="flex flex-col gap-2">
             <label class="font-semibold text-sm whitespace-nowrap" for="heightTopPartCustom">
-              Высота верхней части (мм):
+              Высота верхней части (мм)
             </label>
             <input
               id="heightTopPartCustom"
@@ -639,7 +639,7 @@ onMounted(async () => {
             class="w-full p-3 rounded-lg"
             :class="(errHeightUpperNet || errHeightTop) ? 'ring-2 ring-red-500 bg-red-50' : ''"
           >
-            <p class="font-semibold text-sm mb-2">Выберите сетку верхней части:</p>
+            <p class="font-semibold text-sm mb-2">Выберите сетку верхней части</p>
             <div class="net-cards-row">
               <div
                 v-for="net in netItems"
@@ -691,7 +691,7 @@ onMounted(async () => {
         <template v-if="showHeightLower">
           <div v-if="showInputLower" class="flex flex-col gap-2">
             <label class="font-semibold text-sm whitespace-nowrap" for="heightLowerPartCustom">
-              Высота нижней части (мм):
+              Высота нижней части (мм)
             </label>
             <input
               id="heightLowerPartCustom"
@@ -742,7 +742,7 @@ onMounted(async () => {
 
       <!-- Ширина боковой решётки (Тип_4) -->
       <div v-if="showSidePart" class="flex flex-col gap-3">
-        <span class="font-semibold text-sm">Ширина сетки боковой решётки:</span>
+        <span class="font-semibold text-sm">Ширина сетки боковой решётки</span>
         <div class="provider-cards-grid wicket-choice-group">
           <label
             v-for="opt in providerOptions"
@@ -765,7 +765,7 @@ onMounted(async () => {
         <template v-if="showSidePart">
           <div v-if="showInputSide" class="flex flex-col gap-2">
             <label class="font-semibold text-sm whitespace-nowrap" for="widthSidePartCustom">
-              Ширина боковой решётки (мм):
+              Ширина боковой решётки (мм)
             </label>
             <input
               id="widthSidePartCustom"
