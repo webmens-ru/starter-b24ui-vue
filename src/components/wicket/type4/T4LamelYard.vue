@@ -289,7 +289,7 @@ const displayedRows = computed(() => {
                   <label class="font-semibold">Цвет ламелей</label>
                   <ColorSelectMenu :model-value="selectedColorId" :items="colorItems" placeholder="Выберите цвет" @update:model-value="selectColor" />
                   <p v-if="colorAttempted && (!calc.colorYardId.value && !calc.colorYard.value)" role="alert" class="text-sm text-red-700">Выберите цвет</p>
-                  <p v-if="!selectedColorId && calc.colorYard.value" class="text-sm text-gray-500">Сохранённый цвет: {{ calc.colorYard.value }}</p>
+                  <p v-if="!selectedColorId && calc.colorYard.value" class="text-sm text-gray-500">Сохранённый цвет — {{ calc.colorYard.value }}</p>
                 </div>
               </td>
             </tr>
@@ -307,7 +307,7 @@ const displayedRows = computed(() => {
       class="flex items-center justify-between gap-3 pt-1"
     >
       <span class="text-sm text-gray-500">
-        Записей: {{ filteredPagination.totalCount }},
+        Записей {{ filteredPagination.totalCount }},
         страница {{ filteredPagination.page }} из {{ filteredPagination.pageCount }}
       </span>
       <div class="flex items-center gap-1">

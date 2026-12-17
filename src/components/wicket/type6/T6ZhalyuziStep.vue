@@ -306,8 +306,8 @@ onMounted(async () => {
   <B24Button v-if="error && colorId && (layout || house && stage === 'material')" data-test="retry-save" label="Повторить сохранение" :disabled="busy" @click="persist()" />
   <B24Button v-if="error && house && stage === 'layout' && !options.length" data-test="retry-preview" label="Повторить расчёт раскладки" color="air-secondary" :disabled="busy" @click="refreshLayout(true)" />
   <div v-if="legacyReadOnly" class="border rounded p-3">
-   <p>Сохранённое заполнение: {{ calc.materialFacade.value }} (ID {{ calc.idFacade.value }})</p>
-   <p>Цвет: {{ calc.colorFacade.value }}</p>
+   <p>Сохранённое заполнение — {{ calc.materialFacade.value }} (ID {{ calc.idFacade.value }})</p>
+   <p>Цвет — {{ calc.colorFacade.value }}</p>
    <p>Исторический выбор сохранён.</p>
    <B24Button data-test="replace-legacy" label="Выбрать новый материал" @click="legacyReadOnly = false" />
   </div>
@@ -329,7 +329,7 @@ onMounted(async () => {
     <label class="flex flex-col gap-1">Нижний отступ, мм <input data-test="bottom-gap" :disabled="busy" v-model.number="bottom" class="w-full rounded border border-gray-300 bg-white px-3 py-2" type="number" min="2" max="30" @change="refreshLayout()" /></label>
     <label class="flex flex-col gap-1">Верхний отступ, мм <input data-test="top-gap" :disabled="busy" v-model.number="top" class="w-full rounded border border-gray-300 bg-white px-3 py-2" type="number" min="0" max="30" @change="refreshLayout()" /></label>
    </template>
-   <p v-else-if="material.layoutCode === 'classic'">Нижний зазор: 2 мм</p>
+   <p v-else-if="material.layoutCode === 'classic'">Нижний зазор 2 мм</p>
    <template v-if="house">
     <div v-if="options.length" class="grid grid-cols-1 gap-3" :class="{ 'sm:grid-cols-2': options.length === 2, 'sm:grid-cols-3': options.length >= 3 }" data-test="house-proposals">
      <div v-for="item in options" :key="item.houseOptionCode" class="flex flex-col gap-3 rounded border border-gray-200 p-3" data-test="house-proposal">

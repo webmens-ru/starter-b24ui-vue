@@ -673,7 +673,7 @@ describe('StolbVariantOtkritiya navigation', () => {
     vi.mocked(getPolozhenieJumper).mockResolvedValueOnce({ availablePolozheniyeJumper: [option] })
     const wrapper = mountComponent()
     await flushPromises()
-    const pipe = wrapper.findAll('.peremichka-select-wrap').find(element => element.text().startsWith('Труба:'))
+    const pipe = wrapper.findAll('.peremichka-select-wrap').find(element => element.get('span').text() === 'Труба')
     expect(pipe).toBeDefined()
     expect((pipe!.element as HTMLElement).style.display !== 'none').toBe(option.visible)
     expect(saveWicketData).not.toHaveBeenCalled()

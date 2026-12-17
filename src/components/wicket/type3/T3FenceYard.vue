@@ -269,7 +269,7 @@ onMounted(async () => {
 
     <p class="text-center text-sm" data-testid="inherited-laying">
       Укладка как на фасаде: {{ inheritedMode === 'butt' ? 'встык' : `с зазором ${inheritedGap} мм` }}.
-      <template v-if="widthLocked">Ширина штакетника: {{ calc.thicknessFacade.value }} мм.</template>
+      <template v-if="widthLocked">Ширина штакетника {{ calc.thicknessFacade.value }} мм.</template>
       <template v-else>Ширину штакетника можно выбрать другую.</template>
     </p>
     <p v-if="saveError" role="alert" class="text-red-700">{{ saveError }}</p>

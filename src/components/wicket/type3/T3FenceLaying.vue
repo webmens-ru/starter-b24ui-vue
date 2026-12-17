@@ -173,13 +173,13 @@ onMounted(() => {
           <option v-for="option in positiveOptions" :key="option.id" :value="option.id">{{ option.label }} — {{ option.quantity }} шт.</option>
         </select>
       </label>
-      <p v-if="buttTrim?.mode === 'both'" class="text-center">Подрезка с двух сторон: по {{ buttTrim.widthMm }} мм</p>
-      <p v-if="buttTrim?.mode === 'single'" class="text-center">Подрезка с одной стороны: {{ buttTrim.widthMm }} мм. Выберите сторону.</p>
+      <p v-if="buttTrim?.mode === 'both'" class="text-center">Подрезка с двух сторон по {{ buttTrim.widthMm }} мм</p>
+      <p v-if="buttTrim?.mode === 'single'" class="text-center">Подрезка с одной стороны {{ buttTrim.widthMm }} мм. Выберите сторону.</p>
       <div v-if="buttTrim?.requiresSide" class="flex justify-center gap-4">
         <label v-for="side in sideOptions" :key="side.code"><input type="radio" name="buttTrimSide" :data-testid="`butt-side-${side.code}`" :checked="trimSide === side.code" @change="changeTrimSide(side.code)" /> {{ side.label }}</label>
       </div>
       <p v-if="buttTrim?.mode === 'unavailable'" role="alert" class="text-red-700">Для текущих размеров укладка встык недоступна. Измените материал или размеры.</p>
-      <p v-if="valid" class="text-center">Количество штакетин: <strong>{{ selected?.quantity }} шт.</strong></p>
+      <p v-if="valid" class="text-center">Количество штакетин <strong>{{ selected?.quantity }} шт.</strong></p>
       <p v-if="!loading && !error && !options.length">Для текущих размеров нет допустимых вариантов укладки.</p>
     </fieldset>
   </div>

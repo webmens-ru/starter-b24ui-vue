@@ -246,7 +246,7 @@ const { sortColumn, sortDirection, sortedRows, sortBy } = useMaterialTableSort((
       class="flex items-center justify-between gap-3 pt-1"
     >
       <span class="text-sm text-gray-500">
-        Записей: {{ pagination.totalCount }},
+        Записей {{ pagination.totalCount }},
         страница {{ pagination.page }} из {{ pagination.pageCount }}
       </span>
       <div class="flex items-center gap-1">

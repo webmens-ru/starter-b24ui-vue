@@ -658,7 +658,7 @@ onMounted(async () => {
                     class="w-full h-[100px] object-contain mb-2 bg-gray-100 rounded"
                   />
                   <span class="block text-sm font-semibold text-center">{{ net.model }}</span>
-                  <span class="block text-sm text-gray-600 text-center">Ширина: {{ net.sizeA }} мм</span>
+                  <span class="block text-sm text-gray-600 text-center">Ширина {{ net.sizeA }} мм</span>
                 </div>
               </div>
             </div>
@@ -731,7 +731,7 @@ onMounted(async () => {
                     class="w-full h-[100px] object-contain mb-2 bg-gray-100 rounded"
                   />
                   <span class="block text-sm font-semibold text-center">{{ net.model }}</span>
-                  <span class="block text-sm text-gray-600 text-center">Ширина: {{ net.sizeA }} мм</span>
+                  <span class="block text-sm text-gray-600 text-center">Ширина {{ net.sizeA }} мм</span>
                 </div>
               </div>
             </div>
@@ -805,7 +805,7 @@ onMounted(async () => {
                     class="w-full h-[100px] object-contain mb-2 bg-gray-100 rounded"
                   />
                   <span class="block text-sm font-semibold text-center">{{ net.model }}</span>
-                  <span class="block text-sm text-gray-600 text-center">Ширина: {{ net.sizeA }} мм</span>
+                  <span class="block text-sm text-gray-600 text-center">Ширина {{ net.sizeA }} мм</span>
                 </div>
               </div>
             </div>

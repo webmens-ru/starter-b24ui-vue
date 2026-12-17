@@ -117,7 +117,7 @@ onMounted(() => { calc.setActivePage('page2_yard_fence_trim'); void load() })
     <div v-if="error" role="alert" class="rounded border border-red-300 bg-red-50 p-3 text-red-700">{{ error }} <button v-if="!saving" class="underline" @click="load">Повторить загрузку</button></div>
     <div v-if="butt && !loading" class="space-y-4 text-center">
       <p v-if="trim?.mode === 'none'">Планки укладываются без подрезки.</p>
-      <p v-else-if="trim?.mode === 'both'">Две крайние планки одинаковой ширины: {{ trim.widthMm }} мм.</p>
+      <p v-else-if="trim?.mode === 'both'">Две крайние планки одинаковой ширины {{ trim.widthMm }} мм.</p>
       <p v-else-if="trim?.mode === 'single'">Одна крайняя планка шириной {{ trim.widthMm }} мм. Выберите сторону подрезки.</p>
       <div v-if="trim?.requiresSide" class="flex justify-center gap-4">
         <label v-for="side in sides" :key="side.code"><input :checked="trimSide === side.code" @change="selectTrimSide(side.code)" type="radio" name="yardButtSide" :value="side.code" :disabled="saving" /> {{ side.label }}</label>

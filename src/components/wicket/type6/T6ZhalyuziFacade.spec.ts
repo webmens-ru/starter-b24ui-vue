@@ -89,7 +89,7 @@ it('does not offer mutable offsets for classic profiles regardless of display na
  vi.mocked(getLouverLayout).mockResolvedValue({ options: [{ ...option, gap: -25 }], selectedCount: 17 })
  const wrapper = mountForm('layout'); await flushPromises()
  expect(wrapper.find('[data-test="bottom-gap"]').exists()).toBe(false)
- expect(wrapper.text()).toContain('Нижний зазор: 2 мм')
+ expect(wrapper.text()).toContain('Нижний зазор 2 мм')
  expect(wrapper.text()).toContain('шаг 90 мм')
  expect(wrapper.text()).not.toContain('нахлёст')
  wrapper.unmount()

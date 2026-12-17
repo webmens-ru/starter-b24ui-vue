@@ -545,7 +545,7 @@ onMounted(async () => {
           <p v-if="postsNoteError" role="alert" class="text-sm text-red-500">Заполните примечание</p>
         </div>
         <div v-show="showStolbList" class="stolb-select-wrap">
-          <span class="text-sm font-semibold whitespace-nowrap">Столб:</span>
+          <span class="text-sm font-semibold whitespace-nowrap">Столб</span>
           <div class="select-full-width">
             <B24SelectMenu
               v-model="stolbId"
@@ -595,7 +595,7 @@ onMounted(async () => {
       <!-- Перемычка -->
       <div v-show="showPeremichka" class="flex flex-col items-start gap-2 w-full">
         <div class="peremichka-select-wrap">
-          <span class="text-sm font-semibold whitespace-nowrap">Перемычка:</span>
+          <span class="text-sm font-semibold whitespace-nowrap">Перемычка</span>
           <div class="select-full-width">
             <B24SelectMenu
               v-model="peremichkaPolozheniyeId"
@@ -611,7 +611,7 @@ onMounted(async () => {
         <p v-if="jumperProblem" role="alert" class="text-red-600">{{ jumperProblem }}</p>
         <p v-else-if="submitted && selectedOpening && !selectedJumper" role="alert" class="text-red-600">Выберите положение перемычки</p>
         <div v-show="showSortament" class="peremichka-select-wrap">
-          <span class="text-sm font-semibold whitespace-nowrap">Труба:</span>
+          <span class="text-sm font-semibold whitespace-nowrap">Труба</span>
           <div class="select-full-width">
             <B24SelectMenu
               v-model="assortmentJumperId"
