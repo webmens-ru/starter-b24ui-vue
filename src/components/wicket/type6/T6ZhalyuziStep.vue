@@ -325,7 +325,6 @@ onMounted(async () => {
    </LouverMaterialTable>
   </template>
   <template v-else-if="material">
-   <p class="text-sm text-gray-600">{{ material.material }} · {{ material.typeOfCoating }} · {{ material.colors.find(color => color.id === Number(colorId))?.name }}</p>
    <template v-if="material.layoutCode === 'planken'">
     <label class="flex flex-col gap-1">Нижний отступ, мм <input data-test="bottom-gap" :disabled="busy" v-model.number="bottom" class="w-full rounded border border-gray-300 bg-white px-3 py-2" type="number" min="2" max="30" @change="refreshLayout()" /></label>
     <label class="flex flex-col gap-1">Верхний отступ, мм <input data-test="top-gap" :disabled="busy" v-model.number="top" class="w-full rounded border border-gray-300 bg-white px-3 py-2" type="number" min="0" max="30" @change="refreshLayout()" /></label>
