@@ -128,11 +128,11 @@ onMounted(async () => {
       <!-- Сторона заполнения (фиксированно: Одна сторона) -->
       <div>
         <h2 class="text-center text-xl font-semibold mb-3">Сторона заполнения</h2>
-        <div class="mx-auto w-full max-w-[600px]">
+        <div class="mx-auto w-full max-w-[300px]">
           <label class="lock-card block" :class="{ selected: calc.fillSide.value === 1 }">
             <input v-model="calc.fillSide.value" type="radio" name="fillingSideCount" :value="1" class="sr-only" @click="chooseFillingSideCount" />
             <div class="card-content">
-              <span class="block text-center font-semibold">{{ fillingSideCountLabel(1) }}</span>
+              <span class="block text-center text-[14px] font-semibold">{{ fillingSideCountLabel(1) }}</span>
             </div>
           </label>
         </div>
@@ -141,11 +141,11 @@ onMounted(async () => {
       <!-- Материал заполнения (фасад) — фиксированно: Профлист -->
       <div>
         <h2 class="text-center text-xl font-semibold mb-3">Материал заполнения (фасад)</h2>
-        <div class="mx-auto w-full max-w-[600px]">
+        <div class="mx-auto w-full max-w-[300px]">
           <label class="lock-card block" :class="{ selected: calc.materialFacadeGlob.value === 'profnastil' }">
             <input v-model="calc.materialFacadeGlob.value" type="radio" name="materialFacadeGroup" value="profnastil" class="sr-only" @click="chooseMaterialGroup" />
             <div class="card-content">
-              <span class="block text-center font-semibold">{{ fillingMaterialGroupLabel('profnastil') }}</span>
+              <span class="block text-center text-[14px] font-semibold">{{ fillingMaterialGroupLabel('profnastil') }}</span>
             </div>
           </label>
         </div>

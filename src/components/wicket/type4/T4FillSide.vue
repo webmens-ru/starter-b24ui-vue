@@ -139,13 +139,14 @@ onMounted(async () => {
 
 <style scoped>
 .fixed-selection {
-  max-width: 600px;
+  max-width: 300px;
   margin-inline: auto;
   padding: 8px 16px;
   border: 2px solid #3b82f6;
   border-radius: 12px;
   background: #eff6ff;
   text-align: center;
+  font-size: 14px;
   font-weight: 600;
 }
 </style>
