@@ -44,9 +44,10 @@ function fillDraft(item: LouverLayoutOption): void {
  edgeStep.value = item.edgeStep ?? material.value?.installationStep ?? ''
  edgeSide.value = item.edgeStepSide ?? 'bottom'
 }
+const topGapRange = computed(() => material.value?.topProfileHeight == null ? undefined : `0–${material.value.topProfileHeight} мм`)
 const manualFieldErrors = computed(() => ({
  bottom: !Number.isInteger(bottom.value) || bottom.value < 2 || bottom.value > 10,
- top: !Number.isFinite(top.value) || top.value < 0 || Math.abs(top.value - Math.round(top.value * 100) / 100) > 1e-8 || material.value?.topProfileHeight != null && top.value >= material.value.topProfileHeight,
+ top: !Number.isFinite(top.value) || top.value < 0 || Math.abs(top.value - Math.round(top.value * 100) / 100) > 1e-8 || material.value?.topProfileHeight != null && top.value > material.value.topProfileHeight,
  step: edgeStep.value === '' || !Number.isFinite(Number(edgeStep.value)) || Number(edgeStep.value) < (material.value?.minInstallationStep ?? 0) || Number(edgeStep.value) > (material.value?.installationStep ?? 0),
 }))
 async function previewManual(): Promise<void> {
@@ -54,7 +55,7 @@ async function previewManual(): Promise<void> {
  invalidateDraft()
  const token = revision
  const step = Number(edgeStep.value)
- if (!Number.isInteger(bottom.value) || bottom.value < 2 || bottom.value > 10 || !Number.isFinite(top.value) || top.value < 0 || Math.abs(top.value - Math.round(top.value * 100) / 100) > 1e-8 || (material.value.topProfileHeight != null && top.value >= material.value.topProfileHeight) || edgeStep.value === '' || !Number.isFinite(step) || step < (material.value.minInstallationStep ?? 0) || step > material.value.installationStep) {
+ if (!Number.isInteger(bottom.value) || bottom.value < 2 || bottom.value > 10 || !Number.isFinite(top.value) || top.value < 0 || Math.abs(top.value - Math.round(top.value * 100) / 100) > 1e-8 || (material.value.topProfileHeight != null && top.value > material.value.topProfileHeight) || edgeStep.value === '' || !Number.isFinite(step) || step < (material.value.minInstallationStep ?? 0) || step > material.value.installationStep) {
   error.value = 'Проверьте отступы и крайний шаг в допустимых пределах.'
   return
  }
@@ -325,8 +326,7 @@ onMounted(async () => {
     </div>
     <div data-test="manual-fields" class="flex flex-col gap-3">
      <label class="flex flex-col gap-1">Положение крайнего шага <select class="w-full rounded border border-gray-300 bg-white px-3 py-2" data-test="edge-side" v-model="edgeSide" :disabled="busy" @change="editManual"><option value="top">Вверху</option><option value="bottom">Внизу</option></select></label>
-     <label class="flex flex-col gap-1">Верхний отступ, мм <input class="w-full rounded border border-gray-300 bg-white px-3 py-2" data-test="top-gap" :aria-invalid="draftEdited && manualFieldErrors.top" :class="{ '!border-red-600 text-red-700': draftEdited && manualFieldErrors.top }" v-model.number="top" type="number" step="1" min="0" :max="material.topProfileHeight" :disabled="busy" @input="editManual" /> <span v-if="draftEdited && manualFieldErrors.top" role="alert" class="block text-sm text-red-700">Введите значение в допустимом диапазоне</span></label>
-     <p v-if="material.topProfileHeight">Верхний отступ меньше {{ material.topProfileHeight }} мм.</p>
+     <label class="flex flex-col gap-1">Верхний отступ, мм <input class="w-full rounded border border-gray-300 bg-white px-3 py-2" data-test="top-gap" :aria-invalid="draftEdited && manualFieldErrors.top" :class="{ '!border-red-600 text-red-700': draftEdited && manualFieldErrors.top }" v-model.number="top" type="number" step="1" min="0" :max="material.topProfileHeight" :placeholder="topGapRange" :disabled="busy" @input="editManual" /> <span v-if="draftEdited && manualFieldErrors.top" role="alert" class="block text-sm text-red-700">{{ topGapRange ? `Допустимый диапазон: ${topGapRange}` : 'Введите неотрицательное значение' }}</span></label>
      <template v-for="field in edgeSide === 'top' ? ['edge', 'nominal'] : ['nominal', 'edge']" :key="field">
       <label v-if="field === 'edge'" class="flex flex-col gap-1">Крайний шаг {{ edgeSide === 'top' ? 'сверху' : 'снизу' }}, мм <input class="w-full rounded border border-gray-300 bg-white px-3 py-2" data-test="edge-step" :aria-invalid="draftEdited && manualFieldErrors.step" :class="{ '!border-red-600 text-red-700': draftEdited && manualFieldErrors.step }" v-model.number="edgeStep" type="number" step="1" :min="material.minInstallationStep" :max="material.installationStep" :disabled="busy" @input="editManual" /> <span v-if="draftEdited && manualFieldErrors.step" role="alert" class="block text-sm text-red-700">Введите значение в допустимом диапазоне</span></label>
       <label v-else class="flex flex-col gap-1">
