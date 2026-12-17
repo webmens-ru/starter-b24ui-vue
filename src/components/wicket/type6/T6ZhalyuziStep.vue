@@ -359,12 +359,7 @@ onMounted(async () => {
       </label>
      </template>
      <label class="flex flex-col gap-1">Нижний отступ, мм <input class="w-full rounded border border-gray-300 bg-white px-3 py-2" data-test="bottom-gap" :aria-invalid="draftEdited && manualFieldErrors.bottom" :class="{ '!border-red-600 text-red-700': draftEdited && manualFieldErrors.bottom }" v-model.number="bottom" type="number" min="2" max="10" placeholder="2–10 мм" step="1" :disabled="busy" @input="editManual" /> <span v-if="draftEdited && manualFieldErrors.bottom" role="alert" class="block text-sm text-red-700">Введите целое число от 2 до 10 мм</span></label>
-     <p>Ламели целые, без подрезки.</p>
      <p v-if="validatingManual" role="status">Проверка раскладки…</p>
-     <template v-if="manualOption">
-      <p>{{ manualOption.lamellaCount }} ламелей · нижний отступ {{ manualOption.bottomGap }} мм · верхний отступ {{ manualOption.topGap }} мм · крайний шаг {{ manualOption.edgeStep }} мм</p>
-      <p class="text-sm text-gray-600">Раскладка подходит. Нажмите «Далее», чтобы сохранить и продолжить.</p>
-     </template>
     </div>
     <div v-if="!busy && !error && !draftEdited && !options.length">
      <p>Нет допустимой раскладки. Выберите другой материал или измените размеры.</p>
@@ -377,7 +372,7 @@ onMounted(async () => {
      <option v-for="item in options" :key="item.lamellaCount" :value="item.lamellaCount">{{ item.lamellaCount }} ламелей · {{ material.layoutCode === 'classic' ? 'шаг' : 'зазор' }} {{ Number((material.layoutCode === 'classic' ? material.installationStep : item.gap).toFixed(2)) }} мм{{ item.notRecommended ? ' (не рекомендуется)' : '' }}</option>
     </select>
    </label>
-   <p v-if="layout?.note">{{ layout.note }}</p>
+   <p v-if="!house && layout?.note">{{ layout.note }}</p>
   </template>
   <p v-else role="alert">Сначала выберите материал и цвет на предыдущем шаге.</p>
   </template>
