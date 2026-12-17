@@ -312,8 +312,8 @@ onMounted(async () => {
   <template v-else-if="material">
    <p class="text-sm text-gray-600">{{ material.material }} · {{ material.typeOfCoating }} · {{ material.colors.find(color => color.id === Number(colorId))?.name }}</p>
    <template v-if="material.layoutCode === 'planken'">
-    <label>Нижний отступ, мм <input data-test="bottom-gap" :disabled="busy" v-model.number="bottom" class="rounded border border-gray-300 bg-white px-3 py-2" type="number" min="2" max="30" @change="refreshLayout()" /></label>
-    <label>Верхний отступ, мм <input data-test="top-gap" :disabled="busy" v-model.number="top" class="rounded border border-gray-300 bg-white px-3 py-2" type="number" min="0" max="30" @change="refreshLayout()" /></label>
+    <label class="flex flex-col gap-1">Нижний отступ, мм <input data-test="bottom-gap" :disabled="busy" v-model.number="bottom" class="w-full rounded border border-gray-300 bg-white px-3 py-2" type="number" min="2" max="30" @change="refreshLayout()" /></label>
+    <label class="flex flex-col gap-1">Верхний отступ, мм <input data-test="top-gap" :disabled="busy" v-model.number="top" class="w-full rounded border border-gray-300 bg-white px-3 py-2" type="number" min="0" max="30" @change="refreshLayout()" /></label>
    </template>
    <p v-else-if="material.layoutCode === 'classic'">Нижний зазор: 2 мм</p>
    <template v-if="house">
@@ -324,11 +324,11 @@ onMounted(async () => {
      <B24Button color="air-primary" :data-test="'accept-' + item.houseOptionCode" :label="persisted && houseCode === item.houseOptionCode ? 'Согласовано' : 'Согласиться'" :disabled="busy" @click="accept(item)" />
     </div>
     <div data-test="manual-fields" class="flex flex-col gap-3">
-     <label>Отступ снизу, мм (2–10) <input class="rounded border border-gray-300 bg-white px-3 py-2" data-test="bottom-gap" :aria-invalid="draftEdited && manualFieldErrors.bottom" :class="{ '!border-red-600 text-red-700': draftEdited && manualFieldErrors.bottom }" v-model.number="bottom" type="number" min="2" max="10" step="1" :disabled="busy" @input="editManual" /> <span v-if="draftEdited && manualFieldErrors.bottom" role="alert" class="block text-sm text-red-700">Введите значение в допустимом диапазоне</span></label>
-     <label>Отступ сверху, мм <input class="rounded border border-gray-300 bg-white px-3 py-2" data-test="top-gap" :aria-invalid="draftEdited && manualFieldErrors.top" :class="{ '!border-red-600 text-red-700': draftEdited && manualFieldErrors.top }" v-model.number="top" type="number" step="1" min="0" :max="material.topProfileHeight" :disabled="busy" @input="editManual" /> <span v-if="draftEdited && manualFieldErrors.top" role="alert" class="block text-sm text-red-700">Введите значение в допустимом диапазоне</span></label>
+     <label class="flex flex-col gap-1">Отступ снизу, мм (2–10) <input class="w-full rounded border border-gray-300 bg-white px-3 py-2" data-test="bottom-gap" :aria-invalid="draftEdited && manualFieldErrors.bottom" :class="{ '!border-red-600 text-red-700': draftEdited && manualFieldErrors.bottom }" v-model.number="bottom" type="number" min="2" max="10" step="1" :disabled="busy" @input="editManual" /> <span v-if="draftEdited && manualFieldErrors.bottom" role="alert" class="block text-sm text-red-700">Введите значение в допустимом диапазоне</span></label>
+     <label class="flex flex-col gap-1">Отступ сверху, мм <input class="w-full rounded border border-gray-300 bg-white px-3 py-2" data-test="top-gap" :aria-invalid="draftEdited && manualFieldErrors.top" :class="{ '!border-red-600 text-red-700': draftEdited && manualFieldErrors.top }" v-model.number="top" type="number" step="1" min="0" :max="material.topProfileHeight" :disabled="busy" @input="editManual" /> <span v-if="draftEdited && manualFieldErrors.top" role="alert" class="block text-sm text-red-700">Введите значение в допустимом диапазоне</span></label>
      <p v-if="material.topProfileHeight">Верхний отступ меньше {{ material.topProfileHeight }} мм.</p>
-     <label>Крайний шаг (между ламелями), мм <input class="rounded border border-gray-300 bg-white px-3 py-2" data-test="edge-step" :aria-invalid="draftEdited && manualFieldErrors.step" :class="{ '!border-red-600 text-red-700': draftEdited && manualFieldErrors.step }" v-model.number="edgeStep" type="number" step="1" :min="material.minInstallationStep" :max="material.installationStep" :disabled="busy" @input="editManual" /> <span v-if="draftEdited && manualFieldErrors.step" role="alert" class="block text-sm text-red-700">Введите значение в допустимом диапазоне</span></label>
-     <label>Положение крайнего шага <select class="rounded border border-gray-300 bg-white px-3 py-2" data-test="edge-side" v-model="edgeSide" :disabled="busy" @change="editManual"><option value="top">Вверху</option><option value="bottom">Внизу</option></select></label>
+     <label class="flex flex-col gap-1">Крайний шаг (между ламелями), мм <input class="w-full rounded border border-gray-300 bg-white px-3 py-2" data-test="edge-step" :aria-invalid="draftEdited && manualFieldErrors.step" :class="{ '!border-red-600 text-red-700': draftEdited && manualFieldErrors.step }" v-model.number="edgeStep" type="number" step="1" :min="material.minInstallationStep" :max="material.installationStep" :disabled="busy" @input="editManual" /> <span v-if="draftEdited && manualFieldErrors.step" role="alert" class="block text-sm text-red-700">Введите значение в допустимом диапазоне</span></label>
+     <label class="flex flex-col gap-1">Положение крайнего шага <select class="w-full rounded border border-gray-300 bg-white px-3 py-2" data-test="edge-side" v-model="edgeSide" :disabled="busy" @change="editManual"><option value="top">Вверху</option><option value="bottom">Внизу</option></select></label>
      <p>Остальные шаги: {{ material.installationStep }} мм. Ламели целые, без подрезки.</p>
      <p v-if="validatingManual" role="status">Проверка раскладки…</p>
      <template v-if="manualOption">
@@ -342,8 +342,8 @@ onMounted(async () => {
      <B24Button data-test="recover-size" color="air-secondary" label="Изменить размеры" @click="recover('size')" />
     </div>
    </template>
-   <label v-else-if="options.length">Раскладка
-    <select data-test="layout" v-model.number="count" class="rounded border border-gray-300 bg-white px-3 py-2" :disabled="busy" @change="persist()">
+   <label v-else-if="options.length" class="flex flex-col gap-1">Раскладка
+    <select data-test="layout" v-model.number="count" class="w-full rounded border border-gray-300 bg-white px-3 py-2" :disabled="busy" @change="persist()">
      <option v-for="item in options" :key="item.lamellaCount" :value="item.lamellaCount">{{ item.lamellaCount }} ламелей · {{ material.layoutCode === 'classic' ? 'шаг' : 'зазор' }} {{ Number((material.layoutCode === 'classic' ? material.installationStep : item.gap).toFixed(2)) }} мм{{ item.notRecommended ? ' (не рекомендуется)' : '' }}</option>
     </select>
    </label>
