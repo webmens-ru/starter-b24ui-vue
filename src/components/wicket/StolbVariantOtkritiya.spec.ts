@@ -703,6 +703,10 @@ describe('StolbVariantOtkritiya navigation', () => {
     calc.jumperPlacement.value = null
     const wrapper = mountComponent()
     await flushPromises()
+    const field = wrapper.get('.ring-red-500 button[aria-invalid="true"]')
+    expect(field.attributes('aria-invalid')).toBe('true')
+    expect(field.text()).toContain('Выберите перемычку')
+    expect(wrapper.text()).toContain('Выберите положение перемычки')
     expect(await validateBeforeLeave(wrapper)).toBe(false)
     expect(calc.peremichkaPolozheniyeId.value).toBe('')
     expect(saveWicketData).not.toHaveBeenCalled()

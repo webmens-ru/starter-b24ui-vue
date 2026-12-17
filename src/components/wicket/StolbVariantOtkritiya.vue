@@ -102,6 +102,7 @@ const peremichkaOptions = ref<JumperOption[]>([])
 const peremichkaPolozheniyeId = ref<string>('')
 const selectedJumper = computed(() => peremichkaOptions.value.find(option => String(option.id) === peremichkaPolozheniyeId.value))
 const showSortament = computed(() => selectedJumper.value?.hasJumper === true)
+const missingJumper = computed(() => !!selectedOpening.value && !jumperLoading.value && !jumperError.value && !selectedJumper.value)
 const jumperLoading = ref(false)
 const jumperError = ref('')
 const sortamentLoading = ref(false)
@@ -144,6 +145,7 @@ const postDescriptor = computed(() => pipeDescriptor(stolbOptions.value, stolbId
 const jumperDescriptor = computed(() => pipeDescriptor(sortamentOptions.value, assortmentJumperId.value, calc.jumperProfileProblem.value))
 const postProfileProblem = computed(() => postsChoice.value === 1 && !stolbLoading.value && !stolbError.value ? postDescriptor.value.profileProblem?.message ?? '' : '')
 const jumperProfileProblem = computed(() => showSortament.value && !sortamentLoading.value && !sortamentError.value ? jumperDescriptor.value.profileProblem?.message ?? '' : '')
+const missingJumperPipe = computed(() => showSortament.value && !sortamentLoading.value && !sortamentError.value && !jumperDescriptor.value.profile)
 
 function syncPostProfile() {
   const post = postsChoice.value === 1 ? postDescriptor.value : { profile: null, profileProblem: null }
@@ -601,10 +603,10 @@ onMounted(async () => {
       <div v-show="showPeremichka" class="flex flex-col items-start gap-2 w-full">
         <div class="peremichka-select-wrap">
           <span class="text-sm font-semibold whitespace-nowrap">Перемычка</span>
-          <div class="select-full-width">
+          <div class="select-full-width rounded-lg" :class="{ 'ring-1 ring-red-500': missingJumper }">
             <B24SelectMenu
               v-model="peremichkaPolozheniyeId"
-              :aria-invalid="!selectedJumper && !jumperLoading"
+              :aria-invalid="missingJumper"
               value-key="id"
               :items="peremichkaSelectItems"
               placeholder="Выберите перемычку"
@@ -615,13 +617,13 @@ onMounted(async () => {
           </div>
         </div>
         <p v-if="jumperProblem" role="alert" class="text-red-600">{{ jumperProblem }}</p>
-        <p v-else-if="submitted && selectedOpening && !selectedJumper" role="alert" class="text-red-600">Выберите положение перемычки</p>
+        <p v-else-if="missingJumper" role="alert" class="text-red-600">Выберите положение перемычки</p>
         <div v-show="showSortament" class="peremichka-select-wrap">
           <span class="text-sm font-semibold whitespace-nowrap">Труба</span>
-          <div class="select-full-width">
+          <div class="select-full-width rounded-lg" :class="{ 'ring-1 ring-red-500': missingJumperPipe }">
             <B24SelectMenu
               v-model="assortmentJumperId"
-              :aria-invalid="!assortmentJumperId && !sortamentLoading"
+              :aria-invalid="missingJumperPipe"
               value-key="id"
               :items="sortamentSelectItems"
               placeholder="Выберите трубу"
@@ -631,7 +633,7 @@ onMounted(async () => {
           </div>
         </div>
         <p v-if="showSortament && (sortamentError || jumperProfileProblem)" role="alert" class="text-red-600">{{ sortamentError || jumperProfileProblem }}</p>
-        <p v-else-if="submitted && showSortament && !sortamentLoading && !jumperDescriptor.profile" role="alert" class="text-red-600">Выберите трубу для перемычки</p>
+        <p v-else-if="missingJumperPipe" role="alert" class="text-red-600">Выберите трубу для перемычки</p>
       </div>
 
     </div>
