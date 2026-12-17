@@ -229,6 +229,31 @@ describe('ShieldType top-only subtype', () => {
     wrapper.unmount()
   })
 
+  it.each([
+    ['upperNet', 'top', 'heightTopPart'],
+    ['lowerNet', 'lower', 'heightLowerPart'],
+  ] as const)('limits catalog and empty-section heights for %s to 50–500 mm', async (subtype, section, field) => {
+    const calc = useCalculation()
+    calc.shieldType.value = subtype
+    vi.mocked(getNets).mockResolvedValueOnce({
+      items: [49, 50, 500, 501].map(sizeA => ({
+        id: sizeA, model: `Сетка ${sizeA}`, imageUrl: '/net.png', sizeA, sizeB: 150, thickness: 1, price: 100,
+      })),
+    })
+    const wrapper = mountShieldType()
+    await flushPromises()
+    expect(wrapper.findAll('.grille-net-card img').map(card => card.attributes('alt'))).toEqual(['Сетка 50', 'Сетка 500'])
+    await wrapper.get('img[alt="Сетка 500"]').trigger('click')
+    expect(await validateBeforeLeave(wrapper)).toBe(true)
+    await wrapper.get(`input[name="provider-${section}"][value=""]`).setValue(true)
+    const input = wrapper.get(`#${field}Custom`)
+    await input.setValue('501')
+    expect(getNextButton(wrapper).attributes('disabled')).toBeDefined()
+    await input.setValue('50')
+    expect(getNextButton(wrapper).attributes('disabled')).toBeUndefined()
+    wrapper.unmount()
+  })
+
   it('keeps catalog available after switching provider and frame subtype', async () => {
     const calc = useCalculation()
     calc.shieldType.value = 'upperNet'

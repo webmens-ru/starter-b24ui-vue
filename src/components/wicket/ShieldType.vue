@@ -96,20 +96,19 @@ const heightTopPart   = ref<string>('')
 const heightLowerPart = ref<string>('')
 const widthSidePart   = ref<string>('')
 
-const MIN_MANUAL_NET_HEIGHT = 50
-const MAX_MANUAL_NET_HEIGHT = 500
-const manualNetHeightRange = `${MIN_MANUAL_NET_HEIGHT}–${MAX_MANUAL_NET_HEIGHT} мм`
+const MIN_NET_HEIGHT = 50
+const MAX_NET_HEIGHT = 500
+const netHeightRange = `${MIN_NET_HEIGHT}–${MAX_NET_HEIGHT} мм`
 
-function validNetHeight(value: string | number, manual: boolean): boolean {
+function validNetHeight(value: string | number): boolean {
   const height = Number(value)
-  return manual
-    ? Number.isInteger(height) && height >= MIN_MANUAL_NET_HEIGHT && height <= MAX_MANUAL_NET_HEIGHT
-    : height > 0
+  return Number.isInteger(height) && height >= MIN_NET_HEIGHT && height <= MAX_NET_HEIGHT
 }
 
 const grilleLocation   = ref<GrilleSideSelection>(null)
 
 const netItems = ref<GrilleNetItem[]>([])
+const horizontalNetItems = computed(() => netItems.value.filter(net => validNetHeight(net.sizeA)))
 const netsLoading = ref(false)
 const netsLoadFailed = ref(false)
 const assortmentSideGrilleNetId = ref<number | null>(null)
@@ -132,7 +131,7 @@ let geometryReady = false
 watch([shieldType, heightTopPart, heightLowerPart, widthSidePart, grilleLocation], () => {
   if (!geometryReady || !isCurrent() || !isFrameSubtypeCode(shieldType.value)) return
   const caps = frameSubtypeCapabilities(shieldType.value)
-  if ((caps.top && !validNetHeight(heightTopPart.value, showInputTop.value)) || (caps.lower && !validNetHeight(heightLowerPart.value, showInputLower.value)) || (caps.side && (Number(widthSidePart.value) <= 0 || !isGrilleSide(grilleLocation.value)))) return
+  if ((caps.top && !validNetHeight(heightTopPart.value)) || (caps.lower && !validNetHeight(heightLowerPart.value)) || (caps.side && (Number(widthSidePart.value) <= 0 || !isGrilleSide(grilleLocation.value)))) return
   const draft = JSON.stringify([shieldType.value, caps.top ? Number(heightTopPart.value) : 0,
     caps.lower ? Number(heightLowerPart.value) : 0, caps.side ? Number(widthSidePart.value) : 0,
     caps.side ? grilleLocation.value : null])
@@ -365,8 +364,8 @@ async function save(): Promise<boolean> {
   if (saving.value || !isCurrent()) return false
   if (!isFrameSubtypeCode(shieldType.value)) return false
   if (showSidePart.value && !isGrilleSide(grilleLocation.value)) return false
-  if (showHeightTop.value && showInputTop.value && String(heightTopPart.value).trim() && invalidTopDimension.value) return false
-  if (showHeightLower.value && showInputLower.value && String(heightLowerPart.value).trim() && invalidLowerDimension.value) return false
+  if (showHeightTop.value && String(heightTopPart.value).trim() && invalidTopDimension.value) return false
+  if (showHeightLower.value && String(heightLowerPart.value).trim() && invalidLowerDimension.value) return false
   syncCalcFields()
   buildBlock()
 
@@ -454,8 +453,8 @@ async function save(): Promise<boolean> {
 }
 
 // ─── Валидация ───────────────────────────────────────────────────────────────
-const invalidTopDimension = computed(() => showHeightTop.value && !validNetHeight(heightTopPart.value, showInputTop.value))
-const invalidLowerDimension = computed(() => showHeightLower.value && !validNetHeight(heightLowerPart.value, showInputLower.value))
+const invalidTopDimension = computed(() => showHeightTop.value && !validNetHeight(heightTopPart.value))
+const invalidLowerDimension = computed(() => showHeightLower.value && !validNetHeight(heightLowerPart.value))
 const invalidSideDimension = computed(() => showSidePart.value && !(Number(widthSidePart.value) > 0))
 const missingCustomerNetNote = computed(() => showCustomerNetNote.value && !customerNetNote.value.trim())
 const stepValid = computed(() => isFrameSubtypeCode(shieldType.value)
@@ -643,12 +642,12 @@ onMounted(async () => {
               id="heightTopPartCustom"
               v-model="heightTopPart"
               type="number"
-              :min="MIN_MANUAL_NET_HEIGHT"
-              :max="MAX_MANUAL_NET_HEIGHT"
+              :min="MIN_NET_HEIGHT"
+              :max="MAX_NET_HEIGHT"
               step="1"
               class="w-full px-3 py-2 border rounded border-gray-300 bg-white"
               :class="invalidTopDimension ? 'border-red-500' : ''"
-              :placeholder="manualNetHeightRange"
+              :placeholder="netHeightRange"
               :aria-invalid="invalidTopDimension"
               :aria-describedby="invalidTopDimension ? 'heightTopPartCustom-error' : undefined"
               @input="errHeightTop = false; debouncedSave()"
@@ -659,12 +658,12 @@ onMounted(async () => {
           <div
             v-if="isExecutorTop"
             class="w-full p-3 rounded-lg"
-            :class="(missingUpperNet || errHeightTop) ? 'ring-2 ring-red-500 bg-red-50' : ''"
+            :class="(missingUpperNet || invalidTopDimension) ? 'ring-2 ring-red-500 bg-red-50' : ''"
           >
             <p class="font-semibold text-sm mb-2">Выберите сетку верхней части</p>
             <div class="net-cards-row">
               <div
-                v-for="net in netItems"
+                v-for="net in horizontalNetItems"
                 :key="net.id"
                 role="button"
                 tabindex="0"
@@ -684,6 +683,7 @@ onMounted(async () => {
                 </div>
               </div>
             </div>
+            <p v-if="!netsLoading && !netsLoadFailed && netItems.length && !horizontalNetItems.length" role="status" class="text-sm text-red-700">Нет сеток высотой {{ netHeightRange }}</p>
             <p v-if="errHeightUpperNet || errHeightTop" role="alert" class="text-sm text-red-700">Выберите сетку верхней части</p>
           </div>
         </template>
@@ -719,12 +719,12 @@ onMounted(async () => {
               id="heightLowerPartCustom"
               v-model="heightLowerPart"
               type="number"
-              :min="MIN_MANUAL_NET_HEIGHT"
-              :max="MAX_MANUAL_NET_HEIGHT"
+              :min="MIN_NET_HEIGHT"
+              :max="MAX_NET_HEIGHT"
               step="1"
               class="w-full px-3 py-2 border rounded border-gray-300 bg-white"
               :class="invalidLowerDimension ? 'border-red-500' : ''"
-              :placeholder="manualNetHeightRange"
+              :placeholder="netHeightRange"
               :aria-invalid="invalidLowerDimension"
               :aria-describedby="invalidLowerDimension ? 'heightLowerPartCustom-error' : undefined"
               @input="errHeightLower = false; debouncedSave()"
@@ -734,12 +734,12 @@ onMounted(async () => {
           <div
             v-if="isExecutorLower"
             class="w-full p-3 rounded-lg"
-            :class="(missingLowerNet || errHeightLower) ? 'ring-2 ring-red-500 bg-red-50' : ''"
+            :class="(missingLowerNet || invalidLowerDimension) ? 'ring-2 ring-red-500 bg-red-50' : ''"
           >
             <p class="font-semibold text-sm mb-2">Выберите сетку нижней части</p>
             <div class="net-cards-row">
               <div
-                v-for="net in netItems"
+                v-for="net in horizontalNetItems"
                 :key="net.id"
                 role="button"
                 tabindex="0"
@@ -759,6 +759,7 @@ onMounted(async () => {
                 </div>
               </div>
             </div>
+            <p v-if="!netsLoading && !netsLoadFailed && netItems.length && !horizontalNetItems.length" role="status" class="text-sm text-red-700">Нет сеток высотой {{ netHeightRange }}</p>
             <p v-if="errHeightLowerNet || errHeightLower" role="alert" class="text-sm text-red-700">Выберите сетку нижней части</p>
           </div>
         </template>
