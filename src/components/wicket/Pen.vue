@@ -335,7 +335,7 @@ onMounted(async () => {
     <template v-if="configuration">
       <section v-for="(side, index) in sides" :key="side.code" class="flex flex-col gap-3">
         <h2 class="text-lg font-semibold">{{ side.label }}</h2>
-        <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4" role="group" :aria-label="side.label">
+        <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4 wicket-choice-group" role="group" :aria-label="side.label">
           <button v-for="option in ADDITIONAL_PEN_MODES" :key="option.value" type="button"
             :data-testid="`pen-mode-${side.code}-${option.value}`"
             :aria-pressed="side.mode === option.value"

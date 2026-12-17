@@ -167,13 +167,13 @@ onMounted(async () => {
       <B24Button label="Далее" color="air-secondary" @click="emit('next')" />
     </div>
 
-    <div class="option-grid">
+    <div class="option-grid wicket-choice-group">
       <label v-for="opt in providedOptions" :key="opt.value" class="lock-card">
         <input v-model="provided" name="provided" type="radio" :value="opt.value" class="sr-only" @change="changeProvided" />
         <div class="card-content"><span class="block text-sm font-semibold text-center">{{ opt.label }}</span></div></label>
     </div>
 
-    <div class="option-grid">
+    <div class="option-grid wicket-choice-group">
       <label v-for="opt in installedOptions" :key="opt.value" class="lock-card">
         <input v-model="installed" name="installed" type="radio" :value="opt.value" class="sr-only" @change="changeInstalled" />
         <div class="card-content"><span class="block text-sm font-semibold text-center">{{ opt.label }}</span></div></label>

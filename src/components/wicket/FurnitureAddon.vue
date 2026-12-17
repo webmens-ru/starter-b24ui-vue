@@ -217,7 +217,7 @@ defineExpose({ validateBeforeLeave })
     </div>
 
     <div class="flex flex-col gap-6" style="padding-inline: 4px;">
-      <div v-if="showIsThere" class="option-grid">
+      <div v-if="showIsThere" class="option-grid wicket-choice-group">
         <label v-for="option in presenceOptions" :key="option.value" class="lock-card">
           <input v-model="presence" name="addon-presence" type="radio" :value="option.value" class="sr-only" />
           <div class="card-content"><span class="block text-sm font-semibold text-center">{{ option.label }}</span></div>
@@ -227,12 +227,12 @@ defineExpose({ validateBeforeLeave })
       <p v-if="presenceError" class="text-red-500 text-sm" role="alert">{{ presenceError }}</p>
 
       <template v-if="showDetails">
-        <div v-if="showProvided" class="option-grid">
+        <div v-if="showProvided" class="option-grid wicket-choice-group">
           <label v-for="opt in providedOptions" :key="opt.value" class="lock-card">
             <input v-model="provided" name="provided" type="radio" :value="opt.value" class="sr-only" @change="changeProvided" />
             <div class="card-content"><span class="block text-sm font-semibold text-center">{{ opt.label }}</span></div></label>
         </div>
-        <div class="option-grid">
+        <div class="option-grid wicket-choice-group">
           <label v-for="opt in installedOptions" :key="opt.value" class="lock-card">
             <input v-model="installed" name="installed" type="radio" :value="opt.value" class="sr-only" @change="changeInstalled" />
             <div class="card-content"><span class="block text-sm font-semibold text-center">{{ opt.label }}</span></div></label>

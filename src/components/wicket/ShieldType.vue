@@ -558,7 +558,7 @@ onMounted(async () => {
 
       <div v-if="showSidePart" class="flex flex-col gap-3">
         <span class="font-semibold text-sm">Расположение решётки:</span>
-        <div class="grille-location-cards">
+        <div class="grille-location-cards wicket-choice-group">
           <label
             v-for="opt in grilleLocationOptions"
             :key="opt.value"
@@ -590,7 +590,7 @@ onMounted(async () => {
 
       <!-- Высота верхней части (Тип_3, Тип_5) -->
       <div v-if="showHeightTop" class="flex flex-col gap-3">
-        <div class="provider-cards-grid">
+        <div class="provider-cards-grid wicket-choice-group">
           <label
             v-for="opt in providerOptions"
             :key="'top-' + opt.value"
@@ -664,7 +664,7 @@ onMounted(async () => {
 
       <!-- Высота нижней части (Тип_2, Тип_3) -->
       <div v-if="showHeightLower" class="flex flex-col gap-3">
-        <div class="provider-cards-grid">
+        <div class="provider-cards-grid wicket-choice-group">
           <label
             v-for="opt in providerOptions"
             :key="'lower-' + opt.value"
@@ -738,7 +738,7 @@ onMounted(async () => {
       <!-- Ширина боковой решётки (Тип_4) -->
       <div v-if="showSidePart" class="flex flex-col gap-3">
         <span class="font-semibold text-sm">Ширина сетки боковой решётки:</span>
-        <div class="provider-cards-grid">
+        <div class="provider-cards-grid wicket-choice-group">
           <label
             v-for="opt in providerOptions"
             :key="'side-' + opt.value"

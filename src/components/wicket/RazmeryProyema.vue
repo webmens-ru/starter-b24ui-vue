@@ -213,7 +213,7 @@ onMounted(async () => {
       <!-- Готовность проема -->
       <div class="flex flex-col gap-3 items-center w-full text-center">
         <span class="text-lg font-semibold">{{ OPENING_LABELS.openingCondition }}</span>
-        <div class="option-grid">
+        <div class="option-grid wicket-choice-group">
           <label class="lock-card">
             <input
               v-model="sostoyaniye"

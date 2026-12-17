@@ -160,7 +160,7 @@ onMounted(async () => {
       <!-- Сторона заполнения -->
       <div>
         <h2 class="text-center text-xl font-semibold mb-3">Сторона заполнения</h2>
-        <div class="option-grid">
+        <div class="option-grid wicket-choice-group">
           <label
             v-for="opt in fillSideOptions"
             :key="opt.value"
@@ -184,7 +184,7 @@ onMounted(async () => {
       <!-- Материал заполнения (фасад) -->
       <div>
         <h2 class="text-center text-xl font-semibold mb-3">Материал заполнения (фасад)</h2>
-        <div class="option-grid">
+        <div class="option-grid wicket-choice-group">
           <label
             v-for="opt in materialFacadeOptions"
             :key="opt.value"
@@ -207,7 +207,7 @@ onMounted(async () => {
       <!-- Материал заполнения (двор) — только при "Две стороны" -->
       <div v-if="calc.fillSide.value === 2">
         <h2 class="text-center text-xl font-semibold mb-3">Материал заполнения (двор)</h2>
-        <div class="option-grid">
+        <div class="option-grid wicket-choice-group">
           <label
             v-for="opt in materialOptions"
             :key="opt.value"

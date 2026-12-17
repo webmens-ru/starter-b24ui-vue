@@ -101,7 +101,7 @@ const choice = computed({
     :saving="busy" @select="selectOrientation" />
   <fieldset :disabled="busy" class="min-w-0">
     <legend class="w-full text-center text-xl font-semibold mb-3">Материал заполнения</legend>
-    <div class="provider-options flex flex-wrap justify-center gap-3">
+    <div class="provider-options flex flex-wrap justify-center gap-3 wicket-choice-group">
       <label v-for="option in options" :key="option.value" class="provider-card">
         <input v-model="choice" name="providesMaterial" type="radio" :value="option.value" class="sr-only" @change="persist" />
         <span class="block p-3 text-[14px] font-semibold text-center">{{ option.label }}</span>

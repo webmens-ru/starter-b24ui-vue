@@ -282,7 +282,7 @@ onMounted(async () => { calc.setActivePage(primerStep.value ? 'page_priming' : '
     <p v-if="primerStep && customerPainting">Окраску выполняет заказчик. Выбор грунтовки не требуется.</p>
     <template v-if="!customerPainting">
       <template v-if="!primerStep">
-      <div role="group" aria-label="Категория краски" class="flex flex-wrap justify-center gap-3 p-1">
+      <div role="group" aria-label="Категория краски" class="flex flex-wrap justify-center gap-3 p-1 wicket-choice-group">
         <button v-for="item in categoryCards" :key="item.id" type="button" class="paint-category-card" :data-paint-category="item.id" :aria-pressed="category === item.id" :disabled="loading || saving" @click="onCategoryChange(item.id)">{{ item.name }}</button>
       </div>
       <p v-if="unchangedUnavailable" role="status">Сохранённый выбор недоступен: {{ calc.colorShieldName.value }}. Его можно сохранить без изменений или выбрать новую краску и цвет.</p>

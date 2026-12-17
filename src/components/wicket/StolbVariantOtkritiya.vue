@@ -495,7 +495,7 @@ onMounted(async () => {
 
       <!-- Наличие столбов -->
       <div class="flex flex-col items-start gap-3 w-full">
-        <div class="stolb-grid">
+        <div class="stolb-grid wicket-choice-group">
           <label class="lock-card">
             <input
               v-model="postsChoice"

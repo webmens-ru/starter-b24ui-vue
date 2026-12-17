@@ -50,9 +50,9 @@ onMounted(() => calc.setActivePage('page2_lamel_concave_side'))
       <B24Button label="Далее" color="air-secondary" :disabled="saving" @click="next" />
     </div>
 
-    <div class="mx-auto w-full max-w-[600px]">
+    <div class="w-full">
       <h3 id="lamel-concave-side" class="mb-3 text-center text-xl font-semibold">Куда направить вогнутую сторону ламели?</h3>
-      <div role="group" aria-labelledby="lamel-concave-side" class="grid grid-cols-2 gap-3 p-1">
+      <div role="group" aria-labelledby="lamel-concave-side" class="grid grid-cols-2 gap-3 p-1 wicket-choice-group">
         <button
           v-for="option in options"
           :key="option.code"

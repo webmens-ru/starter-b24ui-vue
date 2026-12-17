@@ -51,3 +51,56 @@
 @theme static {
 
 }
+
+/* Text choices inside wizard steps. */
+#app .wicket-choice-group {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+  width: 100%;
+  min-width: 0;
+  max-width: none;
+  padding: 4px;
+  margin-inline: auto;
+}
+
+#app .wicket-choice-group > :is(label, button),
+#app .wicket-choice-single {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-width: 0;
+  min-height: 49px;
+  max-width: 300px;
+  border-width: 2px;
+  padding: 12px;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.5;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+#app .wicket-choice-group > :is(label, button) {
+  flex: 1 1 210px;
+}
+
+#app .wicket-choice-group:has(> :nth-child(3):last-child, > :nth-child(4):last-child) > :is(label, button) {
+  max-width: none;
+}
+
+#app .wicket-choice-group > label > :is(.card-content, span) {
+  padding: 0;
+}
+
+#app .wicket-choice-group > label > :is(.card-content, span),
+#app .wicket-choice-group > label > .card-content > span {
+  font: inherit;
+}
+
+#app .wicket-choice-single {
+  margin-inline: auto;
+}

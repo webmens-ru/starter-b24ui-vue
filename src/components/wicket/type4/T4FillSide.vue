@@ -126,11 +126,11 @@ onMounted(async () => {
 
       <div>
         <h2 class="text-center text-xl font-semibold mb-3">Сторона заполнения</h2>
-        <p class="fixed-selection" data-testid="lamella-side-count">{{ fillingSideCountLabel(1) }}</p>
+        <p class="fixed-selection wicket-choice-single" data-testid="lamella-side-count">{{ fillingSideCountLabel(1) }}</p>
       </div>
       <div>
         <h2 class="text-center text-xl font-semibold mb-3">Материал заполнения</h2>
-        <p class="fixed-selection" data-testid="lamella-material">{{ fillingMaterialGroupLabel('lamella') }}</p>
+        <p class="fixed-selection wicket-choice-single" data-testid="lamella-material">{{ fillingMaterialGroupLabel('lamella') }}</p>
       </div>
 
     </div>

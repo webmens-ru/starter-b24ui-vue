@@ -140,7 +140,7 @@ onMounted(async () => {
       <!-- Сторона заполнения -->
       <div>
         <h2 class="text-center text-xl font-semibold mb-3">Сторона заполнения</h2>
-        <div class="option-grid">
+        <div class="option-grid wicket-choice-group">
           <label
             v-for="opt in fillSideOptions"
             :key="opt.value"
@@ -163,12 +163,12 @@ onMounted(async () => {
 
       <section v-if="calc.fillSide.value === 1 || calc.fillSide.value === 2" class="fixed-material">
         <h2 class="text-center text-xl font-semibold mb-3">Материал заполнения (фасад)</h2>
-        <p>{{ fillingMaterialGroupLabel('profnastil') }}</p>
+        <p class="wicket-choice-single">{{ fillingMaterialGroupLabel('profnastil') }}</p>
       </section>
 
       <section v-if="calc.fillSide.value === 2" class="fixed-material">
         <h2 class="text-center text-xl font-semibold mb-3">Материал заполнения (двор)</h2>
-        <p>{{ fillingMaterialGroupLabel('profnastil') }}</p>
+        <p class="wicket-choice-single">{{ fillingMaterialGroupLabel('profnastil') }}</p>
       </section>
     </div>
   </div>

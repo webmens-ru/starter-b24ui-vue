@@ -156,7 +156,7 @@ onMounted(() => {
     </div>
     <fieldset :disabled="loading || saving" class="min-w-0 space-y-4">
       <legend class="w-full text-center text-xl font-semibold mb-3">Способ укладки</legend>
-      <div class="option-grid">
+      <div class="option-grid wicket-choice-group">
         <label class="lock-card">
           <input type="radio" class="sr-only" name="fenceLaying" data-testid="laying-butt" :checked="mode === 'butt'" :disabled="!options.some(option => option.gapMm === 0)" @change="changeMode('butt')" />
           <div class="card-content"><span class="block text-sm font-semibold text-center">Встык</span></div>

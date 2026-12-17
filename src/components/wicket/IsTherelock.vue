@@ -214,7 +214,7 @@ defineExpose({ validateBeforeLeave })
 
       <!-- Есть / Нет замок -->
       <div>
-        <div class="option-grid">
+        <div class="option-grid wicket-choice-group">
           <label v-for="option in presenceOptions" :key="option.value" class="lock-card">
             <input v-model="presence" name="lock-presence" type="radio" :value="option.value" class="sr-only" :disabled="pendingSelectionSaves > 0" @change="onSelectionChange" />
             <div class="card-content">
@@ -230,7 +230,7 @@ defineExpose({ validateBeforeLeave })
 
         <!-- Кто предоставляет замок -->
         <div>
-          <div class="option-grid provider-grid">
+          <div class="option-grid provider-grid wicket-choice-group">
             <label v-for="opt in providesOptions" :key="opt.value" class="lock-card">
               <input v-model="providesLock" name="providesLock" type="radio" :value="opt.value" class="sr-only" :disabled="pendingSelectionSaves > 0" @change="onSelectionChange" />
               <div class="card-content">
