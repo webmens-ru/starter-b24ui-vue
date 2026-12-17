@@ -128,7 +128,7 @@ onMounted(async () => {
       <!-- Сторона заполнения (фиксированно: Одна сторона) -->
       <div>
         <h2 class="text-center text-xl font-semibold mb-3 wicket-field-heading">Сторона заполнения</h2>
-        <div class="mx-auto w-full max-w-[300px] wicket-choice-group">
+        <div class="wicket-choice-group">
           <label class="lock-card block" :class="{ selected: calc.fillSide.value === 1 }">
             <input v-model="calc.fillSide.value" type="radio" name="fillingSideCount" :value="1" class="sr-only" @click="chooseFillingSideCount" />
             <div class="card-content">
@@ -141,7 +141,7 @@ onMounted(async () => {
       <!-- Материал заполнения (фасад) — фиксированно: Профлист -->
       <div>
         <h2 class="text-center text-xl font-semibold mb-3 wicket-field-heading">Материал заполнения (фасад)</h2>
-        <div class="mx-auto w-full max-w-[300px] wicket-choice-group">
+        <div class="wicket-choice-group">
           <label class="lock-card block" :class="{ selected: calc.materialFacadeGlob.value === 'profnastil' }">
             <input v-model="calc.materialFacadeGlob.value" type="radio" name="materialFacadeGroup" value="profnastil" class="sr-only" @click="chooseMaterialGroup" />
             <div class="card-content">
