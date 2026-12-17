@@ -249,6 +249,7 @@ onMounted(async () => {
           <input
             id="width"
             v-model="width"
+            :aria-invalid="!!errWidth || !String(width ?? '').trim()"
             type="text"
             placeholder="Введите ширину (700–1200)"
             class="w-full border rounded bg-white px-3 py-2 text-base focus:outline-none focus:ring-2 focus:ring-blue-400"
@@ -265,6 +266,7 @@ onMounted(async () => {
           <input
             id="height"
             v-model="height"
+            :aria-invalid="!!errHeight || !String(height ?? '').trim()"
             type="text"
             placeholder="Введите высоту (1500–2500)"
             class="w-full border rounded bg-white px-3 py-2 text-base focus:outline-none focus:ring-2 focus:ring-blue-400"
@@ -281,6 +283,7 @@ onMounted(async () => {
           <input
             id="clearance"
             v-model="clearance"
+            :aria-invalid="!!errClearance || !String(clearance ?? '').trim()"
             type="text"
             placeholder="Введите просвет (10–100)"
             class="w-full border rounded bg-white px-3 py-2 text-base focus:outline-none focus:ring-2 focus:ring-blue-400"

@@ -114,6 +114,7 @@ const choice = computed({
         placeholder="Укажите материал заказчика, его размеры или требования к монтажу"
         v-model="calc.customerFillingNote.value"
         required
+        :aria-invalid="calc.customerFillingNoteMissing.value"
         :aria-describedby="calc.customerFillingNoteMissing.value ? 'customerFillingNoteHint' : undefined"
         rows="5"
         maxlength="1000"

@@ -104,3 +104,8 @@
 #app .wicket-choice-single {
   margin-inline: auto;
 }
+
+#app :is(input, textarea, select, button, [role="combobox"])[aria-invalid="true"],
+#app [data-missing-choice="true"] > .lock-card {
+  border-color: #ef4444;
+}

@@ -247,7 +247,7 @@ defineExpose({ validateBeforeLeave })
             :placeholder="providesLock === 'special' ? 'Опишите особую конфигурацию замка и требования к монтажу' : 'Укажите модель замка заказчика и особенности установки'"
             v-model="customerLockNote"
             required
-            :aria-invalid="!!noteError && !customerLockNote.trim()"
+            :aria-invalid="!customerLockNote.trim()"
             @input="noteError = ''"
             :disabled="pendingSelectionSaves > 0"
             rows="5"

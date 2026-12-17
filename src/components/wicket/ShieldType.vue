@@ -534,7 +534,7 @@ onMounted(async () => {
     <div class="flex flex-col gap-5 px-1">
 
       <!-- Типы щита -->
-      <div class="shield-grid">
+      <div class="shield-grid" :data-missing-choice="!isFrameSubtypeCode(shieldType) || undefined">
         <label
           v-for="opt in shieldOptions"
           :key="opt.value"
@@ -563,7 +563,7 @@ onMounted(async () => {
 
       <div v-if="showSidePart" class="flex flex-col gap-3">
         <span class="font-semibold text-sm">Расположение решётки</span>
-        <div class="grille-location-cards wicket-choice-group">
+        <div class="grille-location-cards wicket-choice-group" :data-missing-choice="!isGrilleSide(grilleLocation) || undefined">
           <label
             v-for="opt in grilleLocationOptions"
             :key="opt.value"
@@ -627,7 +627,7 @@ onMounted(async () => {
               class="w-full px-3 py-2 border rounded border-gray-300 bg-white"
               :class="errHeightTop ? 'border-red-500' : ''"
               placeholder="Введите произвольное значение"
-              :aria-invalid="errHeightTop"
+              :aria-invalid="errHeightTop || !String(heightTopPart ?? '').trim()"
               :aria-describedby="errHeightTop ? 'heightTopPartCustom-error' : undefined"
               @input="errHeightTop = false; debouncedSave()"
             />
@@ -637,7 +637,7 @@ onMounted(async () => {
           <div
             v-if="isExecutorTop"
             class="w-full p-3 rounded-lg"
-            :class="(errHeightUpperNet || errHeightTop) ? 'ring-2 ring-red-500 bg-red-50' : ''"
+            :class="(missingUpperNet || errHeightTop) ? 'ring-2 ring-red-500 bg-red-50' : ''"
           >
             <p class="font-semibold text-sm mb-2">Выберите сетку верхней части</p>
             <div class="net-cards-row">
@@ -701,7 +701,7 @@ onMounted(async () => {
               class="w-full px-3 py-2 border rounded border-gray-300 bg-white"
               :class="errHeightLower ? 'border-red-500' : ''"
               placeholder="Введите произвольное значение"
-              :aria-invalid="errHeightLower"
+              :aria-invalid="errHeightLower || !String(heightLowerPart ?? '').trim()"
               :aria-describedby="errHeightLower ? 'heightLowerPartCustom-error' : undefined"
               @input="errHeightLower = false; debouncedSave()"
             />
@@ -710,7 +710,7 @@ onMounted(async () => {
           <div
             v-if="isExecutorLower"
             class="w-full p-3 rounded-lg"
-            :class="(errHeightLowerNet || errHeightLower) ? 'ring-2 ring-red-500 bg-red-50' : ''"
+            :class="(missingLowerNet || errHeightLower) ? 'ring-2 ring-red-500 bg-red-50' : ''"
           >
             <p class="font-semibold text-sm mb-2">Выберите сетку нижней части</p>
             <div class="net-cards-row">
@@ -775,7 +775,7 @@ onMounted(async () => {
               class="w-full px-3 py-2 border rounded border-gray-300 bg-white"
               :class="errWidthSide ? 'border-red-500' : ''"
               placeholder="Введите произвольное значение"
-              :aria-invalid="errWidthSide"
+              :aria-invalid="errWidthSide || !String(widthSidePart ?? '').trim()"
               :aria-describedby="errWidthSide ? 'widthSidePartCustom-error' : undefined"
               @input="errWidthSide = false; debouncedSave()"
             />
@@ -784,7 +784,7 @@ onMounted(async () => {
           <div
             v-if="isExecutorSide"
             class="w-full mt-2 p-3 rounded-lg"
-            :class="(errGrilleNet || errWidthSide) ? 'ring-2 ring-red-500 bg-red-50' : ''"
+            :class="(missingSideNet || errWidthSide) ? 'ring-2 ring-red-500 bg-red-50' : ''"
           >
             <p class="font-semibold text-sm mb-2">Выберите сетку боковой части</p>
             <div class="net-cards-row">
@@ -821,7 +821,7 @@ onMounted(async () => {
           :placeholder="netNotePlaceholder"
           v-model="customerNetNote"
           required
-          :aria-invalid="customerNetNoteInvalid"
+          :aria-invalid="!customerNetNote.trim()"
           :aria-describedby="customerNetNoteInvalid ? 'customer-net-note-error' : undefined"
           @input="customerNetNoteInvalid = false"
           rows="5"

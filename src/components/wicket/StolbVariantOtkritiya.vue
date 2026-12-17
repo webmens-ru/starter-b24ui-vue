@@ -495,7 +495,7 @@ onMounted(async () => {
 
       <!-- Наличие столбов -->
       <div class="flex flex-col items-start gap-3 w-full">
-        <div class="stolb-grid wicket-choice-group">
+        <div class="stolb-grid wicket-choice-group" :data-missing-choice="postsChoice === null || undefined">
           <label class="lock-card">
             <input
               v-model="postsChoice"
@@ -536,7 +536,7 @@ onMounted(async () => {
             :placeholder="postsChoice === 'special' ? 'Укажите размеры, профиль и особенности изготовления нестандартных столбов' : 'Укажите, к чему и как крепить калитку'"
             v-model="specialPostsNote"
             required
-            :aria-invalid="postsNoteError"
+            :aria-invalid="!specialPostsNote.trim()"
             @input="postsNoteError = false"
             rows="3"
             maxlength="1000"
@@ -549,6 +549,7 @@ onMounted(async () => {
           <div class="select-full-width">
             <B24SelectMenu
               v-model="stolbId"
+              :aria-invalid="!stolbId"
               value-key="id"
               :items="stolbSelectItems"
               placeholder="Выберите столб"
@@ -563,7 +564,7 @@ onMounted(async () => {
       <p v-else-if="submitted && showStolbList && !stolbLoading && !postDescriptor.profile" role="alert" class="text-red-600">Выберите трубу столба</p>
 
       <!-- Вариант открытия -->
-      <div class="opening-grid">
+      <div class="opening-grid" :data-missing-choice="!selectedOpening || undefined">
         <label
           v-for="opt in openingOptions"
           :key="opt.id"
@@ -599,6 +600,7 @@ onMounted(async () => {
           <div class="select-full-width">
             <B24SelectMenu
               v-model="peremichkaPolozheniyeId"
+              :aria-invalid="!selectedJumper && !jumperLoading"
               value-key="id"
               :items="peremichkaSelectItems"
               placeholder="Выберите перемычку"
@@ -615,6 +617,7 @@ onMounted(async () => {
           <div class="select-full-width">
             <B24SelectMenu
               v-model="assortmentJumperId"
+              :aria-invalid="!assortmentJumperId && !sortamentLoading"
               value-key="id"
               :items="sortamentSelectItems"
               placeholder="Выберите трубу"

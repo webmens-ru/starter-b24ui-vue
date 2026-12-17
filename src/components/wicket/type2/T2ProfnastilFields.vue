@@ -42,6 +42,7 @@ const emit = defineEmits<{
         placeholder="Выберите тип профиля"
         class="w-full"
         :disabled="loading"
+        :aria-invalid="!profile"
         @update:model-value="emit('profile-change', $event)"
       />
       <span v-if="submitted && !profile" class="text-sm text-red-600">Выберите тип профиля</span>
@@ -56,6 +57,7 @@ const emit = defineEmits<{
           placeholder="Выберите тип покрытия"
           class="w-full"
           :disabled="loading || !profile"
+          :aria-invalid="!coating"
           @update:model-value="emit('coating-change', $event)"
         />
         <span v-if="submitted && !coating" class="text-sm text-red-600">Выберите тип покрытия</span>
@@ -70,6 +72,7 @@ const emit = defineEmits<{
         placeholder="Выберите цвет"
         class="w-full"
         :disabled="loading || !!loadError"
+        :aria-invalid="!colorValid"
         @update:model-value="emit('dictionary-color-change', $event === undefined ? undefined : Number($event))"
       />
       <span v-if="submitted && !colorValid" class="text-sm text-red-600">Выберите цвет</span>

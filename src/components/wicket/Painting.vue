@@ -337,7 +337,7 @@ onMounted(async () => { calc.setActivePage(primerStep.value ? 'page_priming' : '
         </div>
       </div>
       <label v-if="!customerPaint && !tableMode && !individual" class="flex flex-col gap-2"><span class="font-semibold">Цвет рамы</span>
-        <ColorSelectMenu data-testid="paint-color" :model-value="draftColorId == null ? '' : String(draftColorId)" :items="colorItems" value-key="id" placeholder="Выберите цвет" :disabled="loading || saving || !selectedPaint" @update:model-value="onColorChange($event ?? null)" />
+        <ColorSelectMenu data-testid="paint-color" :aria-invalid="!!selectedPaint?.isFixedColor && !selectedColor && !unchangedUnavailable" :model-value="draftColorId == null ? '' : String(draftColorId)" :items="colorItems" value-key="id" placeholder="Выберите цвет" :disabled="loading || saving || !selectedPaint" @update:model-value="onColorChange($event ?? null)" />
         <span v-if="submitted && selectedPaint?.isFixedColor && !selectedColor && !unchangedUnavailable" role="alert" class="text-sm text-red-600">Выберите цвет из списка.</span>
       </label>
       </template>

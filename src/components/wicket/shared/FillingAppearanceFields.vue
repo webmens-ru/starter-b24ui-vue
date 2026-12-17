@@ -212,6 +212,7 @@ onBeforeUnmount(() => {
       <span class="font-semibold">Цвет</span>
       <ColorSelectMenu
         data-testid="appearance-color"
+        :aria-invalid="optionsReady && !loading && !colorValid"
         :model-value="selectedColorId"
         value-key="id"
         :items="colorItems"
