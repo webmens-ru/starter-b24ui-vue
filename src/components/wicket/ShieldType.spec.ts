@@ -108,7 +108,7 @@ describe('ShieldType top-only subtype', () => {
     await wrapper.get(option).setValue(true)
     expect(wrapper.find('.grille-net-card').exists()).toBe(false)
     expect(await validateBeforeLeave(wrapper)).toBe(false)
-    expect(wrapper.get('#heightLowerPartCustom-error').text()).toBe('Введите значение больше 0 мм')
+    expect(wrapper.get('#heightLowerPartCustom-error').text()).toBe('Введите целое число от 50 до 500 мм')
     await wrapper.get('#heightLowerPartCustom').setValue('275')
     expect(await validateBeforeLeave(wrapper)).toBe(false)
     await wrapper.get('#customerNetNote').setValue('Изготовить по образцу')
@@ -210,6 +210,19 @@ describe('ShieldType top-only subtype', () => {
     expect(calc[sizeField].value).toBe('')
     expect(await validateBeforeLeave(wrapper)).toBe(false)
     await wrapper.get('#customerNetNote').setValue('Сетка заказчика')
+    if (section !== 'side') {
+      expect(manualSize.attributes('min')).toBe('50')
+      expect(manualSize.attributes('max')).toBe('500')
+      for (const height of ['49', '501', '100.5']) {
+        await manualSize.setValue(height)
+        expect(getNextButton(wrapper).attributes('disabled')).toBeDefined()
+        expect(await validateBeforeLeave(wrapper)).toBe(false)
+      }
+      for (const height of ['50', '500']) {
+        await manualSize.setValue(height)
+        expect(getNextButton(wrapper).attributes('disabled')).toBeUndefined()
+      }
+    }
     await manualSize.setValue('245')
     expect(await validateBeforeLeave(wrapper)).toBe(true)
     expect(Number(calc[sizeField].value)).toBe(245)

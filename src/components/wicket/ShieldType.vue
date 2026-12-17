@@ -95,6 +95,18 @@ const customerNetNoteInvalid = ref(false)
 const heightTopPart   = ref<string>('')
 const heightLowerPart = ref<string>('')
 const widthSidePart   = ref<string>('')
+
+const MIN_MANUAL_NET_HEIGHT = 50
+const MAX_MANUAL_NET_HEIGHT = 500
+const manualNetHeightRange = `${MIN_MANUAL_NET_HEIGHT}–${MAX_MANUAL_NET_HEIGHT} мм`
+
+function validNetHeight(value: string | number, manual: boolean): boolean {
+  const height = Number(value)
+  return manual
+    ? Number.isInteger(height) && height >= MIN_MANUAL_NET_HEIGHT && height <= MAX_MANUAL_NET_HEIGHT
+    : height > 0
+}
+
 const grilleLocation   = ref<GrilleSideSelection>(null)
 
 const netItems = ref<GrilleNetItem[]>([])
@@ -120,7 +132,7 @@ let geometryReady = false
 watch([shieldType, heightTopPart, heightLowerPart, widthSidePart, grilleLocation], () => {
   if (!geometryReady || !isCurrent() || !isFrameSubtypeCode(shieldType.value)) return
   const caps = frameSubtypeCapabilities(shieldType.value)
-  if ((caps.top && Number(heightTopPart.value) <= 0) || (caps.lower && Number(heightLowerPart.value) <= 0) || (caps.side && (Number(widthSidePart.value) <= 0 || !isGrilleSide(grilleLocation.value)))) return
+  if ((caps.top && !validNetHeight(heightTopPart.value, showInputTop.value)) || (caps.lower && !validNetHeight(heightLowerPart.value, showInputLower.value)) || (caps.side && (Number(widthSidePart.value) <= 0 || !isGrilleSide(grilleLocation.value)))) return
   const draft = JSON.stringify([shieldType.value, caps.top ? Number(heightTopPart.value) : 0,
     caps.lower ? Number(heightLowerPart.value) : 0, caps.side ? Number(widthSidePart.value) : 0,
     caps.side ? grilleLocation.value : null])
@@ -353,6 +365,8 @@ async function save(): Promise<boolean> {
   if (saving.value || !isCurrent()) return false
   if (!isFrameSubtypeCode(shieldType.value)) return false
   if (showSidePart.value && !isGrilleSide(grilleLocation.value)) return false
+  if (showHeightTop.value && showInputTop.value && String(heightTopPart.value).trim() && invalidTopDimension.value) return false
+  if (showHeightLower.value && showInputLower.value && String(heightLowerPart.value).trim() && invalidLowerDimension.value) return false
   syncCalcFields()
   buildBlock()
 
@@ -440,8 +454,8 @@ async function save(): Promise<boolean> {
 }
 
 // ─── Валидация ───────────────────────────────────────────────────────────────
-const invalidTopDimension = computed(() => showHeightTop.value && !(Number(heightTopPart.value) > 0))
-const invalidLowerDimension = computed(() => showHeightLower.value && !(Number(heightLowerPart.value) > 0))
+const invalidTopDimension = computed(() => showHeightTop.value && !validNetHeight(heightTopPart.value, showInputTop.value))
+const invalidLowerDimension = computed(() => showHeightLower.value && !validNetHeight(heightLowerPart.value, showInputLower.value))
 const invalidSideDimension = computed(() => showSidePart.value && !(Number(widthSidePart.value) > 0))
 const missingCustomerNetNote = computed(() => showCustomerNetNote.value && !customerNetNote.value.trim())
 const stepValid = computed(() => isFrameSubtypeCode(shieldType.value)
@@ -629,15 +643,17 @@ onMounted(async () => {
               id="heightTopPartCustom"
               v-model="heightTopPart"
               type="number"
-              min="1"
+              :min="MIN_MANUAL_NET_HEIGHT"
+              :max="MAX_MANUAL_NET_HEIGHT"
+              step="1"
               class="w-full px-3 py-2 border rounded border-gray-300 bg-white"
-              :class="errHeightTop ? 'border-red-500' : ''"
-              placeholder="Введите произвольное значение"
-              :aria-invalid="errHeightTop || !String(heightTopPart ?? '').trim()"
-              :aria-describedby="errHeightTop ? 'heightTopPartCustom-error' : undefined"
+              :class="invalidTopDimension ? 'border-red-500' : ''"
+              :placeholder="manualNetHeightRange"
+              :aria-invalid="invalidTopDimension"
+              :aria-describedby="invalidTopDimension ? 'heightTopPartCustom-error' : undefined"
               @input="errHeightTop = false; debouncedSave()"
             />
-            <p v-if="errHeightTop" id="heightTopPartCustom-error" role="alert" class="text-sm text-red-700">Введите значение больше 0 мм</p>
+            <p v-if="invalidTopDimension" id="heightTopPartCustom-error" role="alert" class="text-sm text-red-700">Введите целое число от 50 до 500 мм</p>
           </div>
           <!-- Карточки выбора сетки верхней части (только для executor) -->
           <div
@@ -703,15 +719,17 @@ onMounted(async () => {
               id="heightLowerPartCustom"
               v-model="heightLowerPart"
               type="number"
-              min="1"
+              :min="MIN_MANUAL_NET_HEIGHT"
+              :max="MAX_MANUAL_NET_HEIGHT"
+              step="1"
               class="w-full px-3 py-2 border rounded border-gray-300 bg-white"
-              :class="errHeightLower ? 'border-red-500' : ''"
-              placeholder="Введите произвольное значение"
-              :aria-invalid="errHeightLower || !String(heightLowerPart ?? '').trim()"
-              :aria-describedby="errHeightLower ? 'heightLowerPartCustom-error' : undefined"
+              :class="invalidLowerDimension ? 'border-red-500' : ''"
+              :placeholder="manualNetHeightRange"
+              :aria-invalid="invalidLowerDimension"
+              :aria-describedby="invalidLowerDimension ? 'heightLowerPartCustom-error' : undefined"
               @input="errHeightLower = false; debouncedSave()"
             />
-            <p v-if="errHeightLower" id="heightLowerPartCustom-error" role="alert" class="text-sm text-red-700">Введите значение больше 0 мм</p>
+            <p v-if="invalidLowerDimension" id="heightLowerPartCustom-error" role="alert" class="text-sm text-red-700">Введите целое число от 50 до 500 мм</p>
           </div>
           <div
             v-if="isExecutorLower"
