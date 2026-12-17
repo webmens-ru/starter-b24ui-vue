@@ -211,7 +211,7 @@ onMounted(async () => {
     <div class="flex flex-col gap-5" style="padding-inline: 4px;">
 
       <!-- Готовность проема -->
-      <div class="flex flex-col gap-3 items-start w-full">
+      <div class="flex flex-col gap-3 items-center w-full text-center">
         <span class="text-lg font-semibold">{{ OPENING_LABELS.openingCondition }}</span>
         <div class="option-grid">
           <label class="lock-card">
