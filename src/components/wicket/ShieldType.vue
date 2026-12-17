@@ -837,36 +837,6 @@ onMounted(async () => {
   padding: 4px;
 }
 
-.provider-cards-grid {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 12px;
-  padding: 4px;
-}
-
-.grille-location-cards {
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 12px;
-  padding: 4px;
-}
-
-@media (max-width: 640px) {
-  .provider-cards-grid,
-  .grille-location-cards {
-    grid-template-columns: 1fr;
-  }
-}
-
-.provider-card .card-content {
-  height: 44px;
-  min-height: 44px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 0 12px;
-}
-
 .net-cards-row {
   display: flex;
   flex-wrap: nowrap;
@@ -912,7 +882,8 @@ onMounted(async () => {
   transition: background 0.15s ease;
 }
 
-.lock-card:has(input[type="radio"]:checked) .card-content {
+.provider-card:has(input[type="radio"]:checked),
+.lock-card:not(.provider-card):has(input[type="radio"]:checked) .card-content {
   background: #eff6ff;
 }
 </style>
