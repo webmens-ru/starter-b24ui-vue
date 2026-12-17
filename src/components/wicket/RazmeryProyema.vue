@@ -223,7 +223,7 @@ onMounted(async () => {
               @change="save"
             />
             <div class="card-content">
-              <span class="block text-sm font-semibold text-center">Готов</span>
+              <span class="block font-semibold text-center">Готов</span>
             </div>
           </label>
           <label class="lock-card">
@@ -235,7 +235,7 @@ onMounted(async () => {
               @change="save"
             />
             <div class="card-content">
-              <span class="block text-sm font-semibold text-center">На стадии строительства</span>
+              <span class="block font-semibold text-center">На стадии строительства</span>
             </div>
           </label>
         </div>
@@ -305,6 +305,8 @@ onMounted(async () => {
 
 <style scoped>
 .option-grid {
+  width: 100%;
+  max-width: 308px;
   display: grid;
   grid-template-columns: 1fr;
   gap: 12px;
@@ -314,12 +316,13 @@ onMounted(async () => {
 @media (min-width: 640px) {
   .option-grid {
     grid-template-columns: repeat(2, 1fr);
-    min-width: 350px;
-    max-width: 600px;
+    max-width: 620px;
   }
 }
 
 .lock-card {
+  min-width: 0;
+  font-size: 14px;
   cursor: pointer;
   border: 2px solid #e5e7eb;
   border-radius: 12px;
