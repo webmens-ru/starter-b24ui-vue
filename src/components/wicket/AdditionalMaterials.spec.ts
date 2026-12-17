@@ -60,6 +60,9 @@ it('adds, updates and removes materials of the current wicket using the order ro
   await flushPromises()
   const table = wrapper.getComponent(WicketMaterialsTable)
   expect(table.props('materials')).toEqual([])
+  expect(table.get('table thead').text()).toContain('Материал')
+  expect(table.get('table tbody').text()).toContain('Материалы ещё не добавлены.')
+  expect(table.find('[data-product-row]').exists()).toBe(false)
   await wrapper.findAll('button').find(button => button.text() === 'Добавить материал')!.trigger('click')
   expect(table.get('tbody tr:first-child').findComponent(AddMaterialProductRow).exists()).toBe(true)
   wrapper.getComponent(AddMaterialProductRow).vm.$emit('submit', {
