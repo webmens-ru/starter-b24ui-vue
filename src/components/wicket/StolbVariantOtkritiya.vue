@@ -505,13 +505,13 @@ onMounted(async () => {
               @change="onNalichieChange"
             />
             <div class="card-content">
-              <span class="block text-sm font-semibold text-center">Столбы исполнителя стандартные</span>
+              <span class="block font-semibold text-center">Столбы исполнителя стандартные</span>
             </div>
           </label>
           <label class="lock-card">
             <input v-model="postsChoice" type="radio" value="special" class="sr-only" @change="onNalichieChange" />
             <div class="card-content">
-              <span class="block text-sm font-semibold text-center">Столбы исполнителя нестандартные</span>
+              <span class="block font-semibold text-center">Столбы исполнителя нестандартные</span>
             </div>
           </label>
           <label class="lock-card">
@@ -523,7 +523,7 @@ onMounted(async () => {
               @change="onNalichieChange"
             />
             <div class="card-content">
-              <span class="block text-sm font-semibold text-center">Без столбов</span>
+              <span class="block font-semibold text-center">Без столбов</span>
             </div>
           </label>
         </div>
@@ -634,16 +634,19 @@ onMounted(async () => {
 <style scoped>
 .stolb-grid {
   display: grid;
-  grid-template-columns: 1fr;
+  grid-template-columns: minmax(0, 1fr);
   gap: 12px;
   padding: 4px;
   width: 100%;
+  max-width: 308px;
+  margin-inline: auto;
+  font-size: 14px;
 }
 
 @media (min-width: 640px) {
   .stolb-grid {
-    grid-template-columns: repeat(3, 1fr);
-    max-width: 960px;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    max-width: 932px;
   }
 }
 
