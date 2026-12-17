@@ -125,7 +125,11 @@ function pipeItems(options: PipeOption[], id: string, name: string) {
   }
   return items
 }
-const selectMenuUi = { content: 'w-[var(--reka-combobox-trigger-width)]', viewport: 'w-full' }
+const selectMenuUi = {
+  base: 'aria-invalid:ring-red-500 hover:aria-invalid:ring-red-500 focus-visible:aria-invalid:ring-red-500 data-[state=open]:aria-invalid:ring-red-500',
+  content: 'w-[var(--reka-combobox-trigger-width)]',
+  viewport: 'w-full',
+}
 const stolbSelectItems = computed(() => pipeItems(stolbOptions.value, stolbId.value, calc.stolbName.value))
 const peremichkaSelectItems = computed(() => {
   const items = peremichkaOptions.value.map(o => ({ id: String(o.id), label: o.name, disabled: false }))
@@ -606,7 +610,7 @@ onMounted(async () => {
       <div v-show="showPeremichka" class="flex flex-col items-start gap-2 w-full">
         <div class="peremichka-select-wrap">
           <span class="text-sm font-semibold whitespace-nowrap">Перемычка</span>
-          <div class="select-full-width rounded-lg" :class="{ 'ring-1 ring-red-500': missingJumper }">
+          <div class="select-full-width">
             <B24SelectMenu
               v-model="peremichkaPolozheniyeId"
               :b24ui="selectMenuUi"
@@ -625,7 +629,7 @@ onMounted(async () => {
         <p v-else-if="missingJumper" role="alert" class="text-red-600">Выберите положение перемычки</p>
         <div v-show="showSortament" class="peremichka-select-wrap">
           <span class="text-sm font-semibold whitespace-nowrap">Труба</span>
-          <div class="select-full-width rounded-lg" :class="{ 'ring-1 ring-red-500': missingJumperPipe }">
+          <div class="select-full-width">
             <B24SelectMenu
               v-model="assortmentJumperId"
               :b24ui="selectMenuUi"

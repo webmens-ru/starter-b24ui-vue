@@ -703,7 +703,8 @@ describe('StolbVariantOtkritiya navigation', () => {
     calc.jumperPlacement.value = null
     const wrapper = mountComponent()
     await flushPromises()
-    const field = wrapper.get('.ring-red-500 button[aria-invalid="true"]')
+    const field = wrapper.get('.peremichka-select-wrap button[aria-invalid="true"]')
+    expect(field.classes()).toContain('aria-invalid:ring-red-500')
     expect(field.attributes('aria-invalid')).toBe('true')
     expect(field.text()).toContain('Выберите перемычку')
     expect(wrapper.text()).toContain('Выберите положение перемычки')
