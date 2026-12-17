@@ -218,7 +218,7 @@ onMounted(async () => {
       <!-- Готовность проема -->
       <div class="flex flex-col gap-3 items-center w-full text-center">
         <span class="text-lg font-semibold">{{ OPENING_LABELS.openingCondition }}</span>
-        <div class="option-grid wicket-choice-group">
+        <div class="wicket-choice-group wicket-choice-group-full-width">
           <label class="lock-card">
             <input
               v-model="sostoyaniye"
@@ -312,22 +312,6 @@ onMounted(async () => {
 </template>
 
 <style scoped>
-.option-grid {
-  width: 100%;
-  max-width: 308px;
-  display: grid;
-  grid-template-columns: 1fr;
-  gap: 12px;
-  padding: 4px;
-}
-
-@media (min-width: 640px) {
-  .option-grid {
-    grid-template-columns: repeat(2, 1fr);
-    max-width: 620px;
-  }
-}
-
 .lock-card {
   min-width: 0;
   font-size: 14px;

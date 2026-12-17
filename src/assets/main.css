@@ -88,6 +88,7 @@
   flex: 1 1 210px;
 }
 
+#app .wicket-choice-group.wicket-choice-group-full-width > :is(label, button),
 #app .wicket-choice-group:has(> :nth-child(3):last-child, > :nth-child(4):last-child) > :is(label, button) {
   max-width: none;
 }
