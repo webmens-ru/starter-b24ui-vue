@@ -248,6 +248,10 @@ onMounted(async () => {
   transition: border-color 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
 }
 
+.option-grid:has(> :nth-child(3):last-child, > :nth-child(4):last-child) > .lock-card {
+  max-width: none;
+}
+
 .lock-card:hover {
   border-color: #93c5fd;
 }

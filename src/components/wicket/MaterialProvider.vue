@@ -101,7 +101,7 @@ const choice = computed({
     :saving="busy" @select="selectOrientation" />
   <fieldset :disabled="busy" class="min-w-0">
     <legend class="w-full text-center text-xl font-semibold mb-3">Материал заполнения</legend>
-    <div class="flex flex-wrap justify-center gap-3">
+    <div class="provider-options flex flex-wrap justify-center gap-3">
       <label v-for="option in options" :key="option.value" class="provider-card">
         <input v-model="choice" name="providesMaterial" type="radio" :value="option.value" class="sr-only" @change="persist" />
         <span class="block p-3 text-[14px] font-semibold text-center">{{ option.label }}</span>
@@ -137,6 +137,7 @@ const choice = computed({
 
 <style scoped>
 .provider-card { flex: 1 1 220px; min-width: 0; max-width: 300px; cursor: pointer; border: 2px solid #e5e7eb; border-radius: 12px; background: #fff; }
+.provider-options:has(> :nth-child(3):last-child, > :nth-child(4):last-child) > .provider-card { max-width: none; }
 .provider-card:hover { border-color: #93c5fd; }
 .provider-card:has(input:checked) { border-color: #3b82f6; box-shadow: 0 0 0 3px rgb(59 130 246 / 15%); background: #eff6ff; }
 .provider-card:has(input:focus-visible) { outline: 2px solid #2563eb; outline-offset: 3px; }
