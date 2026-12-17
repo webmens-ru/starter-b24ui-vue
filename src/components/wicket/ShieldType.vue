@@ -107,6 +107,11 @@ const errHeightLowerNet       = ref(false)
 const assortmentHeightUpperNetId = ref<number | null>(null)
 const errHeightUpperNet       = ref(false)
 
+const missingUpperNet = computed(() => showHeightTop.value && isExecutorTop.value && !assortmentHeightUpperNetId.value)
+const missingLowerNet = computed(() => showHeightLower.value && isExecutorLower.value && !assortmentHeightLowerNetId.value)
+const missingSideNet = computed(() => showSidePart.value && isExecutorSide.value && !assortmentSideGrilleNetId.value)
+const nextDisabled = computed(() => saving.value || missingUpperNet.value || missingLowerNet.value || missingSideNet.value)
+
 // ─── Ошибки валидации ────────────────────────────────────────────────────────
 const errHeightTop   = ref(false)
 const errHeightLower = ref(false)
@@ -441,9 +446,9 @@ function validate(): boolean {
   errHeightTop.value = showHeightTop.value && !(Number(heightTopPart.value) > 0)
   errHeightLower.value = showHeightLower.value && !(Number(heightLowerPart.value) > 0)
   errWidthSide.value = showSidePart.value && !(Number(widthSidePart.value) > 0)
-  errHeightUpperNet.value = showHeightTop.value && isExecutorTop.value && !assortmentHeightUpperNetId.value
-  errHeightLowerNet.value = showHeightLower.value && isExecutorLower.value && !assortmentHeightLowerNetId.value
-  errGrilleNet.value = showSidePart.value && isExecutorSide.value && !assortmentSideGrilleNetId.value
+  errHeightUpperNet.value = missingUpperNet.value
+  errHeightLowerNet.value = missingLowerNet.value
+  errGrilleNet.value = missingSideNet.value
   customerNetNoteInvalid.value = showCustomerNetNote.value && !customerNetNote.value.trim()
 
   return isFrameSubtypeCode(shieldType.value)
@@ -522,7 +527,7 @@ onMounted(async () => {
     <div class="sticky-header-fill sticky top-0 z-10 pb-2 bg-gray-50 border-b border-gray-200 flex items-center justify-between flex-wrap gap-2">
       <B24Button label="Назад" color="air-secondary" @click="emit('back')" />
       <span class="text-2xl font-bold flex-1 text-center">Щит</span>
-      <B24Button label="Далее" color="air-secondary" :disabled="saving" @click="handleNext" />
+      <B24Button label="Далее" color="air-secondary" :disabled="nextDisabled" @click="handleNext" />
     </div>
 
     <p v-if="saveError" role="alert" class="text-red-700">{{ saveError }}</p>
