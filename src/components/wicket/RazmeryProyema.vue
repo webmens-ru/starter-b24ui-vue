@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, watch, onMounted, onBeforeUnmount } from 'vue'
+import { computed, ref, watch, onMounted, onBeforeUnmount } from 'vue'
 import { OPENING_LABELS } from '../../app/openingLabels'
 import { useCalculation } from '../../composables/useCalculation'
 import { saveWicketData, recalculate } from '../../app/api/wicket'
@@ -64,17 +64,22 @@ async function validateField(field: FieldName, raw: string | number) {
   }
 }
 
-async function validateAll(): Promise<boolean> {
+function openingValues() {
   const rawW = String(width.value ?? '').trim()
   const rawH = String(height.value ?? '').trim()
   const rawC = String(clearance.value ?? '').trim()
-  const values = {
+  return {
     width:     rawW === '' ? undefined : Number(rawW),
     height:    rawH === '' ? undefined : Number(rawH),
     clearance: rawC === '' ? undefined : Number(rawC),
   }
+}
+
+const stepValid = computed(() => schema.isValidSync(openingValues()))
+
+async function validateAll(): Promise<boolean> {
   try {
-    await schema.validate(values, { abortEarly: false })
+    await schema.validate(openingValues(), { abortEarly: false })
     errWidth.value = errHeight.value = errClearance.value = ''
     return true
   } catch (e) {
@@ -92,7 +97,7 @@ let debounceTimer: ReturnType<typeof setTimeout> | null = null
 
 function debouncedSave() {
   if (debounceTimer) clearTimeout(debounceTimer)
-  debounceTimer = setTimeout(() => save(), 1000)
+  debounceTimer = setTimeout(() => { if (stepValid.value) void save() }, 1000)
 }
 
 // ─── Синхронизация + сохранение ──────────────────────────────────────────────
@@ -204,7 +209,7 @@ onMounted(async () => {
     <div class="sticky-header-fill sticky top-0 z-10 pb-2 bg-gray-50 border-b border-gray-200 flex items-center justify-between flex-wrap gap-2">
       <B24Button label="Назад" color="air-secondary" @click="emit('back')" />
       <span class="text-2xl font-bold flex-1 text-center">Проём</span>
-      <B24Button label="Далее" color="air-secondary" @click="handleNext" />
+      <B24Button label="Далее" :disabled="saving || !stepValid" color="air-secondary" @click="handleNext" />
     </div>
 
     <p v-if="saveError" role="alert">{{ saveError }}</p>
@@ -255,7 +260,7 @@ onMounted(async () => {
             class="w-full border rounded bg-white px-3 py-2 text-base focus:outline-none focus:ring-2 focus:ring-blue-400"
             :class="errWidth ? 'border-red-500' : 'border-gray-300'"
             @blur="validateField('width', width)"
-            @input="errWidth ? validateField('width', width) : debouncedSave()"
+            @input="validateField('width', width); debouncedSave()"
           />
           <span v-if="errWidth" class="text-xs text-red-500">{{ errWidth }}</span>
         </div>
@@ -272,7 +277,7 @@ onMounted(async () => {
             class="w-full border rounded bg-white px-3 py-2 text-base focus:outline-none focus:ring-2 focus:ring-blue-400"
             :class="errHeight ? 'border-red-500' : 'border-gray-300'"
             @blur="validateField('height', height)"
-            @input="errHeight ? validateField('height', height) : debouncedSave()"
+            @input="validateField('height', height); debouncedSave()"
           />
           <span v-if="errHeight" class="text-xs text-red-500">{{ errHeight }}</span>
         </div>
@@ -289,7 +294,7 @@ onMounted(async () => {
             class="w-full border rounded bg-white px-3 py-2 text-base focus:outline-none focus:ring-2 focus:ring-blue-400"
             :class="errClearance ? 'border-red-500' : 'border-gray-300'"
             @blur="validateField('clearance', clearance)"
-            @input="errClearance ? validateField('clearance', clearance) : debouncedSave()"
+            @input="validateField('clearance', clearance); debouncedSave()"
           />
           <span v-if="errClearance" class="text-xs text-red-500">{{ errClearance }}</span>
         </div>

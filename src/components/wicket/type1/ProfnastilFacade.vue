@@ -370,7 +370,7 @@ onMounted(async () => {
       <B24Button
         label="Далее"
         color="air-secondary"
-        :disabled="appearanceSaving || appearanceSaveFailed"
+        :disabled="appearanceSaving || appearanceSaveFailed || !selectedRow || colorLoading || !colors.some(color => color.id === selectedColorId)"
         @click="onContinue"
       />
     </div>

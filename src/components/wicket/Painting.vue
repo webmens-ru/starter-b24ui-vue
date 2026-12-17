@@ -169,6 +169,15 @@ async function saveNote(): Promise<void> {
   }
 }
 
+const selectionValid = computed(() => {
+  if (customerPainting.value) return true
+  const paint = selectedPaint.value
+  if (paint?.requiresColorNote && !draftNote.value.trim()) return false
+  if (customerPaint.value) return !!draftNote.value.trim()
+  if (unchangedUnavailable.value) return true
+  return !loading.value && !!paint && (!paint.isFixedColor || !!selectedColor.value)
+})
+
 async function saveSelection(): Promise<boolean> {
   if (!current()) return false
   const paint = selectedPaint.value
@@ -275,7 +284,7 @@ onMounted(async () => { calc.setActivePage(primerStep.value ? 'page_priming' : '
     <div class="sticky-header-fill sticky top-0 z-10 pb-2 bg-gray-50 border-b border-gray-200 flex items-center justify-between flex-wrap gap-2">
       <B24Button label="Назад" color="air-secondary" :disabled="saving" @click="!saving && emit('back')" />
       <span class="text-2xl font-bold flex-1 text-center">{{ primerStep ? 'Грунтовка' : 'Окраска' }}</span>
-      <B24Button label="Далее" color="air-secondary" :disabled="(saving && !savingNote) || (loading && !customerPainting)" @click="next" />
+      <B24Button label="Далее" color="air-secondary" :disabled="(saving && !savingNote) || (!primerStep && !selectionValid) || (loading && !customerPainting)" @click="next" />
     </div>
     <PaintingProviders v-if="!primerStep" :disabled="saving" @change="save" />
     <div v-if="error && customerPainting" role="alert" class="text-red-600">{{ error }}</div>

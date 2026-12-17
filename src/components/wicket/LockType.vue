@@ -197,10 +197,10 @@ onMounted(async () => {
     <div class="sticky-header-fill sticky top-0 z-10 pb-2 bg-gray-50 border-b border-gray-200 flex items-center justify-between flex-wrap gap-2">
       <B24Button label="Назад" color="air-secondary" @click="emit('back')" />
       <span class="text-2xl font-bold flex-1 text-center">Комплект замка</span>
-      <B24Button label="Далее" color="air-secondary" :disabled="loading || saving" @click="next" />
+      <B24Button label="Далее" color="air-secondary" :disabled="(loading || saving) || !selectedLock" @click="next" />
     </div>
 
-    <p v-if="selectionError" role="alert" class="text-sm text-red-500">{{ selectionError }}</p>
+    <p v-if="selectionError || (!loading && !selectedLock)" role="alert" class="text-sm text-red-500">{{ selectionError || 'Выберите комплект замка.' }}</p>
     <div v-if="loading" role="status" class="py-4 text-center text-sm text-gray-600">Загрузка комплектов…</div>
     <p v-else-if="!lockItems.length" class="py-4 text-center text-sm text-gray-600">Нет доступных комплектов замка.</p>
     <template v-else>

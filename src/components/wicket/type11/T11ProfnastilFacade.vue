@@ -170,7 +170,7 @@ const { sortColumn, sortDirection, sortedRows, sortBy } = useMaterialTableSort((
     <div class="sticky-header-fill sticky top-0 z-10 pb-2 bg-gray-50 border-b border-gray-200 flex items-center justify-between flex-wrap gap-2">
       <B24Button label="Назад"  color="air-secondary" @click="emit('back')" />
       <span class="text-3xl font-bold flex-1 text-center">Заполнение (фасад)</span>
-      <B24Button label="Далее"  color="air-secondary" @click="onContinue" />
+      <B24Button label="Далее" :disabled="!selectedRow"  color="air-secondary" @click="onContinue" />
     </div>
 
     <div class="flex gap-2 flex-wrap bg-gray-50 py-2 px-1 rounded border border-gray-200">

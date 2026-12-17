@@ -255,7 +255,7 @@ onMounted(async () => {
     <div class="sticky-header-fill sticky top-0 z-10 pb-2 bg-gray-50 border-b border-gray-200 flex items-center justify-between flex-wrap gap-2">
       <B24Button label="Назад" color="air-secondary" :disabled="pendingSaves > 0" @click="emit('back')" />
       <h2 class="text-2xl font-bold flex-1 text-center">Нащельник</h2>
-      <B24Button label="Далее" color="air-secondary" @click="next" />
+      <B24Button label="Далее" :disabled="editing !== null || !!validation" color="air-secondary" @click="next" />
     </div>
     <p v-if="error && editing === null" role="alert" class="text-sm text-red-600">{{ error }}</p>
     <p v-if="loading">Загрузка...</p>

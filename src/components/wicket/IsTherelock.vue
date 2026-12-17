@@ -207,7 +207,7 @@ defineExpose({ validateBeforeLeave })
     <div class="sticky-header-fill sticky top-0 z-10 pb-2 bg-gray-50 border-b border-gray-200 flex items-center justify-between flex-wrap gap-2">
       <B24Button label="Назад" color="air-secondary" @click="emit('back')" />
       <span class="text-2xl font-bold flex-1 text-center">Замок</span>
-      <B24Button label="Далее" color="air-secondary" :disabled="pendingSelectionSaves > 0" @click="next" />
+      <B24Button label="Далее" color="air-secondary" :disabled="pendingSelectionSaves > 0 || !isOptionPresence(presence) || (showCustomerLockNote && !customerLockNote.trim())" @click="next" />
     </div>
 
     <div class="flex flex-col gap-6" style="padding-inline: 4px;">
@@ -254,7 +254,7 @@ defineExpose({ validateBeforeLeave })
             maxlength="1000"
             class="block w-full rounded border border-gray-300 bg-white px-3 py-2 aria-invalid:border-red-500"
           />
-          <p v-if="noteError" role="alert" class="text-sm text-red-500">{{ noteError }}</p>
+          <p v-if="noteError || !customerLockNote.trim()" role="alert" class="text-sm text-red-500">{{ noteError || 'Заполните примечание к замку' }}</p>
         </div>
 
       </template>

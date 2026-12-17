@@ -1,6 +1,6 @@
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
-import { defineComponent, h } from 'vue'
+import { defineComponent, h, ref } from 'vue'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { recalculate } from '../../../app/api/wicket'
 import { useCalculation } from '../../../composables/useCalculation'
@@ -17,9 +17,10 @@ vi.mock('../../../app/api/wicket', async importOriginal => ({
 }))
 
 const formValidate = vi.fn<() => Promise<boolean>>()
+const formValid = ref(true)
 const FormStub = defineComponent({
   setup(_props, { expose }) {
-    expose({ validate: formValidate })
+    expose({ validate: formValidate, valid: formValid })
     return () => h('div')
   },
 })
@@ -56,6 +57,7 @@ describe('Type 2 profnastil leave guards', () => {
     calc.productRowId.value = 7
     calc.modelId.value = '2'
     formValidate.mockReset()
+    formValid.value = true
     vi.mocked(recalculate).mockClear()
   })
 
@@ -88,12 +90,14 @@ describe('Type 2 profnastil leave guards', () => {
     ['yard', T2ProfnastilYard],
   ] as const)('%s blocks invalid Next before recalculation', async (_side, component) => {
     formValidate.mockResolvedValue(false)
+    formValid.value = false
     const wrapper = mountPage(component)
     useCalculation().priceRetail.value = 100
 
+    expect(nextButton(wrapper).attributes('disabled')).toBeDefined()
     await nextButton(wrapper).trigger('click')
     await flushPromises()
-    expect(formValidate).toHaveBeenCalledTimes(1)
+    expect(formValidate).not.toHaveBeenCalled()
     expect(recalculate).not.toHaveBeenCalled()
     expect(wrapper.emitted('next')).toBeUndefined()
   })
@@ -132,6 +136,8 @@ describe('Type 2 profnastil leave guards', () => {
     calc.idFacade.value = 1
     calc.idYard.value = ''
 
+    await flushPromises()
+    expect(nextButton(wrapper).attributes('disabled')).toBeUndefined()
     await nextButton(wrapper).trigger('click')
     await flushPromises()
     expect(formValidate).toHaveBeenCalledTimes(1)

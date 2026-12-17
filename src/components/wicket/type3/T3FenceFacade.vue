@@ -23,7 +23,7 @@ const saving = ref(false)
 const edgeSaving = ref(false)
 const saveError = ref('')
 const needsSave = ref(false)
-const appearanceFields = ref<{ validate: () => boolean } | null>(null)
+const appearanceFields = ref<{ validate: () => boolean; colorValid: boolean } | null>(null)
 const edgeFields = ref<{ validateBeforeLeave: () => boolean | Promise<boolean> } | null>(null)
 async function validateBeforeLeave(): Promise<boolean> {
   if (saving.value || edgeSaving.value) return false
@@ -258,7 +258,7 @@ onMounted(async () => {
     <div class="sticky-header-fill sticky top-0 z-10 pb-2 bg-gray-50 border-b border-gray-200 flex items-center justify-between flex-wrap gap-2">
       <B24Button label="Назад"  color="air-secondary" @click="emit('back')" />
       <span class="text-3xl font-bold flex-1 text-center">Фасад — материал</span>
-      <B24Button label="Далее" :disabled="saving || edgeSaving" color="air-secondary" @click="onContinue" />
+      <B24Button label="Далее" :disabled="(saving || edgeSaving) || !selectedRow || appearanceFields?.colorValid === false" color="air-secondary" @click="onContinue" />
     </div>
 
     <p v-if="yardCleared" role="status" class="text-center text-sm">Выберите материал двора заново: его ширина должна совпадать с фасадом.</p>

@@ -169,7 +169,7 @@ function validate(): boolean {
   return colorValid.value
 }
 
-defineExpose({ validate })
+defineExpose({ validate, colorValid })
 
 watch(
   appearanceContext,
@@ -222,7 +222,7 @@ onBeforeUnmount(() => {
         @update:model-value="onColorChange"
       />
       <span
-        v-if="submitted && !colorValid"
+        v-if="(submitted || optionsReady) && !colorValid"
         data-testid="appearance-color-error"
         class="text-sm text-red-600"
       >Выберите цвет</span>

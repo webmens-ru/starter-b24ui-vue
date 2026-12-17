@@ -15,6 +15,8 @@ const options = computed(() => {
     && Number(orientation === 'horizontal' ? edge.isHorizontal : edge.isVertical) === 1)
 })
 const selected = ref<number | null>(field.value.value == null ? null : Number(field.value.value))
+const edgeValid = computed(() => (selected.value != null && selected.value === Number(field.value.value))
+  || !options.value.length || options.value.some(option => Number(option.id) === selected.value))
 const unavailableSelection = computed(() => selected.value != null
   && !options.value.some(option => Number(option.id) === selected.value))
 const edgeItems = computed(() => [
@@ -40,7 +42,7 @@ async function persist(): Promise<boolean> {
   if (saving.value || props.disabled || !current()) return false
   if (selected.value != null && selected.value === Number(field.value.value)) return true
   if (!options.value.length) return true
-  if (!options.value.some(option => Number(option.id) === selected.value)) {
+  if (!edgeValid.value) {
     error.value = 'Выберите край штакетника.'
     return false
   }
@@ -76,7 +78,7 @@ defineExpose({ validateBeforeLeave: () => {
     <div v-if="!embedded" class="sticky top-0 z-10 pb-2 bg-gray-50 border-b border-gray-200 flex items-center justify-between flex-wrap gap-2 mb-5">
       <B24Button label="Назад" color="air-secondary" :disabled="saving" @click="back" />
       <h2 class="text-3xl font-bold flex-1 text-center">{{ side === 'yard' ? 'Двор' : 'Фасад' }} — край штакетника</h2>
-      <B24Button label="Далее" color="air-secondary" :disabled="saving" @click="next" />
+      <B24Button label="Далее" color="air-secondary" :disabled="saving || disabled || !edgeValid" @click="next" />
     </div>
     <div class="flex min-w-0 flex-col gap-1.5 px-1 py-2" :class="{ 'max-w-[600px] mx-auto': !embedded }">
       <label :for="`fence-edge-${side}`" class="font-semibold">Форма края</label>

@@ -57,7 +57,7 @@ watch(catalogContext, () => {
 })
 const pagination   = ref<SidingPagination>({ page: 1, pageSize: 100, totalCount: 0, pageCount: 1 })
 const appearanceSave = createFillingAppearanceSaveCoordinator(calc, 'yard')
-const appearanceFields = ref<{ validate: () => boolean } | null>(null)
+const appearanceFields = ref<{ validate: () => boolean; colorValid: boolean } | null>(null)
 const appearanceSaving = appearanceSave.saving
 const appearanceSaveFailed = appearanceSave.failed
 
@@ -281,7 +281,7 @@ onMounted(async () => {
       <B24Button
         label="Далее"
         color="air-secondary"
-        :disabled="appearanceSaving || appearanceSaveFailed"
+        :disabled="appearanceSaving || appearanceSaveFailed || !selectedRow || !appearanceFields?.colorValid"
         @click="onContinue"
       />
     </div>

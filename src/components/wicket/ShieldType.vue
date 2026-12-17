@@ -110,7 +110,6 @@ const errHeightUpperNet       = ref(false)
 const missingUpperNet = computed(() => showHeightTop.value && isExecutorTop.value && !assortmentHeightUpperNetId.value)
 const missingLowerNet = computed(() => showHeightLower.value && isExecutorLower.value && !assortmentHeightLowerNetId.value)
 const missingSideNet = computed(() => showSidePart.value && isExecutorSide.value && !assortmentSideGrilleNetId.value)
-const nextDisabled = computed(() => saving.value || missingUpperNet.value || missingLowerNet.value || missingSideNet.value)
 
 // ─── Ошибки валидации ────────────────────────────────────────────────────────
 const errHeightTop   = ref(false)
@@ -441,21 +440,28 @@ async function save(): Promise<boolean> {
 }
 
 // ─── Валидация ───────────────────────────────────────────────────────────────
+const invalidTopDimension = computed(() => showHeightTop.value && !(Number(heightTopPart.value) > 0))
+const invalidLowerDimension = computed(() => showHeightLower.value && !(Number(heightLowerPart.value) > 0))
+const invalidSideDimension = computed(() => showSidePart.value && !(Number(widthSidePart.value) > 0))
+const missingCustomerNetNote = computed(() => showCustomerNetNote.value && !customerNetNote.value.trim())
+const stepValid = computed(() => isFrameSubtypeCode(shieldType.value)
+  && (!showSidePart.value || isGrilleSide(grilleLocation.value))
+  && !invalidTopDimension.value && !invalidLowerDimension.value && !invalidSideDimension.value
+  && !missingUpperNet.value && !missingLowerNet.value && !missingSideNet.value
+  && !missingCustomerNetNote.value)
+const nextDisabled = computed(() => saving.value || !stepValid.value)
+
 function validate(): boolean {
   validationAttempted.value = true
-  errHeightTop.value = showHeightTop.value && !(Number(heightTopPart.value) > 0)
-  errHeightLower.value = showHeightLower.value && !(Number(heightLowerPart.value) > 0)
-  errWidthSide.value = showSidePart.value && !(Number(widthSidePart.value) > 0)
+  errHeightTop.value = invalidTopDimension.value
+  errHeightLower.value = invalidLowerDimension.value
+  errWidthSide.value = invalidSideDimension.value
   errHeightUpperNet.value = missingUpperNet.value
   errHeightLowerNet.value = missingLowerNet.value
   errGrilleNet.value = missingSideNet.value
-  customerNetNoteInvalid.value = showCustomerNetNote.value && !customerNetNote.value.trim()
+  customerNetNoteInvalid.value = missingCustomerNetNote.value
 
-  return isFrameSubtypeCode(shieldType.value)
-    && (!showSidePart.value || isGrilleSide(grilleLocation.value))
-    && !errHeightTop.value && !errHeightLower.value && !errWidthSide.value
-    && !errHeightUpperNet.value && !errHeightLowerNet.value && !errGrilleNet.value
-    && !customerNetNoteInvalid.value
+  return stepValid.value
 }
 
 async function validateAndSave(): Promise<boolean> {

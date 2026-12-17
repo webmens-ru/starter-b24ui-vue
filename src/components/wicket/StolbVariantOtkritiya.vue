@@ -432,12 +432,16 @@ async function save(version = editVersion): Promise<boolean> {
 }
 
 // ─── Кнопка «Далее» ──────────────────────────────────────────────────────────
+const missingPostsNote = computed(() => effectivePosts.value === 0 && !specialPostsNote.value.trim())
+const stepValid = computed(() => !missingPostsNote.value && !selectionProblem()
+  && !postProfileProblem.value && !jumperProfileProblem.value && isComplete())
+
 async function validateAndSave(): Promise<boolean> {
   if (!isCurrent()) return false
-  postsNoteError.value = effectivePosts.value === 0 && !specialPostsNote.value.trim()
+  postsNoteError.value = missingPostsNote.value
   if (postsNoteError.value) return false
   submitted.value = true
-  if (selectionProblem() || postProfileProblem.value || jumperProfileProblem.value || !isComplete()) return false
+  if (!stepValid.value) return false
   return await save()
 }
 
@@ -486,7 +490,7 @@ onMounted(async () => {
     <div class="sticky-header-fill sticky top-0 z-10 pb-2 bg-gray-50 border-b border-gray-200 flex items-center justify-between flex-wrap gap-2">
       <B24Button label="Назад"  color="air-secondary" @click="emit('back')" />
       <span class="text-2xl font-bold flex-1 text-center">Столбы / Вариант открытия / Перемычка</span>
-      <B24Button label="Далее"  color="air-secondary" @click="handleNext" />
+      <B24Button label="Далее" :disabled="saving || !stepValid"  color="air-secondary" @click="handleNext" />
     </div>
 
     <p v-if="saveError" data-testid="posts-save-error" role="alert" class="text-sm text-red-600">{{ saveError }}</p>

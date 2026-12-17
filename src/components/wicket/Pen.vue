@@ -328,7 +328,7 @@ onMounted(async () => {
     <div class="sticky-header-fill sticky top-0 z-10 pb-2 bg-gray-50 border-b border-gray-200 flex items-center justify-between flex-wrap gap-2">
       <B24Button label="Назад" color="air-secondary" @click="emit('back')" />
       <span class="text-2xl font-bold flex-1 text-center">{{ configuration ? 'Дополнительные ручки' : catalogTitle }}</span>
-      <B24Button label="Далее" color="air-secondary" @click="continueToNext" />
+      <B24Button label="Далее" :disabled="!!validationError()" color="air-secondary" @click="continueToNext" />
     </div>
     <p v-if="legacyPending && !legacyResolved" role="status">Ранее выбрана одна ручка без указания стороны: {{ legacyDescription }}. Выберите сторону или укажите «Не требуется» с обеих сторон.</p>
     <p v-if="error" class="text-sm text-red-600" role="alert">{{ error }}</p>
@@ -349,7 +349,7 @@ onMounted(async () => {
           <textarea v-model="side.note" required :aria-invalid="isNoteMissing(side)" rows="4" maxlength="1000" :name="`${side.code}-pen-note`"
             :placeholder="side.mode === 'custom' ? 'Опишите форму, размеры и крепление нестандартной ручки' : 'Укажите модель, размеры и крепление ручки заказчика'"
             class="w-full rounded border border-gray-300 bg-white px-3 py-2 aria-invalid:border-red-500" @input="changed" />
-          <span v-if="submitted && isNoteMissing(side)" role="alert" class="text-sm text-red-600">Заполните примечание для ручки {{ side.code === 'street' ? 'с улицы' : 'со двора' }}</span>
+          <span v-if="isNoteMissing(side)" role="alert" class="text-sm text-red-600">Заполните примечание для ручки {{ side.code === 'street' ? 'с улицы' : 'со двора' }}</span>
         </label>
       </section>
     </template>

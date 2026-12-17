@@ -23,7 +23,7 @@ onMounted(() => calc.setActivePage('page2_facade_profnastil'))
     <div class="sticky-header-fill sticky top-0 z-10 flex items-center justify-between gap-2 border-b border-gray-200 bg-gray-50 pb-2">
       <B24Button label="Назад" color="air-secondary" @click="emit('back')" />
       <span class="flex-1 text-center text-3xl font-bold">Заполнение (фасад)</span>
-      <B24Button label="Далее" color="air-secondary" @click="onContinue" />
+      <B24Button label="Далее" :disabled="!formRef?.valid" color="air-secondary" @click="onContinue" />
     </div>
     <T2ProfnastilForm ref="formRef" side="facade" table-mode />
   </div>

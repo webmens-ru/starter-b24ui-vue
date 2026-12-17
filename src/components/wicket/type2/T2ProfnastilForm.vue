@@ -450,7 +450,7 @@ async function validate(): Promise<boolean> {
   return valid.value
 }
 
-defineExpose({ validate })
+defineExpose({ validate, valid })
 
 onMounted(async () => {
   await Promise.all([load(profile.value, coating.value), loadTable()])
