@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useWicketDrawingPreview } from '../drawing/wicketDrawingPreview'
 import { useWicketStepDraft } from '../wicketStepDraft'
 import { selectRequiredTableRow } from '../shared/requiredTableSelection'
 import MaterialSortHeader from '../shared/MaterialSortHeader.vue'
@@ -97,6 +98,24 @@ const storedColorLabel = computed(() => String(selectedRow.value?.id ?? '') === 
 const colorReady = computed(() => !!storedColorLabel.value || selectedRow.value?.colors?.some(color => String(color.id) === String(draftColorId.value)) === true)
 
 
+useWicketDrawingPreview(() => {
+  const row = selectedRow.value
+  if (!row) return {}
+  const color = row.colors?.find(item => String(item.id) === String(draftColorId.value))
+  const currentMaterial = String(row.id) === String(calc.idYard.value)
+  const storedColor = currentMaterial && String(draftColorId.value) === String(calc.colorYardId.value)
+  const workingWidth = Number(row.workingWidth)
+  return {
+    idYard: row.id,
+    colorYardHex: color?.hex ?? (storedColor ? calc.colorYardHex.value : ''),
+    colorYardImage: color?.image ?? (storedColor ? calc.colorYardImage.value : ''),
+    lamelWorkingWidthYard: Number.isFinite(workingWidth) && workingWidth > 0 ? workingWidth : null,
+    reliefYardImage: row.reliefImage ?? '',
+    reliefYardAlongMode: row.reliefAlongMode ?? ('stretch' as const),
+    reliefYardAcrossMode: row.reliefAcrossMode ?? ('repeat' as const),
+  }
+})
+
 function selectColor(value: string | number | undefined): void {
   const color = selectedRow.value?.colors?.find(item => String(item.id) === String(value))
   if (color && !savingSelection.value) draftColorId.value = color.id
@@ -112,6 +131,9 @@ function restoreFromCalc(): LamelRow | null {
     workingWidth: calc.lamelWorkingWidthYard.value,
     typeOfCoating: calc.typeOfCoatingYard.value,
     color:         calc.colorYard.value,
+    reliefImage: calc.reliefYardImage.value,
+    reliefAlongMode: calc.reliefYardAlongMode.value,
+    reliefAcrossMode: calc.reliefYardAcrossMode.value,
   }
 }
 

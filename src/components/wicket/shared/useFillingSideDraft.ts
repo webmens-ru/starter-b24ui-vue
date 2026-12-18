@@ -1,3 +1,4 @@
+import { useWicketDrawingPreview } from '../drawing/wicketDrawingPreview'
 import { computed, ref } from 'vue'
 import type { useCalculation } from '../../../composables/useCalculation'
 import { useWicketStepDraft } from '../wicketStepDraft'
@@ -16,6 +17,20 @@ export function useFillingSideDraft(calc: ReturnType<typeof useCalculation>) {
   const noteMissing = computed(() => selection.fillSide.value !== 0
     && selection.providesMaterial.value === 'customer' && !selection.customerFillingNote.value.trim())
   const draft = useWicketStepDraft(calc.getCurrentProductRowContext(), 'page2', selection)
+  useWicketDrawingPreview(() => {
+    const { fillSide, raspolozheniyePolotna, materialFacadeGlob, materialYardGlob } = selection
+    const hasFacade = fillSide.value !== 0
+    const hasYard = fillSide.value === 2
+    return {
+      fillSide: fillSide.value,
+      raspolozheniyePolotna: raspolozheniyePolotna.value,
+      materialFacadeGlob: hasFacade ? materialFacadeGlob.value : null,
+      materialYardGlob: hasYard ? materialYardGlob.value : null,
+      ...(!hasFacade || materialFacadeGlob.value !== calc.materialFacadeGlob.value ? { idFacade: '', fillingFacadeReady: false } : {}),
+      ...(!hasYard || materialYardGlob.value !== calc.materialYardGlob.value ? { idYard: '', fillingYardReady: false } : {}),
+    }
+  })
+
   const saving = ref(false)
   const saveError = ref('')
   const invalid = computed(() => noteMissing.value

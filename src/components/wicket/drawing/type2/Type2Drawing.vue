@@ -9,14 +9,14 @@ import DrawingControls from '../DrawingControls.vue'
 import WicketBaseDrawing from '../WicketBaseDrawing.vue'
 import { computed, ref, watch } from 'vue'
 
-import { useCalculation } from '../../../../composables/useCalculation'
+import { useWicketDrawingCalculation } from '../wicketDrawingPreview'
 import FillingDrawing from '../fillings/MaterialFillingDrawing.vue'
 import { resolveFillingPreview } from '../fillings/fillingTypes'
 import { useDrawingGeometry } from '../useDrawingGeometry'
 import { resolveJumperPresentation } from '../jumperGeometry'
 import { computeType2Geometry } from './type2Geometry'
 
-const calc = useCalculation()
+const calc = useWicketDrawingCalculation()
 const showFill = ref(true)
 const colorMode = ref<'realistic' | 'schematic'>('realistic')
 const viewSide = ref<'street' | 'yard'>('street')

@@ -1,5 +1,7 @@
 import { flushPromises, mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
+import { defineComponent, h } from 'vue'
+import { provideWicketDrawingPreview, useWicketDrawingCalculation } from '../drawing/wicketDrawingPreview'
 import { beforeEach, expect, it, vi } from 'vitest'
 import { getFenceGapOptions, saveWicketData } from '../../../app/api/wicket'
 import { useCalculation } from '../../../composables/useCalculation'
@@ -43,6 +45,33 @@ it('restores physical gap despite renamed labels and new option IDs', async () =
   expect(calc.gapId.value).toBe(17)
   expect(calc.numberOfSticks.value).toBe(8)
   expect(saveWicketData).not.toHaveBeenCalled()
+})
+it('previews the selected gap on both sides without saving the step', async () => {
+  const calc = useCalculation()
+  calc.fillSide.value = 2
+  const Drawing = defineComponent({
+    setup() {
+      const drawing = useWicketDrawingCalculation()
+      return () => h('output', [drawing.gapName.value, drawing.gapYardMm.value, drawing.numberOfSticks.value].join())
+    },
+  })
+  const wrapper = mount(defineComponent({
+    setup() {
+      provideWicketDrawingPreview()
+      return () => [h(T3FenceLaying), h(Drawing)]
+    },
+  }), { global: { stubs: {
+    B24Button: { props: ['label', 'disabled'], template: '<button :disabled="disabled">{{ label }}</button>' },
+  } } })
+  await flushPromises()
+  expect(wrapper.get('output').text()).toBe(',,')
+  await wrapper.get('[data-testid="laying-gap"]').setValue()
+  await wrapper.get('[data-testid="type3-gap-select"]').setValue('17')
+  expect(wrapper.get('output').text()).toBe('28,28,8')
+  expect(calc.gapName.value).toBeNull()
+  expect(calc.gapYardMm.value).toBeNull()
+  expect(saveWicketData).not.toHaveBeenCalled()
+  wrapper.unmount()
 })
 it('saves butt as zero without using the option caption', async () => {
   const wrapper = page()

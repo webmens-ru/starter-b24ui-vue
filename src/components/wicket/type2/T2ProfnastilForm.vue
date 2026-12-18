@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useWicketDrawingPreview } from '../drawing/wicketDrawingPreview'
 import { loadMaterialTable } from '../shared/materialTableSort'
 import { useWicketStepDraft } from '../wicketStepDraft'
 import { computed, onMounted, onBeforeUnmount, ref, watch } from 'vue'
@@ -87,6 +88,31 @@ const local = {
   typeOfCoatingYard: ref(calc.typeOfCoatingYard.value),
   typeOfCoatingYardId: ref(calc.typeOfCoatingYardId.value),
 }
+useWicketDrawingPreview(() => props.side === 'facade' ? {
+  coatingFacadeHex: local.coatingFacadeHex.value,
+  coatingFacadeImage: local.coatingFacadeImage.value,
+  colorFacade: local.colorFacade.value,
+  colorFacadeHex: local.colorFacadeHex.value,
+  colorFacadeImage: local.colorFacadeImage.value,
+  fillingProfileFacade: local.fillingProfileFacade.value,
+  fillingProfileFacadeProblem: local.fillingProfileFacadeProblem.value,
+  idFacade: local.idFacade.value,
+  reliefFacadeAcrossMode: local.reliefFacadeAcrossMode.value,
+  reliefFacadeAlongMode: local.reliefFacadeAlongMode.value,
+  reliefFacadeImage: local.reliefFacadeImage.value,
+} : {
+  coatingYardHex: local.coatingYardHex.value,
+  coatingYardImage: local.coatingYardImage.value,
+  colorYardHex: local.colorYardHex.value,
+  colorYardImage: local.colorYardImage.value,
+  fillingProfileYard: local.fillingProfileYard.value,
+  fillingProfileYardProblem: local.fillingProfileYardProblem.value,
+  idYard: local.idYard.value,
+  reliefYardAcrossMode: local.reliefYardAcrossMode.value,
+  reliefYardAlongMode: local.reliefYardAlongMode.value,
+  reliefYardImage: local.reliefYardImage.value,
+})
+
 const selectionEditedLocally = ref(false)
 const draft = useWicketStepDraft(calc.getCurrentProductRowContext(), `profnastil-${props.side}`, {
   coatingFacadeHex: local.coatingFacadeHex,
@@ -97,7 +123,6 @@ const draft = useWicketStepDraft(calc.getCurrentProductRowContext(), `profnastil
   colorFacadeHex: local.colorFacadeHex,
   colorFacadeId: local.colorFacadeId,
   colorFacadeImage: local.colorFacadeImage,
-  colorYard: local.colorYard,
   colorYardHex: local.colorYardHex,
   colorYardId: local.colorYardId,
   colorYardImage: local.colorYardImage,
@@ -105,10 +130,8 @@ const draft = useWicketStepDraft(calc.getCurrentProductRowContext(), `profnastil
   idYard: local.idYard,
   manufacturerFacadeId: local.manufacturerFacadeId,
   manufacturerYardId: local.manufacturerYardId,
-  materialFacade: local.materialFacade,
   materialSupplierFacade: local.materialSupplierFacade,
   materialSupplierYard: local.materialSupplierYard,
-  materialYard: local.materialYard,
   profileTypeFacadeId: local.profileTypeFacadeId,
   profileTypeYardId: local.profileTypeYardId,
   reliefFacadeAcrossMode: local.reliefFacadeAcrossMode,
@@ -117,8 +140,6 @@ const draft = useWicketStepDraft(calc.getCurrentProductRowContext(), `profnastil
   reliefYardAcrossMode: local.reliefYardAcrossMode,
   reliefYardAlongMode: local.reliefYardAlongMode,
   reliefYardImage: local.reliefYardImage,
-  thicknessFacade: local.thicknessFacade,
-  thicknessYard: local.thicknessYard,
   typeOfCoatingFacade: local.typeOfCoatingFacade,
   typeOfCoatingFacadeId: local.typeOfCoatingFacadeId,
   typeOfCoatingYard: local.typeOfCoatingYard,

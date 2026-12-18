@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useWicketDrawingPreview } from '../drawing/wicketDrawingPreview'
 import '../shared/wicketOptionButton.css'
 import { useWicketStepDraft } from '../wicketStepDraft'
 import { onMounted, ref } from 'vue'
@@ -12,6 +13,8 @@ const options = [
   { code: 'yard', label: 'Во двор' },
 ] as const
 const selected = ref(calc.lamelConcaveSide.value)
+useWicketDrawingPreview(() => ({ lamelConcaveSide: selected.value }))
+
 const draft = useWicketStepDraft({ orderId: calc.orderId.value || calc.number.value || 0, productRowId: calc.productRowId.value, modelId: calc.modelId.value }, 'page2_lamel_concave_side', { selected })
 const saving = ref(false)
 const error = ref('')

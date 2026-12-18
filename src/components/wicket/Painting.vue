@@ -10,7 +10,7 @@ import { isParticipantRole, participantRoleLabel } from '../../app/participantRo
 import { withoutSummaryBlock } from '../../app/summaryCodes'
 import PaintingProviders from './PaintingProviders.vue'
 import PaintNoteField from './PaintNoteField.vue'
-import { computed, onMounted, onUnmounted, ref } from 'vue'
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useCalculation } from '../../composables/useCalculation'
 import { getColorShield, recalculate, saveWicketData } from '../../app/api/wicket'
 import type { PaintItem, PaintCategoryItem } from '../../app/api/wicket.types'
@@ -136,8 +136,11 @@ function onPaintChange(id: number, event: MouseEvent): void {
   updatePreview()
 }
 function updatePreview(): void {
-  if (!primerStep.value) calc.colorShieldPreviewHex.value = selectedColor.value?.hex ?? ''
+  if (primerStep.value) return
+  const paintChanged = draftPaintId.value !== calc.paintId.value || draftColorId.value !== calc.paintColorId.value
+  calc.colorShieldPreviewHex.value = customerPainting.value || !paintChanged ? null : selectedColor.value?.hex ?? ''
 }
+watch(customerPainting, updatePreview)
 function onColorChange(value: string | number | null): void {
   if (saving.value) return
   draftColorId.value = numberId(value)

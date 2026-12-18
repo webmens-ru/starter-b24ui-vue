@@ -4,7 +4,7 @@ let instanceSeed = 0
 <script setup lang="ts">
 import DrawingControls from './DrawingControls.vue'
 import { computed, ref, watch } from 'vue'
-import { useCalculation } from '../../../composables/useCalculation'
+import { useWicketDrawingCalculation } from './wicketDrawingPreview'
 import WicketBaseDrawing from './WicketBaseDrawing.vue'
 import { useDrawingGeometry } from './useDrawingGeometry'
 import { resolveJumperPresentation } from './jumperGeometry'
@@ -13,7 +13,7 @@ import MaterialFillingDrawing from './fillings/MaterialFillingDrawing.vue'
 
 const props = defineProps<{ profileSize: 50 | 60; count: 1 | 3; typePrefix: string; crossbarHeight?: 20 | 40; singleBarRounding?: 'floor' | 'exact' }>()
 const id = instanceSeed++
-const calc = useCalculation()
+const calc = useWicketDrawingCalculation()
 const yard = ref(false), schematic = ref(false), showFill = ref(true)
 const { geometry: g, error } = useDrawingGeometry(() => buildStreetCrossbarGeometry({
   widthProyema: calc.widthProyema.value, heightProyema: calc.heightProyema.value, clearanceProyema: calc.clearanceProyema.value,

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useWicketDrawingPreview } from '../drawing/wicketDrawingPreview'
 import { useWicketStepDraft } from '../wicketStepDraft'
 import { selectRequiredTableRow } from '../shared/requiredTableSelection'
 import MaterialSortHeader from '../shared/MaterialSortHeader.vue'
@@ -105,6 +106,27 @@ const storedColorLabel = computed(() => String(selectedRow.value?.id ?? '') === 
 const colorReady = computed(() => !!storedColorLabel.value || selectedRow.value?.colors?.some(color => String(color.id) === String(draftColorId.value)) === true)
 
 
+useWicketDrawingPreview(() => {
+  const row = selectedRow.value
+  if (!row) return {}
+  const color = row.colors?.find(item => String(item.id) === String(draftColorId.value))
+  const currentMaterial = String(row.id) === String(calc.idFacade.value)
+  const storedColor = currentMaterial && String(draftColorId.value) === String(calc.colorFacadeId.value)
+  const workingWidth = Number(row.workingWidth)
+  return {
+    idFacade: row.id,
+    colorFacade: color?.label ?? (storedColor ? calc.colorFacade.value : ''),
+    colorFacadeHex: color?.hex ?? (storedColor ? calc.colorFacadeHex.value : ''),
+    colorFacadeImage: color?.image ?? (storedColor ? calc.colorFacadeImage.value : ''),
+    lamelWorkingWidthFacade: Number.isFinite(workingWidth) && workingWidth > 0 ? workingWidth : null,
+    lamelConcaveSideSelectable: row.concaveSideSelectable === true,
+    lamelConcaveSide: row.concaveSideSelectable && currentMaterial ? calc.lamelConcaveSide.value : 'street' as const,
+    reliefFacadeImage: row.reliefImage ?? '',
+    reliefFacadeAlongMode: row.reliefAlongMode ?? ('stretch' as const),
+    reliefFacadeAcrossMode: row.reliefAcrossMode ?? ('repeat' as const),
+  }
+})
+
 function selectColor(value: string | number | undefined): void {
   const color = selectedRow.value?.colors?.find(item => String(item.id) === String(value))
   if (color && !savingSelection.value) draftColorId.value = color.id
@@ -121,6 +143,9 @@ function restoreFromCalc(): LamelRow | null {
     concaveSideSelectable: calc.lamelConcaveSideSelectable.value,
     typeOfCoating: calc.typeOfCoatingFacade.value,
     color:         calc.colorFacade.value,
+    reliefImage: calc.reliefFacadeImage.value,
+    reliefAlongMode: calc.reliefFacadeAlongMode.value,
+    reliefAcrossMode: calc.reliefFacadeAcrossMode.value,
   }
 }
 

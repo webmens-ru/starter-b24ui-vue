@@ -1,3 +1,4 @@
+import { useWicketDrawingPreview } from './drawing/wicketDrawingPreview'
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { saveWicketData } from '../../app/api/wicket'
 import { fillingMaterialGroupLabel, hasInvalidFillingGroupSelection, type FillingMaterialGroup } from '../../app/fillingMaterialGroups'
@@ -21,6 +22,20 @@ export function useSingleSideFillingConfirmation(group: FillingMaterialGroup, em
   }
   const { fillSide, providesMaterial, raspolozheniyePolotna, materialFacadeGlob, materialYardGlob, customerFillingNote } = selection
   const draft = useWicketStepDraft(context, 'page2', selection)
+  useWicketDrawingPreview(() => {
+    const { fillSide, raspolozheniyePolotna, materialFacadeGlob, materialYardGlob } = selection
+    const hasFacade = fillSide.value !== 0
+    const hasYard = fillSide.value === 2
+    return {
+      fillSide: fillSide.value,
+      raspolozheniyePolotna: raspolozheniyePolotna.value,
+      materialFacadeGlob: hasFacade ? materialFacadeGlob.value : null,
+      materialYardGlob: hasYard ? materialYardGlob.value : null,
+      ...(!hasFacade || materialFacadeGlob.value !== calc.materialFacadeGlob.value ? { idFacade: '' } : {}),
+      ...(!hasYard || materialYardGlob.value !== calc.materialYardGlob.value ? { idYard: '' } : {}),
+    }
+  })
+
   const saving = ref(false)
   const error = ref('')
   const invalid = computed(() => hasInvalidFillingSideCountSelection(fillSide.value)

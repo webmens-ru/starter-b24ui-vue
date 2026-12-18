@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useWicketDrawingPreview } from './drawing/wicketDrawingPreview'
 import { ref, watch, computed, onMounted, onBeforeUnmount } from 'vue'
 
 import { useCalculation } from '../../composables/useCalculation'
@@ -155,6 +156,35 @@ const jumperDescriptor = computed(() => pipeDescriptor(sortamentOptions.value, a
 const postProfileProblem = computed(() => postsChoice.value === 1 && !stolbLoading.value && !stolbError.value ? postDescriptor.value.profileProblem?.message ?? '' : '')
 const jumperProfileProblem = computed(() => showSortament.value && !sortamentLoading.value && !sortamentError.value ? jumperDescriptor.value.profileProblem?.message ?? '' : '')
 const missingJumperPipe = computed(() => showSortament.value && !sortamentLoading.value && !sortamentError.value && !jumperDescriptor.value.profile)
+
+useWicketDrawingPreview(() => {
+  const opening = selectedOpening.value
+  const jumper = selectedJumper.value
+  const sameJumper = peremichkaPolozheniyeId.value === String(calc.peremichkaPolozheniyeId.value ?? '')
+  const post = postsChoice.value === 1
+    ? stolbLoading.value && stolbId.value === String(calc.stolbId.value)
+      ? { profile: calc.postProfile.value, profileProblem: calc.postProfileProblem.value }
+      : postDescriptor.value
+    : { profile: null, profileProblem: null }
+  const jumperPipe = showSortament.value
+    ? sortamentLoading.value && assortmentJumperId.value === String(calc.assortmentJumperId.value)
+      ? { profile: calc.jumperProfile.value, profileProblem: calc.jumperProfileProblem.value }
+      : jumperDescriptor.value
+    : { profile: calc.jumperProfile.value, profileProblem: calc.jumperProfileProblem.value }
+
+  return {
+    hasStolby: effectivePosts.value,
+    postsPresenceProblem: correctedPostsPresence.value ? null : calc.postsPresenceProblem.value,
+    openingOrientation: opening ? parseOpeningOrientation(opening) :
+      openingOptionId.value === calc.openingOptionId.value ? calc.openingOrientation.value : null,
+    jumperPlacement: jumper?.placement ?? (sameJumper ? calc.jumperPlacement.value : null),
+    jumperPlacementProblem: !jumper && sameJumper ? calc.jumperPlacementProblem.value : null,
+    postProfile: post.profile,
+    postProfileProblem: post.profileProblem,
+    jumperProfile: jumperPipe.profile,
+    jumperProfileProblem: jumperPipe.profileProblem,
+  }
+})
 
 function syncPostProfile() {
   const post = postsChoice.value === 1 ? postDescriptor.value : { profile: null, profileProblem: null }

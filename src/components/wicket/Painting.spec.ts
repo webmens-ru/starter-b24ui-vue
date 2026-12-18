@@ -131,6 +131,26 @@ describe('separate paint and color', () => {
   drawing.unmount()
  })
 
+ it('previews the paint selection that the current performer would save', async () => {
+  const c = useCalculation()
+  c.loadFromApi({ fillingSideCount: 0, paintId: 2, paintColorId: 91, doesPaintingFrameCode: 'manufacturer' })
+  c.colorShieldHex.value = '#315c2b'
+  const w = render()
+  await flushPromises()
+
+  await chooseColor(w, '92')
+  expect(c.colorShieldHex.value).toBe('#112233')
+
+  await w.get('input[value="customer"]').setValue()
+  expect(c.colorShieldHex.value).toBe('#315c2b')
+
+  await w.get('input[value="manufacturer"]').setValue()
+  expect(c.colorShieldHex.value).toBe('#112233')
+  expect(c.paintColorId.value).toBe(91)
+  expect(saveWicketData).not.toHaveBeenCalled()
+  w.unmount()
+ })
+
  it('updates neutral preview after a new category color is acknowledged', async () => {
   const data = catalog()
   data.paintCategories.push({ id: 31, name: 'Renamed category', isFixedColor: true, requiresColorNote: false, isCustomerSupplied: false })

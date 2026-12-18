@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useWicketDrawingPreview } from '../drawing/wicketDrawingPreview'
 import { captureWicketFields } from '../shared/captureWicketFields'
 import { useWicketStepDraft } from '../wicketStepDraft'
 import { loadMaterialTable } from '../shared/materialTableSort'
@@ -60,6 +61,17 @@ const color = {
 }
 const draft = useWicketStepDraft(owner, 'page2_yard_fence', {
   selectedId, colorId: color.id, colorName: color.name, colorHex: color.hex, colorImage: color.image,
+})
+useWicketDrawingPreview(() => {
+  const row = selectedRow.value
+  if (!row) return {}
+  return {
+    idYard: row.id,
+    thicknessYard: String(row.widthFence),
+    colorYardHex: color.hex.value,
+    colorYardImage: color.image.value,
+    reliefYardImage: row.profileImage ?? '',
+  }
 })
 const tableLoading = ref(false)
 let tableRevision = 0

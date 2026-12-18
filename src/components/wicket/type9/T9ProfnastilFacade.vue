@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useWicketDrawingPreview } from '../drawing/wicketDrawingPreview'
 import { useMaterialStepConfirmation } from '../shared/useMaterialStepConfirmation'
 import { selectRequiredTableRow } from '../shared/requiredTableSelection'
 import MaterialSortHeader from '../shared/MaterialSortHeader.vue'
@@ -80,8 +81,20 @@ function restoreFromCalc(): ProfnastilRow | null {
     material:      calc.materialFacade.value,
     thickness:     calc.thicknessFacade.value,
     typeOfCoating: calc.typeOfCoatingFacade.value,
+    coatingHex: calc.coatingFacadeHex.value,
+    coatingImage: calc.coatingFacadeImage.value,
   }
 }
+
+useWicketDrawingPreview(() => {
+  const row = selectedRow.value
+  if (!row) return {}
+  return {
+    idFacade: row.id,
+    coatingFacadeHex: row.coatingHex ?? '',
+    coatingFacadeImage: row.coatingImage ?? '',
+  }
+})
 
 async function save(row: ProfnastilRow): Promise<boolean> {
   try {
@@ -103,6 +116,8 @@ async function save(row: ProfnastilRow): Promise<boolean> {
   calc.thicknessFacade.value         = String(row.thickness)
   calc.typeOfCoatingFacade.value   = row.typeOfCoating
   calc.colorFacade.value             = ''
+  calc.coatingFacadeHex.value        = row.coatingHex ?? ''
+  calc.coatingFacadeImage.value      = row.coatingImage ?? ''
 
   calc.updateOrCreateBlock('fillingFacade', [
     { paramCode: 'material', name: 'Материал',                value: row.material },

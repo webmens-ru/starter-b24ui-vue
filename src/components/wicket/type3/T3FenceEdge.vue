@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useWicketDrawingPreview } from '../drawing/wicketDrawingPreview'
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import ColorSelectMenu from '../shared/ColorSelectMenu.vue'
 import { useWicketStepDraft } from '../wicketStepDraft'
@@ -19,6 +20,9 @@ const confirmedMaterial = props.side === 'yard' ? calc.idYard.value : calc.idFac
 const selected = ref<number | null>(materialId.value === Number(confirmedMaterial) && field.value.value != null ? Number(field.value.value) : null)
 const edgeValid = computed(() => (selected.value != null && selected.value === Number(field.value.value))
   || !options.value.length || options.value.some(option => Number(option.id) === selected.value))
+useWicketDrawingPreview(() => props.side === 'yard'
+  ? { fenceEdgeYardId: selected.value }
+  : { fenceEdgeFacadeId: selected.value })
 const unavailableSelection = computed(() => selected.value != null
   && !options.value.some(option => Number(option.id) === selected.value))
 const edgeItems = computed(() => [

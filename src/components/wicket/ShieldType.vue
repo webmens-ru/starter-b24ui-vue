@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useWicketDrawingPreview } from './drawing/wicketDrawingPreview'
 import { ref, computed, onMounted, onBeforeUnmount } from 'vue'
 
 declare const window: Window & { _HOSTNAME_: string }
@@ -246,39 +247,38 @@ function onShieldTypeChange() {
 }
 
 // ─── Синхронизация + сохранение ──────────────────────────────────────────────
-function syncCalcFields() {
-  calc.shieldType.value       = shieldType.value
-  calc.heightTopPart.value   = showHeightTop.value ? heightTopPart.value : ''
-  calc.heightLowerPart.value = showHeightLower.value ? heightLowerPart.value : ''
-  calc.widthSidePart.value   = showSidePart.value ? widthSidePart.value : ''
-  if (showHeightLower.value) {
-    calc.assortmentHeightLowerNetId.value = assortmentHeightLowerNetId.value
-    calc.assortmentSideGrilleNetId.value = null
-    calc.sideGrilleNetImage.value = ''
-    calc.lowerGrilleNetImage.value = netItems.value.find(
-      net => net.id === assortmentHeightLowerNetId.value,
-    )?.imageUrl ?? ''
-  } else {
-    calc.lowerGrilleNetImage.value = ''
-    calc.assortmentHeightLowerNetId.value = null
-    if (showSidePart.value) {
-      calc.assortmentSideGrilleNetId.value = assortmentSideGrilleNetId.value
-      calc.sideGrilleNetImage.value = netItems.value.find(
-        net => net.id === assortmentSideGrilleNetId.value,
-      )?.imageUrl ?? ''
-    } else {
-      calc.assortmentSideGrilleNetId.value = null
-      calc.sideGrilleNetImage.value = ''
-    }
+function shieldDrawingValues() {
+  const upperId = showHeightTop.value ? assortmentHeightUpperNetId.value : null
+  const lowerId = showHeightLower.value ? assortmentHeightLowerNetId.value : null
+  const sideId = showSidePart.value ? assortmentSideGrilleNetId.value : null
+  const image = (id: number | null) => netItems.value.find(net => net.id === id)?.imageUrl ?? ''
+
+  return {
+    shieldType: shieldType.value,
+    heightTopPart: showHeightTop.value ? heightTopPart.value : '',
+    heightLowerPart: showHeightLower.value ? heightLowerPart.value : '',
+    widthSidePart: showSidePart.value ? widthSidePart.value : '',
+    assortmentHeightUpperNetId: upperId,
+    assortmentHeightLowerNetId: lowerId,
+    assortmentSideGrilleNetId: sideId,
+    upperGrilleNetImage: image(upperId),
+    lowerGrilleNetImage: image(lowerId),
+    sideGrilleNetImage: image(sideId),
+    grilleLocation: showSidePart.value ? grilleLocation.value : null,
+    netWidthProviderTop: showHeightTop.value ? providerTop.value : '',
+    netWidthProviderLower: showHeightLower.value ? providerLower.value : '',
+    netWidthProviderSide: showSidePart.value ? providerSide.value : '',
   }
-  calc.assortmentHeightUpperNetId.value = showHeightTop.value ? assortmentHeightUpperNetId.value : null
-  calc.upperGrilleNetImage.value = showHeightTop.value
-    ? netItems.value.find(net => net.id === assortmentHeightUpperNetId.value)?.imageUrl ?? ''
-    : ''
-  calc.grilleLocation.value = showSidePart.value ? grilleLocation.value : null
-  calc.netWidthProviderTop.value = showHeightTop.value ? providerTop.value : ''
-  calc.netWidthProviderLower.value = showHeightLower.value ? providerLower.value : ''
-  calc.netWidthProviderSide.value = showSidePart.value ? providerSide.value : ''
+}
+
+const drawingReady = ref(false)
+useWicketDrawingPreview(() => drawingReady.value ? shieldDrawingValues() : {})
+
+function syncCalcFields() {
+  const fields = shieldDrawingValues()
+  for (const key of Object.keys(fields) as (keyof typeof fields)[]) {
+    Object.assign(calc[key], { value: fields[key] })
+  }
 }
 
 function buildBlock() {
@@ -500,6 +500,8 @@ onMounted(async () => {
   if (calc.assortmentHeightUpperNetId.value && (unresolvedSubtype || showHeightTop.value)) {
     assortmentHeightUpperNetId.value = Number(calc.assortmentHeightUpperNetId.value)
   }
+  draft.restore()
+  drawingReady.value = true
 
 })
 </script>

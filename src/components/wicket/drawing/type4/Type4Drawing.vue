@@ -4,7 +4,7 @@ let instanceSeed = 0
 <script setup lang="ts">
 import DrawingControls from '../DrawingControls.vue'
 import { computed, ref, watch } from 'vue'
-import { useCalculation } from '../../../../composables/useCalculation'
+import { useWicketDrawingCalculation } from '../wicketDrawingPreview'
 import WicketBaseDrawing from '../WicketBaseDrawing.vue'
 import { useDrawingGeometry } from '../useDrawingGeometry'
 import { resolveJumperPresentation } from '../jumperGeometry'
@@ -12,7 +12,7 @@ import { buildLamellae, buildType4Geometry } from './type4Geometry'
 import LamellaFillingDrawing from './LamellaFillingDrawing.vue'
 
 const id = instanceSeed++
-const calc = useCalculation()
+const calc = useWicketDrawingCalculation()
 const yard = ref(false), schematic = ref(false), showFill = ref(true)
 const { geometry: g, error } = useDrawingGeometry(() => buildType4Geometry({
   widthProyema: calc.widthProyema.value, heightProyema: calc.heightProyema.value, clearanceProyema: calc.clearanceProyema.value,

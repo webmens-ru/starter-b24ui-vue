@@ -8,6 +8,7 @@ import { registerWicketPriceGuard } from '../../app/api/wicketPriceGuard'
 import { withoutSummaryBlock } from '../../app/summaryCodes'
 import { isPositiveSafeInteger, parsePositiveDecimalId } from '../../app/positiveDecimalId'
 import { navigateToProductRows } from '../../app/productRowReturnNavigation'
+import { provideWicketDrawingPreview } from '../../components/wicket/drawing/wicketDrawingPreview'
 import { useCalculation } from '../../composables/useCalculation'
 import { useWicketLockCatalogStore } from '../../stores/wicket/wicketLockCatalogStore'
 import {
@@ -39,6 +40,8 @@ const props = defineProps<{
   stepComponents: Record<string, Component>
   route: WicketRouteDefinition
 }>()
+
+provideWicketDrawingPreview()
 
 const calc: WicketCalculationApi = useCalculation()
 const lockCatalog = useWicketLockCatalogStore()

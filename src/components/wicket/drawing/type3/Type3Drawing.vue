@@ -10,12 +10,12 @@ import WicketBaseDrawing from '../WicketBaseDrawing.vue'
 import { computed, ref, watch } from 'vue'
 import { imageDimensions, isVerticalReliefStrip } from '../fillings/reliefLayout'
 
-import { useCalculation } from '../../../../composables/useCalculation'
+import { useWicketDrawingCalculation } from '../wicketDrawingPreview'
 import { resolveJumperPresentation } from '../jumperGeometry'
 import { buildType3Geometry } from './type3Geometry'
 import { useDrawingGeometry } from '../useDrawingGeometry'
 
-const calc = useCalculation()
+const calc = useWicketDrawingCalculation()
 const instanceId = instanceCounter++
 const showFill = ref(true)
 const colorMode = ref<'realistic' | 'schematic'>('realistic')

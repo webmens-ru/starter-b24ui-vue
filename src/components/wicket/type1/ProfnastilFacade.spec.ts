@@ -6,6 +6,9 @@ import { useCalculation } from '../../../composables/useCalculation'
 import ProfnastilFacade from './ProfnastilFacade.vue'
 import form from './ProfnastilFacade.vue?raw'
 import ColorSelectMenu from '../shared/ColorSelectMenu.vue'
+import T9ProfnastilFacade from '../type9/T9ProfnastilFacade.vue'
+import T10ProfnastilFacade from '../type10/T10ProfnastilFacade.vue'
+import T11ProfnastilFacade from '../type11/T11ProfnastilFacade.vue'
 
 const apiMocks = vi.hoisted(() => ({
   getProfnastilTable: vi.fn(),
@@ -18,6 +21,9 @@ vi.mock('../../../app/api/wicket', async importOriginal => ({
   ...await importOriginal<typeof import('../../../app/api/wicket')>(),
   ...apiMocks,
 }))
+
+const registerPreview = vi.hoisted(() => vi.fn<(read: () => Record<string, unknown>) => void>())
+vi.mock('../drawing/wicketDrawingPreview', () => ({ useWicketDrawingPreview: registerPreview }))
 
 const SelectMenuStub = defineComponent({
   name: 'B24SelectMenu',
@@ -83,6 +89,21 @@ describe('ProfnastilFacade color contract', () => {
     wrapper.unmount()
   })
 
+  it('previews the selected profile and color before confirming', async () => {
+    const wrapper = mountFacade()
+    await flushPromises()
+    const preview = registerPreview.mock.lastCall![0]
+    await wrapper.get('tbody input[type="checkbox"]').setValue(true)
+    await flushPromises()
+    expect(preview()).toMatchObject({ idFacade: 7, fillingProfileFacade: { kind: 'c8' } })
+    await wrapper.get('select').setValue('8')
+    expect(preview()).toMatchObject({ colorFacadeHex: '#442F29', colorFacadeImage: '/colors/8017.webp' })
+    expect(useCalculation().idFacade.value).toBe('')
+    expect(apiMocks.saveWicketData).not.toHaveBeenCalled()
+    expect(apiMocks.recalculate).not.toHaveBeenCalled()
+    wrapper.unmount()
+  })
+
   it('loads colors for the selected material and rejects arbitrary IDs', async () => {
     const wrapper = mountFacade()
     await flushPromises()
@@ -129,6 +150,7 @@ describe('ProfnastilFacade color contract', () => {
   })
 
   beforeEach(() => {
+    registerPreview.mockClear()
     sessionStorage.clear()
     setActivePinia(createPinia())
     const calc = useCalculation()
@@ -149,6 +171,38 @@ describe('ProfnastilFacade color contract', () => {
     apiMocks.saveWicketData.mockReset()
     apiMocks.saveWicketData.mockResolvedValue({ lockVersion: 1 })
     apiMocks.recalculate.mockReset()
+  })
+
+  it.each([
+    [9, T9ProfnastilFacade],
+    [10, T10ProfnastilFacade],
+    [11, T11ProfnastilFacade],
+  ] as const)('keeps the coating preview after confirming a model %i material', async (model, component) => {
+    const calc = useCalculation()
+    calc.modelId.value = String(model)
+    apiMocks.getProfnastilTable.mockResolvedValue({
+      table: [{ id: 7, name: 'Профнастил', material: 'С-8', thickness: '0.5', typeOfCoating: 'Полиэстер',
+        coatingHex: '#442F29', coatingImage: '/coatings/polyester.webp' }],
+      pagination: { page: 1, pageSize: 100, pageCount: 1 },
+    })
+    const wrapper = mount(component, {
+      global: { stubs: {
+        B24Button: { props: ['label', 'disabled'], template: '<button :disabled="disabled">{{ label }}</button>' },
+        MaterialFilterMenu: true,
+      } },
+    })
+    await flushPromises()
+    const preview = registerPreview.mock.lastCall![0]
+    await wrapper.get('tbody input[type="checkbox"]').setValue(true)
+    expect(preview()).toMatchObject({ coatingFacadeHex: '#442F29', coatingFacadeImage: '/coatings/polyester.webp' })
+    expect(calc.coatingFacadeHex.value).toBe('')
+    expect(apiMocks.saveWicketData).not.toHaveBeenCalled()
+
+    await wrapper.findAll('button').find(button => button.text() === 'Далее')!.trigger('click')
+    await flushPromises()
+    expect(calc.coatingFacadeHex.value).toBe('#442F29')
+    expect(calc.coatingFacadeImage.value).toBe('/coatings/polyester.webp')
+    wrapper.unmount()
   })
 
   it('uses the shared required filling color rule', () => {

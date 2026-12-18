@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useWicketDrawingPreview } from '../drawing/wicketDrawingPreview'
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useWicketStepDraft } from '../wicketStepDraft'
 import { useCalculation } from '../../../composables/useCalculation'
@@ -24,6 +25,24 @@ const error = ref('')
 let disposed = false
 const owner = calc.getCurrentProductRowContext()
 const draft = useWicketStepDraft(owner, 'page2_yard_fence_trim', { choice, trimSide })
+useWicketDrawingPreview(() => {
+  if (butt.value) {
+    const option = trim.value
+    if (!buttValid.value || !option || option.mode === 'unavailable') return {}
+    return {
+      layingYardCode: 'butt' as const,
+      gapYardMm: 0,
+      yardTrimCode: null,
+      yardButtTrimCode: option.mode,
+      yardButtTrimSide: option.requiresSide ? trimSide.value : null,
+      yardButtTrim: option,
+      numberOfSticksYard: option.quantity,
+      fillingYardReady: true,
+    }
+  }
+  if (!gapOption.value || choice.value === null || (choice.value === 'edge' && !available.value)) return {}
+  return { yardTrimCode: choice.value, fillingYardReady: true }
+})
 const isCurrent = () => !disposed && calc.orderId.value === owner.orderId && calc.productRowId.value === owner.productRowId && String(calc.modelId.value) === String(owner.modelId)
 onBeforeUnmount(() => { disposed = true })
 async function load(): Promise<void> {

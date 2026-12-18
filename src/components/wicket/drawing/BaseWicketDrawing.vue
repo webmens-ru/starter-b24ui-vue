@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import DrawingControls from './DrawingControls.vue'
 import { computed, ref } from 'vue'
-import { useCalculation } from '../../../composables/useCalculation'
+import { useWicketDrawingCalculation } from './wicketDrawingPreview'
 import { parseOpeningOrientation } from '../openingOrientation'
 import { computeJumperGeometry, resolveJumperPresentation } from './jumperGeometry'
 import { parseDrawingPipeProfiles } from './pipeProfiles'
@@ -10,7 +10,7 @@ import { computeWicketBase } from './wicketBaseGeometry'
 import WicketBaseDrawing from './WicketBaseDrawing.vue'
 
 const props = defineProps<{ profileSize: 50 | 60 }>()
-const calc = useCalculation()
+const calc = useWicketDrawingCalculation()
 const yard = ref(false)
 const schematic = ref(false)
 function dimension(value: unknown, fallback: number, minimum: number): number {

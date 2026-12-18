@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, onBeforeUnmount, ref } from 'vue'
+import { useWicketDrawingPreview } from '../drawing/wicketDrawingPreview'
 import { useWicketStepDraft } from '../wicketStepDraft'
 import { useCalculation } from '../../../composables/useCalculation'
 import { getLouverCatalog, getLouverLayout, saveWicketData, recalculate, type LouverMaterial, type LouverLayoutOption } from '../../../app/api/wicket'
@@ -30,8 +31,6 @@ function invalidateDraft(): void {
  draftEdited.value = true
  revision++
  persisted.value = false
- calc.invalidateFillingPreview('facade')
- calc.louverDrawingPreview.value = null
  manualOption.value = null
  houseCode.value = null
  count.value = ''
@@ -59,10 +58,7 @@ async function previewManual(): Promise<void> {
  if (busy.value || !isCurrent() || !house.value || !material.value) return
  invalidateDraft()
  const proposal = matchingProposal.value
- if (proposal) {
-  calc.louverDrawingPreview.value = { count: proposal.lamellaCount, bottom: proposal.bottomGap, top: proposal.topGap, code: proposal.houseOptionCode ?? '' }
-  return
- }
+ if (proposal) return
  const token = revision
  const step = Number(edgeStep.value)
  if (!Number.isInteger(bottom.value) || bottom.value < 2 || bottom.value > 10 || !Number.isFinite(top.value) || top.value < 0 || Math.abs(top.value - Math.round(top.value * 100) / 100) > 1e-8 || (material.value.topProfileHeight != null && top.value > material.value.topProfileHeight) || edgeStep.value === '' || !Number.isFinite(step) || step < (material.value.minInstallationStep ?? 0) || step > material.value.installationStep) {
@@ -74,7 +70,6 @@ async function previewManual(): Promise<void> {
   const result = await getLouverLayout({ ...calc.getBaseSavePayload(), materialId: material.value.id, louverBottomGap: bottom.value, louverTopGap: top.value, louverHouseEdgeStep: step, louverHouseEdgeStepSide: edgeSide.value })
   if (!isCurrent() || token !== revision) return
   manualOption.value = result.options.find(item => item.houseOptionCode === `manual_${edgeSide.value}`) ?? null
-  if (manualOption.value) calc.louverDrawingPreview.value = { count: manualOption.value.lamellaCount, bottom: manualOption.value.bottomGap, top: manualOption.value.topGap, code: manualOption.value.houseOptionCode ?? '' }
   if (!manualOption.value) error.value = 'Нет допустимой раскладки для указанных значений.'
  } catch (e) { if (isCurrent() && token === revision) error.value = message(e) }
  finally { if (isCurrent() && token === revision) validatingManual.value = false }
@@ -87,12 +82,41 @@ const owner = calc.getCurrentProductRowContext()
 const draft = useWicketStepDraft(owner, `louver-${props.stage}`, { materialId, colorId, count, bottom, top, houseCode, edgeStep, edgeSide })
 let disposed = false
 const isCurrent = () => !disposed && calc.orderId.value === owner.orderId && calc.productRowId.value === owner.productRowId && String(calc.modelId.value) === String(owner.modelId)
-onBeforeUnmount(() => { if (isCurrent()) calc.louverDrawingPreview.value = null; disposed = true; revision++ })
+onBeforeUnmount(() => { disposed = true; revision++ })
 let revision = 0
 let saveInFlight = false
 const material = computed(() => materials.value.find(item => item.id === Number(materialId.value)))
 const house = computed(() => material.value?.layoutCode === 'house')
 const layout = computed(() => [...options.value, ...(manualOption.value ? [manualOption.value] : [])].find(item => house.value ? item.houseOptionCode === houseCode.value : item.lamellaCount === Number(count.value)))
+useWicketDrawingPreview(() => {
+ const selected = material.value
+ if (!selected || legacyReadOnly.value) return {}
+ const candidate = house.value ? matchingProposal.value ?? manualOption.value ?? layout.value : layout.value
+ const color = selected.colors.find(item => item.id === Number(colorId.value))
+ const sameAppearance = String(selected.id) === String(calc.idFacade.value)
+  && String(color?.id ?? '') === String(calc.colorFacadeId.value ?? '')
+ const readyToDraw = selected.layoutCode === 'classic' || !!candidate
+ return {
+  idFacade: selected.id,
+  fillSide: 1,
+  raspolozheniyePolotna: 'horizontal',
+  louverLayoutCode: selected.layoutCode,
+  louverMainStripWidth: selected.mainStripWidth ?? null,
+  louverAdditionalStripWidth: selected.additionalStripWidth ?? null,
+  louverInstallationStep: selected.installationStep,
+  louverTopProfileHeight: selected.topProfileHeight ?? 0,
+  louverLamellaWidth: selected.width ?? null,
+  louverBottomGap: typeof bottom.value === 'number' ? bottom.value : null,
+  louverTopGap: typeof top.value === 'number' ? top.value : null,
+  louverLamellaCount: candidate?.lamellaCount ?? null,
+  louverDrawingPreview: house.value && candidate ? {
+   count: candidate.lamellaCount, bottom: candidate.bottomGap, top: candidate.topGap, code: candidate.houseOptionCode ?? '',
+  } : null,
+  fillingNeedsRecalculation: !readyToDraw,
+  colorFacadeHex: color?.hex ?? (sameAppearance ? calc.colorFacadeHex.value : ''),
+  colorFacadeImage: sameAppearance ? calc.colorFacadeImage.value : '',
+ }
+})
 const ready = computed(() => legacyReadOnly.value || !busy.value && !error.value && (house.value && props.stage === 'material' || !!layout.value) && !!material.value?.colors.some(item => item.id === Number(colorId.value)))
 const valid = computed(() => ready.value && (legacyReadOnly.value || persisted.value))
 let leavingBack = false
@@ -255,7 +279,6 @@ async function persist(token?: number) {
   calc.louverTopGap.value = topOffset
   calc.louverLamellaCount.value = pendingHouse ? null : chosen!.lamellaCount
   calc.louverHouseOptionCode.value = house.value && !pendingHouse ? houseCode.value : null
-  calc.louverDrawingPreview.value = null
   calc.updateOrCreateBlock('fillingFacade', [
    { paramCode: 'material', name: 'Материал', value: selected.material },
    { paramCode: 'coating', name: 'Тип покрытия', value: selected.typeOfCoating },

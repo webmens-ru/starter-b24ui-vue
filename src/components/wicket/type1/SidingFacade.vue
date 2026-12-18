@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useWicketDrawingPreview } from '../drawing/wicketDrawingPreview'
 import { selectRequiredTableRow } from '../shared/requiredTableSelection'
 import MaterialSortHeader from '../shared/MaterialSortHeader.vue'
 import { loadMaterialTable, numericMaterialValue, useMaterialTableSort } from '../shared/materialTableSort'
@@ -125,6 +126,25 @@ function restoreFromCalc(): SidingRow | null {
 }
 
 // ─── Сохранение ──────────────────────────────────────────────────────────────
+useWicketDrawingPreview(() => {
+  const row = selectedRow.value
+  if (!row) return {}
+  const descriptor = parseFillingDrawingDescriptor(row.drawingProfile, row.drawingProfileProblem)
+  return {
+    idFacade: row.id,
+    colorFacade: colorSelection.name.value,
+    colorFacadeHex: colorSelection.hex.value,
+    colorFacadeImage: colorSelection.image.value,
+    fillingProfileFacade: descriptor.profile,
+    fillingProfileFacadeProblem: descriptor.problem,
+    coatingFacadeHex: row.coatingHex ?? '',
+    coatingFacadeImage: row.coatingImage ?? '',
+    reliefFacadeImage: row.reliefImage ?? '',
+    reliefFacadeAlongMode: row.reliefAlongMode ?? ('stretch' as const),
+    reliefFacadeAcrossMode: row.reliefAcrossMode ?? ('repeat' as const),
+  }
+})
+
 async function save(row: SidingRow): Promise<boolean> {
   try {
     await saveWicketData({

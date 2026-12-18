@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useWicketDrawingPreview } from './drawing/wicketDrawingPreview'
 import { computed, ref, watch, onMounted, onBeforeUnmount } from 'vue'
 import { OPENING_LABELS } from '../../app/openingLabels'
 import { useCalculation } from '../../composables/useCalculation'
@@ -16,7 +17,7 @@ const emit = defineEmits<{
 const calc = useCalculation()
 const context = calc.getCurrentProductRowContext()
 let disposed = false
-let initialized = false
+const initialized = ref(false)
 let editVersion = 0
 const saving = ref(false)
 const saveError = ref('')
@@ -34,7 +35,7 @@ const draft = useWicketStepDraft(context, 'page7', { width, height, clearance, s
 const geometry = () => JSON.stringify([width.value, height.value, clearance.value].map(canonicalGeometryNumber))
 let savedGeometry = JSON.stringify([calc.widthProyema.value, calc.heightProyema.value, calc.clearanceProyema.value].map(canonicalGeometryNumber))
 watch([width, height, clearance, sostoyaniye, note], () => {
-  if (!initialized || !isCurrent()) return
+  if (!initialized.value || !isCurrent()) return
   ++editVersion
 }, { flush: 'sync' })
 
@@ -75,6 +76,12 @@ function openingValues() {
     clearance: rawC === '' ? undefined : Number(rawC),
   }
 }
+
+useWicketDrawingPreview(() => initialized.value ? {
+  widthProyema: width.value,
+  heightProyema: height.value,
+  clearanceProyema: clearance.value,
+} : {})
 
 const stepValid = computed(() => schema.isValidSync(openingValues()))
 
@@ -191,7 +198,7 @@ onMounted(() => {
 
   note.value = calc.openingNote.value
   draft.restore()
-  initialized = true
+  initialized.value = true
 })
 </script>
 

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useWicketDrawingPreview } from '../drawing/wicketDrawingPreview'
 import { loadMaterialTable } from '../shared/materialTableSort'
 import ColorSelectMenu from '../shared/ColorSelectMenu.vue'
 import { ref, reactive, watch, onMounted, onBeforeUnmount, computed } from 'vue'
@@ -138,6 +139,25 @@ function buildSummaryParams() {
   }
   return params
 }
+
+useWicketDrawingPreview(() => {
+  const row = selectedRow.value
+  if (!row) return {}
+  const descriptor = parseFillingDrawingDescriptor(row.drawingProfile, row.drawingProfileProblem)
+  return {
+    idFacade: row.id,
+    colorFacade: selectedColor.value?.name ?? colorSelection.name.value,
+    colorFacadeHex: selectedColor.value ? selectedColor.value.hex ?? '' : colorSelection.hex.value,
+    colorFacadeImage: selectedColor.value ? selectedColor.value.image ?? '' : colorSelection.image.value,
+    fillingProfileFacade: descriptor.profile,
+    fillingProfileFacadeProblem: descriptor.problem,
+    coatingFacadeHex: row.coatingHex ?? '',
+    coatingFacadeImage: row.coatingImage ?? '',
+    reliefFacadeImage: row.reliefImage ?? '',
+    reliefFacadeAlongMode: row.reliefAlongMode ?? ('stretch' as const),
+    reliefFacadeAcrossMode: row.reliefAcrossMode ?? ('repeat' as const),
+  }
+})
 
 async function save(row: ProfnastilRow): Promise<boolean> {
   try {

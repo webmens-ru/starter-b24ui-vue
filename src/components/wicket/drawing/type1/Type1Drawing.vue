@@ -5,13 +5,13 @@ let idSeed=0
 import DrawingControls from '../DrawingControls.vue'
 import {computed,ref,watch} from 'vue'
 import WicketBaseDrawing from '../WicketBaseDrawing.vue'
-import {useCalculation} from '../../../../composables/useCalculation'
+import {useWicketDrawingCalculation} from '../wicketDrawingPreview'
 import FillingDrawing from '../fillings/MaterialFillingDrawing.vue'
 import {resolveFillingPreview} from '../fillings/fillingTypes'
 import { useDrawingGeometry } from '../useDrawingGeometry'
 import {resolveJumperPresentation} from '../jumperGeometry'
 import {computeType1Geometry} from './type1Geometry'
-const id=idSeed++,calc=useCalculation(),showFill=ref(true),colors=ref<'realistic'|'schematic'>('realistic'),side=ref<'street'|'yard'>('street')
+const id=idSeed++,calc=useWicketDrawingCalculation(),showFill=ref(true),colors=ref<'realistic'|'schematic'>('realistic'),side=ref<'street'|'yard'>('street')
 const {geometry:g,error:drawingError}=useDrawingGeometry(()=>computeType1Geometry({widthProyema:calc.widthProyema.value,heightProyema:calc.heightProyema.value,clearanceProyema:calc.clearanceProyema.value,hasStolby:calc.hasStolby.value,postProfile:calc.postProfile.value,postProfileProblem:calc.postProfileProblem.value,jumperProfile:calc.jumperProfile.value,jumperProfileProblem:calc.jumperProfileProblem.value,openingOrientation:calc.openingOrientation.value,shieldType:calc.shieldType.value,heightLowerPart:calc.heightLowerPart.value,heightTopPart:calc.heightTopPart.value,widthSidePart:calc.widthSidePart.value,grilleLocation:calc.grilleLocation.value,jumperPlacement:calc.jumperPlacement.value,jumperPlacementProblem:calc.jumperPlacementProblem.value,postsPresenceProblem:calc.postsPresenceProblem.value,colorFacadeHex:calc.colorFacadeHex.value,colorFacadeImage:calc.colorFacadeImage.value,colorFacadeReverseHex:calc.colorFacadeReverseHex?.value,colorFacadeReverseImage:calc.colorFacadeReverseImage?.value,colorYardHex:calc.colorYardHex?.value,colorYardImage:calc.colorYardImage?.value,raspolozheniyePolotna:calc.fillSide.value===0&&!calc.raspolozheniyePolotna.value?undefined:calc.raspolozheniyePolotna.value,colorShieldHex:calc.colorShieldHex.value,sideGrilleNetImage:calc.sideGrilleNetImage?.value,lowerGrilleNetImage:calc.lowerGrilleNetImage?.value,upperGrilleNetImage:calc.upperGrilleNetImage?.value}))
 const yard=computed(()=>side.value==='yard'),real=computed(()=>colors.value==='realistic'),frameColor=computed(()=>real.value?g.value.frameColor:'#d1d5db')
 const reverse=computed(()=>yard.value&&calc.fillSide.value===1)

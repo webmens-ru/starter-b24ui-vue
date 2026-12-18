@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useWicketDrawingPreview } from '../drawing/wicketDrawingPreview'
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useCalculation } from '../../../composables/useCalculation'
 import { getFenceGapOptions, saveWicketData, recalculate } from '../../../app/api/wicket'
@@ -27,6 +28,37 @@ const buttTrim = computed(() => mode.value === 'butt' ? selected.value?.buttTrim
 const sideOptions = computed(() => calc.raspolozheniyePolotna.value === 'horizontal' ? [{ code: 'top' as const, label: 'Сверху' }, { code: 'bottom' as const, label: 'Снизу' }] : [{ code: 'hinge' as const, label: 'Со стороны петель' }, { code: 'lock' as const, label: 'Со стороны замка' }])
 const valid = computed(() => buttTrim.value?.mode !== 'unavailable' && (!buttTrim.value?.requiresSide || sideOptions.value.some(side => side.code === trimSide.value)) && !!selected.value && (mode.value === 'butt' ? selected.value.gapMm === 0 : mode.value === 'gap' && selected.value.gapMm > 0))
 
+useWicketDrawingPreview(() => {
+  const option = selected.value
+  if (!option || !valid.value) return {}
+  const trim = buttTrim.value
+  const gap = option.gapMm
+  const sharedYard = calc.fillSide.value === 2 && mode.value === 'gap'
+  const inheritsMaterial = sharedYard && String(calc.idYard.value) !== String(calc.idFacade.value)
+  return {
+    layingFacadeCode: mode.value,
+    gapName: gap,
+    numberOfSticks: option.quantity,
+    facadeButtTrimCode: trim?.mode === 'unavailable' ? null : trim?.mode ?? null,
+    facadeButtTrimSide: trim?.requiresSide ? trimSide.value : null,
+    facadeButtTrim: trim ?? null,
+    fillingFacadeReady: true,
+    ...(sharedYard ? {
+      layingYardCode: mode.value,
+      gapYardMm: gap,
+      thicknessYard: calc.thicknessFacade.value,
+      yardTrimCode: gap === calc.gapName.value ? calc.yardTrimCode.value : null,
+      fillingYardReady: true,
+    } : {}),
+    ...(inheritsMaterial ? {
+      idYard: calc.idFacade.value,
+      colorYardHex: calc.colorFacadeHex.value,
+      colorYardImage: calc.colorFacadeImage.value,
+      reliefYardImage: calc.reliefFacadeImage.value,
+      fenceEdgeYardId: calc.fenceEdgeFacadeId.value,
+    } : {}),
+  }
+})
 async function load(): Promise<void> {
   loading.value = true
   error.value = ''

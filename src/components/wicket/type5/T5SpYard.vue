@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useWicketDrawingPreview } from '../drawing/wicketDrawingPreview'
 import { useMaterialStepConfirmation } from '../shared/useMaterialStepConfirmation'
 import { selectRequiredTableRow } from '../shared/requiredTableSelection'
 import FixedFillingColorRow from '../shared/FixedFillingColorRow.vue'
@@ -86,6 +87,8 @@ function restoreFromCalc(): SpRow | null {
     color:         calc.colorYard.value,
   }
 }
+
+useWicketDrawingPreview(() => selectedRow.value ? { idYard: selectedRow.value.id } : {})
 
 async function save(row: SpRow): Promise<boolean> {
   try {

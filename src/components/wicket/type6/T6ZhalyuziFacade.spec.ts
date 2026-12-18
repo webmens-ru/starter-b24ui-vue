@@ -1,6 +1,8 @@
 import { beforeEach, expect, it, vi } from 'vitest'
 import { mount, flushPromises } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
+import { defineComponent, h } from 'vue'
+import { provideWicketDrawingPreview, useWicketDrawingCalculation } from '../drawing/wicketDrawingPreview'
 import Component from './T6ZhalyuziStep.vue'
 import { useCalculation } from '../../../composables/useCalculation'
 import { getLouverCatalog, getLouverLayout, saveWicketData, recalculate } from '../../../app/api/wicket'
@@ -15,11 +17,12 @@ beforeEach(() => {
  vi.mocked(getLouverLayout).mockResolvedValue({ options: [option], selectedCount: 17 })
  vi.mocked(saveWicketData).mockResolvedValue({} as never)
 })
-const mountForm = (stage: 'material' | 'layout' = 'material') => mount(Component, { props: { stage }, global: { stubs: {
+const stubs = {
  B24Button: { props: ['label', 'disabled'], template: '<button :disabled="disabled">{{ label }}<slot /></button>' },
  LouverMaterialTable: { props: ['rows'], emits: ['select'], template: '<div><slot name="appearance" /><button data-test="choose-material" @click="$emit(\'select\', rows[0])">Материал</button></div>' },
  ColorSelectMenu: { props: ['modelValue', 'items'], emits: ['update:modelValue'], template: '<button data-test="choose-color" @click="$emit(\'update:modelValue\', items[0].id)">Цвет</button>' },
-} } })
+}
+const mountForm = (stage: 'material' | 'layout' = 'material') => mount(Component, { props: { stage }, global: { stubs } })
 const next = async (wrapper: ReturnType<typeof mountForm>): Promise<void> => {
  await wrapper.get('[data-test="next"]').trigger('click')
  await flushPromises()
@@ -181,6 +184,38 @@ it('requires explicit agreement and distinguishes equal-count house proposals by
  expect(useCalculation().louverHouseOptionCode.value).toBe('edge_top')
  wrapper.unmount()
 })
+
+it('shows the chosen house layout in the drawing before saving the step', async () => {
+ savedSelection()
+ const calc = useCalculation()
+ vi.mocked(getLouverCatalog).mockResolvedValue({ materials: [{ ...material, layoutCode: 'house' }] })
+ vi.mocked(getLouverLayout).mockResolvedValue({
+  options: [{ ...option, houseOptionCode: 'edge_top', edgeStep: 70, edgeStepSide: 'top' }],
+  selectedCount: 17,
+ })
+ const Drawing = defineComponent({
+  setup() {
+   const drawing = useWicketDrawingCalculation()
+   return () => h('output', drawing.louverDrawingPreview.value?.code ?? '')
+  },
+ })
+ const wrapper = mount(defineComponent({
+  setup() {
+   provideWicketDrawingPreview()
+   return () => [h(Component, { stage: 'layout' }), h(Drawing)]
+  },
+ }), { global: { stubs } })
+ await flushPromises()
+ expect(wrapper.get('output').text()).toBe('')
+ await wrapper.get('[data-test="accept-edge_top"]').trigger('click')
+ expect(wrapper.get('output').text()).toBe('edge_top')
+ expect(calc.louverHouseOptionCode.value).toBeNull()
+ expect(calc.louverDrawingPreview.value).toBeNull()
+ expect(saveWicketData).not.toHaveBeenCalled()
+ expect(recalculate).not.toHaveBeenCalled()
+ wrapper.unmount()
+})
+
 it('offers explicit recovery for an impossible house layout without mutating selection', async () => {
  savedSelection()
  vi.mocked(getLouverCatalog).mockResolvedValue({ materials: [{ ...material, layoutCode: 'house' }] })
