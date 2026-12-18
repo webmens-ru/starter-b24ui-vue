@@ -361,7 +361,7 @@ onMounted(async () => {
         <h2 v-if="!catalogSide" class="text-center text-lg font-semibold wicket-field-heading">{{ side.label }}</h2>
         <input v-model="catalogSearch[side.code]" type="search"
           :aria-label="side.code === 'street' ? 'Поиск ручки с улицы' : 'Поиск ручки со двора'"
-          placeholder="Поиск по названию ручки"
+          placeholder="Поиск по наименованию"
           class="w-full rounded-md border border-gray-300 bg-white px-3 py-2" />
         <p v-if="submitted && catalogChoiceError(side)" role="alert" class="text-sm text-red-600">{{ catalogChoiceError(side) }}</p>
         <div class="catalog-table-container" tabindex="0" role="region" :aria-label="side.label">
