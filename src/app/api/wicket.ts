@@ -1,3 +1,4 @@
+import { getWicketPriceGuard } from './wicketPriceGuard'
 import { beginWicketConfigurationMutation } from './wicketConfigurationMutation'
 import type { CoverStripCatalogItem, WicketConfigurationResponse } from './wicket.types'
 import { mockGetCoverStrips } from './mockWicket'
@@ -732,6 +733,11 @@ function rememberCalculationFailureVersion(error: unknown, context: ProductRowCo
 
 export async function finalCalculate(payload: WicketCalculationPayload): Promise<{ priceDealer: string; priceRetail: string }> {
   assertWicketCalculationPayload(payload)
+  const allowed = getWicketPriceGuard(payload)
+  const requireValidSections = () => {
+    if (!allowed()) throw new Error('Завершите заполнение всех разделов.')
+  }
+  requireValidSections()
   if (isMock) return mockFinalCalculate()
   const context = {
     orderId: payload.orderId,
@@ -739,6 +745,7 @@ export async function finalCalculate(payload: WicketCalculationPayload): Promise
     modelId: String(payload.modelId),
   }
   return runWicketProductRowLockMutation(context, async lockVersion => {
+    requireValidSections()
     try {
       const { data } = await api.post('/api/order/calculate', {
         orderId: payload.orderId,
@@ -772,13 +779,20 @@ export async function recalculate(
   options: { silent?: boolean } = { silent: true },
 ): Promise<RecalculateResponse> {
   assertWicketCalculationPayload(payload)
-  if (isMock) return mockRecalculate(payload)
+  const allowed = getWicketPriceGuard(payload)
+  const emptyPrice = { priceDealer: '', priceRetail: '' }
+  if (!allowed()) return emptyPrice
+  if (isMock) {
+    const prices = await mockRecalculate(payload)
+    return allowed() ? prices : emptyPrice
+  }
   const context = {
     orderId: payload.orderId,
     productRowId: payload.productRowId,
     modelId: String(payload.modelId),
   }
   return runWicketProductRowLockMutation(context, async lockVersion => {
+    if (!allowed()) return emptyPrice
     try {
       const { data } = await api.post('/api/order/calculate', {
         orderId: payload.orderId,
@@ -789,7 +803,7 @@ export async function recalculate(
       })
       rememberWicketProductRowLockVersion(context, data.data.lockVersion)
       notifyWicketProductRowLockVersionAdvanced(context, lockVersion, data.data.lockVersion)
-      return data.data
+      return allowed() ? data.data : emptyPrice
     } catch (error) {
       rememberCalculationFailureVersion(error, context, lockVersion)
       throw error

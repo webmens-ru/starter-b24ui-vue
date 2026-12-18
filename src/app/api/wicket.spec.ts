@@ -388,6 +388,19 @@ it('loads shared cover-strip definitions from the real GET endpoint', async () =
 
 
 describe('background price calculation', () => {
+  it('does not send automatic or final calculation while the wizard has an invalid section', async () => {
+    api.post.mockClear()
+    const { recalculate, finalCalculate } = await import('./wicket')
+    const { registerWicketPriceGuard } = await import('./wicketPriceGuard')
+    const context = { orderId: 42, productRowId: 319, modelId: '1' }
+    const stop = registerWicketPriceGuard(context, () => false)
+    try {
+      await expect(recalculate(context)).resolves.toEqual({ priceDealer: '', priceRetail: '' })
+      await expect(finalCalculate(context)).rejects.toThrow('Завершите заполнение всех разделов')
+      expect(api.post).not.toHaveBeenCalled()
+    } finally { stop() }
+  })
+
   it.each([undefined, { silent: true }])('does not raise a conflict popup for an unavailable price (%j)', async options => {
     const wicket = await import('./wicket')
     const registry = await import('./wicketProductRowLockVersion')

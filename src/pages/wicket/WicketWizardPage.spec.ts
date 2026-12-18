@@ -117,7 +117,7 @@ const twoPageRoute: WicketRouteDefinition = {
   prev: from => from === 'page2' ? 'page7' : null,
 }
 
-function mountNavigationPage() {
+function mountNavigationPage(route = twoPageRoute) {
   mocks.route.query = { orderId: '42', productRowId: '7' }
   mocks.loadWicketData.mockResolvedValue({
     orderId: 42,
@@ -128,7 +128,7 @@ function mountNavigationPage() {
     visitedPages: ['page7', 'page2'],
   })
   return mount(WicketWizardPage, {
-    props: { stepComponents: { page7: GuardedStep, page2: GuardedStep }, route: twoPageRoute },
+    props: { stepComponents: { page7: GuardedStep, page2: GuardedStep }, route },
     global: {
       stubs: {
         App: { template: '<div><slot /></div>' },
@@ -177,6 +177,35 @@ describe('WicketWizardPage guarded navigation', () => {
     await flushPromises()
     expect(mocks.recalculate).toHaveBeenCalledTimes(1)
     expect(useCalculation().priceRetail.value).toBe('150')
+    wrapper.unmount()
+  })
+
+  it('clears the price and skips calculation until every section is valid', async () => {
+    const calc = useCalculation()
+    const route = {
+      ...twoPageRoute,
+      validations: () => new Map([
+        ['page7', { valid: true, errors: [] }],
+        ['page2', { valid: calc.widthProyema.value === '800', errors: ['Заполните раздел'] }],
+      ]),
+    }
+    const wrapper = mountNavigationPage(route)
+    await flushPromises()
+    calc.updatePriceBlock(100, 150)
+    await flushPromises()
+    expect(calc.priceRetail.value).toBe('')
+    expect(calc.priceDealer.value).toBe('')
+    expect(calc.data.value.some(block => block.blockCode === 'price')).toBe(false)
+    await wrapper.get('[data-testid="next"]').trigger('click')
+    expect(mocks.recalculate).not.toHaveBeenCalled()
+
+    calc.widthProyema.value = '800'
+    await wrapper.get('[data-testid="back"]').trigger('click')
+    mocks.recalculate.mockResolvedValue({ priceDealer: 100, priceRetail: 150 })
+    await wrapper.get('[data-testid="next"]').trigger('click')
+    await flushPromises()
+    expect(mocks.recalculate).toHaveBeenCalledTimes(1)
+    expect(calc.priceRetail.value).toBe(150)
     wrapper.unmount()
   })
 

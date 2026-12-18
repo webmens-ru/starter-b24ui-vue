@@ -4,6 +4,7 @@ import { shallowRef, ref, computed, onMounted, onUnmounted, watch, provide, type
 import { useRoute } from 'vue-router'
 import { ru } from '@bitrix24/b24ui-nuxt/locale'
 import { revealSelectedFillingMaterial } from './revealSelectedFillingMaterial'
+import { registerWicketPriceGuard } from '../../app/api/wicketPriceGuard'
 import { withoutSummaryBlock } from '../../app/summaryCodes'
 import { isPositiveSafeInteger, parsePositiveDecimalId } from '../../app/positiveDecimalId'
 import { navigateToProductRows } from '../../app/productRowReturnNavigation'
@@ -19,6 +20,7 @@ import {
 import type { ProductRowContext } from '../../app/api/productRows'
 import { WICKET_CALCULATION_KEY, type WicketCalculationApi } from './wicketCalculationInjection'
 import type { WicketSharedNavState } from './wicketNavTypes'
+import { coverStripError } from '../../components/wicket/coverStripState'
 import { WICKET_ROUTE_KEY, type WicketMenuItem, type WicketRouteDefinition } from './wicketRoute'
 import type { WicketStepNavigationGuard } from './wicketStepNavigationGuard'
 
@@ -244,6 +246,15 @@ const summaryBlockOrder = computed(() =>
   props.route.sections.flatMap(section => section.summaryBlockCodes ?? []),
 )
 
+const sectionPriceErrors = computed(() => {
+  const errors = Array.from(sectionValidations.value.values())
+    .filter(validation => !validation.valid)
+    .flatMap(validation => validation.errors.length ? validation.errors : ['Завершите заполнение всех разделов.'])
+  const coverError = coverStripError(calc.coverStripDrafts.value)
+  return coverError && !errors.includes(coverError) ? [...errors, coverError] : errors
+})
+const priceAllowed = computed(() => !loadPending.value && sectionPriceErrors.value.length === 0)
+
 const incompletePages = computed(() =>
   Array.from(sectionValidations.value.entries())
     .filter(([, v]) => !v.valid)
@@ -384,25 +395,43 @@ async function onMenuSelect(item: WicketMenuItem): Promise<void> {
 
 let priceAttempt = 0
 
+function clearPrice(): void {
+  calc.priceDealer.value = ''
+  calc.priceRetail.value = ''
+  if (calc.data.value.some(block => block.blockCode === 'price')) {
+    calc.data.value = withoutSummaryBlock(calc.data.value, 'price')
+  }
+}
+
+watch(() => [calc.orderId.value, calc.productRowId.value, calc.modelId.value, priceAllowed.value] as const,
+  ([orderId, productRowId, modelId, allowed], _, onCleanup) => {
+    if (orderId && productRowId && modelId) {
+      onCleanup(registerWicketPriceGuard({ orderId, productRowId, modelId }, () => allowed))
+    }
+  }, { immediate: true, flush: 'sync' })
+
+watch(priceAllowed, allowed => {
+  if (!allowed) ++priceAttempt
+}, { flush: 'sync' })
+
+watch(() => [loadPending.value, priceAllowed.value, calc.priceDealer.value, calc.priceRetail.value, calc.data.value.some(block => block.blockCode === 'price')] as const,
+  ([loading, allowed]) => { if (!loading && !allowed) clearPrice() },
+  { immediate: true, flush: 'post' })
+
 async function refreshNavigationPrice(): Promise<void> {
   const attempt = ++priceAttempt
   const generation = initGeneration
   const contextKey = routeContextKey.value
   const current = () => mounted && generation === initGeneration
-    && contextKey === routeContextKey.value && attempt === priceAttempt
-  calc.priceDealer.value = ''
-  calc.priceRetail.value = ''
-  calc.data.value = withoutSummaryBlock(calc.data.value, 'price')
+    && contextKey === routeContextKey.value && attempt === priceAttempt && priceAllowed.value
+  clearPrice()
+  if (!priceAllowed.value) return
   try {
     const result = await recalculate({ ...calc.getCurrentProductRowContext() }, { silent: true })
     if (current()) calc.updatePriceBlock(result.priceDealer, result.priceRetail)
   } catch {
     // An incomplete configuration may not have a price yet. Navigation stays available.
-    if (current()) {
-      calc.priceDealer.value = ''
-      calc.priceRetail.value = ''
-      calc.data.value = withoutSummaryBlock(calc.data.value, 'price')
-    }
+    if (current()) clearPrice()
   }
 }
 
@@ -609,7 +638,7 @@ async function goBack(): Promise<void> {
           <div class="border-b border-gray-200 bg-white">
             <PricePanel>
               <template v-if="!loadPending" #actions>
-                <End :key="routeContextKey" embedded :before-calculate="prepareCalculation" />
+                <End :key="routeContextKey" embedded :before-calculate="prepareCalculation" :wizard-section-errors="sectionPriceErrors" />
               </template>
             </PricePanel>
           </div>

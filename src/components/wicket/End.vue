@@ -10,6 +10,7 @@ import { navigateToProductRows } from '../../app/productRowReturnNavigation'
 const props = defineProps<{
   embedded?: boolean
   disabled?: boolean
+  wizardSectionErrors?: string[]
   beforeCalculate?: () => Promise<boolean>
   orderButtonTarget?: HTMLElement | null
   calculateButtonTarget?: HTMLElement | null
@@ -154,6 +155,7 @@ const sectionState = computed(() => ({
 }))
 
 const sectionErrors = computed(() => {
+  if (props.wizardSectionErrors) return props.wizardSectionErrors
   const coverError = coverStripError(calc.coverStripDrafts.value)
   if (coverError) return [coverError]
   const validations = wicketRoute?.validations(sectionState.value) ?? new Map()
@@ -169,6 +171,10 @@ async function handleCalculate() {
   const generation = ++actionGeneration
   calculating.value = true
   try {
+    if (props.wizardSectionErrors && !allSectionsValid.value) {
+      openErrModal(sectionErrors.value.join('\n'))
+      return
+    }
     if (props.beforeCalculate && !await props.beforeCalculate()) return
     if (!isCurrentAction(generation)) return
     if (!allSectionsValid.value) {
