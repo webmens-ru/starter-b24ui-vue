@@ -226,10 +226,7 @@ async function confirmDelete() {
 // ─── Монтирование ─────────────────────────────────────────────────────────────
 onMounted(async () => {
   if (props.embedded) return
-  const generation = actionGeneration
   calc.setActivePage('page12')
-  await persistWizardProgress()
-  if (!isCurrentAction(generation)) return
   calc.fieldsFilled.value = 1
   document.dispatchEvent(new Event('dataUpdated'))
   await loadSavedPriceIfActual()

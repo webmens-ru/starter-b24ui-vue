@@ -1,6 +1,8 @@
 <script setup lang="ts">
+import { captureWicketFields } from '../shared/captureWicketFields'
+import { useWicketStepDraft } from '../wicketStepDraft'
 import { loadMaterialTable } from '../shared/materialTableSort'
-import { ref, reactive, watch, nextTick, onBeforeUnmount, onMounted, computed } from 'vue'
+import { ref, reactive, watch, onBeforeUnmount, onMounted, computed } from 'vue'
 import { useCalculation } from '../../../composables/useCalculation'
 import { getFillingAppearanceOptions, getFenceTable, saveWicketData, recalculate, type FenceRow, type SidingPagination } from '../../../app/api/wicket'
 import { inheritedYardLaying, applyYardSnapshot } from './fenceLayingState'
@@ -21,15 +23,13 @@ onBeforeUnmount(() => { disposed = true })
 const saving = ref(false)
 const edgeSaving = ref(false)
 const saveError = ref('')
-const needsSave = ref(false)
 const appearanceFields = ref<{ validate: () => boolean; colorValid: boolean } | null>(null)
-const edgeFields = ref<{ validateBeforeLeave: () => boolean | Promise<boolean> } | null>(null)
-async function validateBeforeLeave(): Promise<boolean> {
+const edgeFields = ref<{ selected: number | null; edgeValid: boolean; hasChanges: () => boolean; confirmDraft: () => void } | null>(null)
+function validateBeforeLeave(direction?: 'back' | 'forward'): boolean | Promise<boolean> {
   if (saving.value || edgeSaving.value) return false
-  if (!selectedRow.value) return false
-  if (needsSave.value && !await persistSelection(selectedRow.value)) return false
-  await nextTick()
-  return await edgeFields.value?.validateBeforeLeave() ?? true
+  if (direction === 'back') return true
+  if (direction === 'forward') return !draft.hasChanges() && !edgeFields.value?.hasChanges?.()
+  return confirm()
 }
 defineExpose({ validateBeforeLeave })
 
@@ -51,6 +51,16 @@ const filters = reactive({
 
 const rows         = ref<FenceRow[]>([])
 const selectedRow  = ref<FenceRow | null>(null)
+const selectedId = ref<string | null>(calc.idYard.value ? String(calc.idYard.value) : null)
+const color = {
+  id: ref(calc.colorYardId.value),
+  name: ref(calc.colorYard.value),
+  hex: ref(calc.colorYardHex.value),
+  image: ref(calc.colorYardImage.value),
+}
+const draft = useWicketStepDraft(owner, 'page2_yard_fence', {
+  selectedId, colorId: color.id, colorName: color.name, colorHex: color.hex, colorImage: color.image,
+})
 const tableLoading = ref(false)
 let tableRevision = 0
 const pagination   = ref<SidingPagination>({ page: 1, pageSize: 100, totalCount: 0, pageCount: 1 })
@@ -130,6 +140,10 @@ async function save(row: FenceRow) {
     calc.yardButtTrimSide.value = null
     calc.yardButtTrim.value = null
   }
+  calc.colorYardId.value = color.id.value
+  calc.colorYard.value = color.name.value
+  calc.colorYardHex.value = color.hex.value
+  calc.colorYardImage.value = color.image.value
   calc.idYard.value                = row.id
   calc.manufacturerYardId.value = row.manufacturerId ?? null
   calc.materialSupplierYard.value = row.manufacturerName ?? ''
@@ -156,6 +170,7 @@ async function save(row: FenceRow) {
       ...calc.getBaseSavePayload(), applySharedFenceLaying: true,
       idYard:                row.id,
       ...yardSnapshot,
+      ...(edgeFields.value?.selected != null ? { fenceEdgeYardId: edgeFields.value.selected } : {}),
       materialYardGlob:     calc.materialYardGlob.value ?? calc.materialFacadeGlob.value,
       manufacturerYardId: calc.manufacturerYardId.value,
       materialSupplierYard: calc.materialSupplierYard.value,
@@ -168,12 +183,6 @@ async function save(row: FenceRow) {
   } catch (e) {
     throw e
   }
-}
-
-async function saveAppearance(): Promise<void> {
-  if (!selectedRow.value || !isCurrent()) return
-  needsSave.value = true
-  if (await persistSelection(selectedRow.value)) await doRecalculate()
 }
 
 async function doRecalculate() {
@@ -194,13 +203,24 @@ async function doRecalculate() {
 
 async function persistSelection(row: FenceRow): Promise<boolean> {
   if (saving.value || edgeSaving.value) return false
+  const restore = captureWicketFields([
+    calc.idYard, calc.manufacturerYardId, calc.materialSupplierYard, calc.materialYard,
+    calc.formYard, calc.thicknessYard, calc.typeOfCoatingYard, calc.reliefYardImage,
+    calc.colorYardId, calc.colorYard, calc.colorYardHex, calc.colorYardImage,
+    calc.fenceEdgeYardId, calc.layingYardCode, calc.gapYardMm, calc.numberOfSticksYard,
+    calc.yardTrimCode, calc.yardButtTrimCode, calc.yardButtTrimSide, calc.yardButtTrim,
+    calc.data,
+  ])
+  const values = draft.snapshot()
   saving.value = true
   saveError.value = ''
   try {
     await save(row)
-    needsSave.value = false
+    draft.confirmed(values)
+    edgeFields.value?.confirmDraft?.()
     return true
   } catch {
+    if (isCurrent()) restore()
     saveError.value = 'Не удалось сохранить материал. Нажмите «Далее», чтобы повторить.'
     return false
   } finally {
@@ -217,44 +237,54 @@ async function selectRow(row: FenceRow) {
     try {
       const options = await getFillingAppearanceOptions(calc.modelId.value, 'fence', row.id)
       if (!isCurrent() || revision !== selectionRevision) return
-      if (!options.colors.some(color => String(color.id) === String(calc.colorYardId.value))) {
-        calc.colorYardId.value = null
-        calc.colorYard.value = ''
-        calc.colorYardHex.value = ''
-        calc.colorYardImage.value = ''
+      if (!options.colors.some(option => String(option.id) === String(color.id.value))) {
+        color.id.value = null
+        color.name.value = ''
+        color.hex.value = ''
+        color.image.value = ''
       }
     } catch {
       if (isCurrent() && revision === selectionRevision) saveError.value = 'Не удалось загрузить палитру материала. Повторите выбор.'
       return
     }
   }
-  if (String(calc.idYard.value) !== String(row.id) || Number(calc.thicknessYard.value) !== Number(row.widthFence)) calc.invalidateFillingPreview('yard')
-  needsSave.value = true
   selectedRow.value = row
-  if (await persistSelection(row)) await doRecalculate()
+  selectedId.value = String(row.id)
 }
 
 
-async function onContinue() {
+async function confirm(): Promise<boolean> {
   if (!selectedRow.value || (widthLocked.value && Number(selectedRow.value.widthFence) !== Number(calc.thicknessFacade.value))) {
     selectionAttempted.value = true
-    return
+    return false
   }
-  if (appearanceFields.value?.validate?.() === false) return
-  if (await validateBeforeLeave()) emit('next')
+  if (appearanceFields.value?.validate?.() === false || edgeFields.value?.edgeValid === false) return false
+  const edge = edgeFields.value?.selected
+  if (!await persistSelection(selectedRow.value)) return false
+  if (edge != null) calc.fenceEdgeYardId.value = edge
+  await doRecalculate()
+  return true
 }
+
+async function onContinue(): Promise<void> { if (await confirm()) emit('next') }
 
 onMounted(async () => {
   calc.setActivePage('page2_yard_fence')
-  if (materialLocked.value) {
-    const changed = String(calc.idYard.value) !== String(calc.idFacade.value)
-    const snapshot = await inheritedYardLaying(calc, inheritedMode.value, inheritedGap.value)
-    if (!isCurrent()) return
-    applyYardSnapshot(calc, snapshot)
-    selectedRow.value = restoreFromCalc()
-    if (changed && selectedRow.value) await persistSelection(selectedRow.value)
-  }
   await loadTable()
+  if (!isCurrent()) return
+  draft.restore()
+  const restored = rows.value.find(row => String(row.id) === selectedId.value)
+  if (restored) selectedRow.value = restored
+  if (materialLocked.value) {
+    selectedRow.value = rows.value.find(row => String(row.id) === String(calc.idFacade.value)) ?? selectedRow.value
+    selectedId.value = selectedRow.value ? String(selectedRow.value.id) : null
+    if (color.id.value == null) {
+      color.id.value = calc.colorFacadeId.value
+      color.name.value = calc.colorFacade.value
+      color.hex.value = calc.colorFacadeHex.value
+      color.image.value = calc.colorFacadeImage.value
+    }
+  }
 })
 </script>
 
@@ -292,10 +322,10 @@ onMounted(async () => {
             :show-manufacturer="false"
             full-width
             :disabled="saving || edgeSaving"
-            @change="saveAppearance"
+            :color-selection="color"
           />
           <T3FenceEdge
-            v-if="!saving" :key="String(selectedRow.id)" ref="edgeFields"
+            :key="String(selectedRow.id)" :material="selectedRow.id" ref="edgeFields"
             side="yard" embedded :disabled="saving" @busy="edgeSaving = $event"
           />
         </div>

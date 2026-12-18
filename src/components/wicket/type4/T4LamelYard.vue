@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useWicketStepDraft } from '../wicketStepDraft'
 import { selectRequiredTableRow } from '../shared/requiredTableSelection'
 import MaterialSortHeader from '../shared/MaterialSortHeader.vue'
 import { loadMaterialTable, numericMaterialValue, useMaterialTableSort } from '../shared/materialTableSort'
@@ -6,7 +7,7 @@ import '../shared/catalogTable.css'
 import { formatMaterialPrice } from '../shared/materialPrice'
 import { ref, reactive, watch, onMounted, computed } from 'vue'
 import { useCalculation } from '../../../composables/useCalculation'
-import { getLamelTable, saveWicketData, recalculate, type LamelRow, type SidingPagination } from '../../../app/api/wicket'
+import { getLamelTable, saveWicketData, type LamelRow, type SidingPagination } from '../../../app/api/wicket'
 import ColorSelectMenu from '../shared/ColorSelectMenu.vue'
 import MaterialFilterMenu from '../shared/MaterialFilterMenu.vue'
 import { useLamelNameSearch } from './useLamelNameSearch'
@@ -31,6 +32,8 @@ const filters = reactive({
 const rows         = ref<LamelRow[]>([])
 const selectedRow  = ref<LamelRow | null>(null)
 const tableLoading = ref(false)
+const savingSelection = ref(false)
+const selectionError = ref('')
 const pagination   = ref<SidingPagination>({ page: 1, pageSize: 100, totalCount: 0, pageCount: 1 })
 
 let tableRevision = 0
@@ -44,7 +47,7 @@ async function loadTable() {
     const result = await loadMaterialTable(page => getLamelTable(modelId, requestFilters, page), current)
     if (!current()) return
     rows.value        = result.table
-    const selected = result.table.find(row => String(row.id) === String(calc.idYard.value))
+    const selected = result.table.find(row => String(row.id) === String(draftId.value))
     if (selected) selectedRow.value = selected
     pagination.value  = result.pagination
   } catch (e) {
@@ -62,22 +65,14 @@ watch(filters, () => {
   loadTable()
 }, { deep: true })
 
-// Hydration restores the snapshot without writing it back to the server.
-watch(() => calc.idYard.value, async () => {
-  if (String(selectedRow.value?.id ?? '') !== String(calc.idYard.value ?? '')) {
-    selectedRow.value = rows.value.find(row => String(row.id) === String(calc.idYard.value)) ?? restoreFromCalc()
-    if (selectedRow.value && !selectedRow.value.colors) await loadSelectedPalette()
-  }
-}, { immediate: true })
-
 async function loadSelectedPalette() {
-  const selectedId = calc.idYard.value
+  const selectedId = draftId.value
   if (!selectedId) return
   try {
     const result = await getLamelTable(calc.modelId.value, {
       companies: [], materials: [], width: [], typeOfCoating: [], colors: [], materialIds: [selectedId],
     }, 1)
-    if (String(calc.idYard.value) !== String(selectedId)) return
+    if (String(draftId.value) !== String(selectedId)) return
     const selected = result.table.find(row => String(row.id) === String(selectedId))
     if (selected) selectedRow.value = selected
   } catch (error) {
@@ -85,26 +80,26 @@ async function loadSelectedPalette() {
   }
 }
 
+const draftId = ref(calc.idYard.value)
+const draftColorId = ref(calc.colorYardId.value)
+const draft = useWicketStepDraft({ orderId: calc.orderId.value || calc.number.value || 0, productRowId: calc.productRowId.value, modelId: calc.modelId.value },
+  'page2_yard_lamel', { draftId, draftColorId })
 const colorItems = computed(() => {
   const palette = selectedRow.value?.colors ?? []
-  const currentId = calc.colorYardId.value
+  const currentId = draftColorId.value
   if (currentId !== null && currentId !== '' && !palette.some(color => String(color.id) === String(currentId))) {
     return [...palette, { id: currentId, label: calc.colorYard.value || 'Сохранённый цвет', disabled: true }]
   }
   return palette
 })
-const selectedColorId = computed(() => calc.colorYardId.value ?? undefined)
+const selectedColorId = computed(() => draftColorId.value ?? undefined)
+const storedColorLabel = computed(() => String(selectedRow.value?.id ?? '') === String(calc.idYard.value ?? '') ? calc.colorYard.value : '')
+const colorReady = computed(() => !!storedColorLabel.value || selectedRow.value?.colors?.some(color => String(color.id) === String(draftColorId.value)) === true)
 
-async function selectColor(value: string | number | undefined) {
-  const row = selectedRow.value
-  const color = row?.colors?.find(item => String(item.id) === String(value))
-  if (!row || !color) return
-  calc.colorYardId.value = color.id
-  calc.colorYard.value = color.label
-  calc.colorYardHex.value = color.hex ?? ''
-  calc.colorYardImage.value = color.image ?? ''
-  await save(row)
-  await doRecalculate()
+
+function selectColor(value: string | number | undefined): void {
+  const color = selectedRow.value?.colors?.find(item => String(item.id) === String(value))
+  if (color && !savingSelection.value) draftColorId.value = color.id
 }
 
 function restoreFromCalc(): LamelRow | null {
@@ -128,24 +123,12 @@ function applyDrawingMetadata(row: LamelRow) {
   calc.reliefYardAcrossMode.value = row.reliefAcrossMode ?? 'repeat'
 }
 
-async function save(row: LamelRow) {
-  applyDrawingMetadata(row)
-  calc.idYard.value                = row.id
-  calc.materialSupplierYard.value = row.company
-  calc.materialYard.value          = row.material
-  calc.formYard.value              = ''
-  calc.thicknessYard.value         = String(row.width)
-  calc.typeOfCoatingYard.value   = row.typeOfCoating
-  // Colour labels are presentation snapshots; the FK is selected independently.
-
-  calc.updateOrCreateBlock('fillingYard', [
-    { paramCode: 'materialManufacturer', name: 'Производитель материала', value: row.company },
-    { paramCode: 'material', name: 'Материал',                value: row.material },
-    { paramCode: 'lamellaWidth', name: 'Ширина ламели',           value: String(row.width) },
-    { paramCode: 'coating', name: 'Тип покрытия',            value: row.typeOfCoating },
-    { paramCode: 'color', name: 'Цвет',                    value: calc.colorYard.value },
-  ], 'Заполнение (двор)')
-
+async function save(row: LamelRow): Promise<boolean> {
+  if (savingSelection.value) return false
+  const color = row.colors?.find(item => String(item.id) === String(draftColorId.value))
+  const colorLabel = color?.label ?? (String(row.id) === String(calc.idYard.value) ? calc.colorYard.value : '')
+  selectionError.value = ''
+  savingSelection.value = true
   try {
     await saveWicketData({
       ...calc.getBaseSavePayload(),
@@ -154,65 +137,77 @@ async function save(row: LamelRow) {
       materialSupplierYard: row.company,
       materialYard:           row.material,
       typeOfCoatingYard:   row.typeOfCoating,
-      colorYard:             calc.colorYard.value,
-      colorYardId:           calc.colorYardId.value,
+      colorYard:             colorLabel,
+      colorYardId:           draftColorId.value,
     })
-  } catch (e) {
-    console.warn('saveWicketData недоступен:', e)
+    calc.colorYardId.value = draftColorId.value
+    calc.colorYard.value = colorLabel
+    if (color) {
+      calc.colorYardHex.value = color.hex ?? ''
+      calc.colorYardImage.value = color.image ?? ''
+    }
+    applyDrawingMetadata(row)
+    calc.idYard.value                = row.id
+    calc.materialSupplierYard.value = row.company
+    calc.materialYard.value          = row.material
+    calc.formYard.value              = ''
+    calc.thicknessYard.value         = String(row.width)
+    calc.typeOfCoatingYard.value   = row.typeOfCoating
+    // Colour labels are presentation snapshots; the FK is selected independently.
+
+    calc.updateOrCreateBlock('fillingYard', [
+      { paramCode: 'materialManufacturer', name: 'Производитель материала', value: row.company },
+      { paramCode: 'material', name: 'Материал',                value: row.material },
+      { paramCode: 'lamellaWidth', name: 'Ширина ламели',           value: String(row.width) },
+      { paramCode: 'coating', name: 'Тип покрытия',            value: row.typeOfCoating },
+      { paramCode: 'color', name: 'Цвет',                    value: calc.colorYard.value },
+    ], 'Заполнение (двор)')
+    return true
+  } catch {
+    selectionError.value = 'Не удалось сохранить заполнение. Нажмите «Далее», чтобы повторить.'
+    return false
+  } finally {
+    savingSelection.value = false
   }
 }
 
-async function doRecalculate() {
-  if (!calc.priceRetail.value) return
-  try {
-    const result = await recalculate({
-      orderId: Number(calc.number.value),
-      productRowId: calc.getCurrentProductRowContext().productRowId,
-      productType:       calc.productType.value,
-      model:              calc.model.value,
-      modelId:           calc.modelId.value,
-    })
-    calc.updatePriceBlock(result.priceDealer, result.priceRetail)
-  } catch (e) {
-    console.error('Ошибка пересчёта:', e)
-  }
-}
-
-async function selectRow(row: LamelRow) {
-  const current = calc.colorYardId.value
-  const validColor = row.colors?.find(color => String(color.id) === String(current))
-  calc.colorYardId.value = validColor?.id ?? null
-  calc.colorYard.value = validColor?.label ?? ''
-  calc.colorYardHex.value = validColor?.hex ?? ''
-  calc.colorYardImage.value = validColor?.image ?? ''
-  applyDrawingMetadata(row)
+function selectRow(row: LamelRow): void {
+  if (savingSelection.value) return
+  const validColor = row.colors?.find(color => String(color.id) === String(draftColorId.value))
+  draftColorId.value = validColor?.id ?? null
+  draftId.value = row.id
   selectedRow.value = row
-  calc.idYard.value = row.id
-  if (!validColor) return
-  await save(row)
-  await doRecalculate()
 }
-
 
 function isSelected(row: LamelRow) {
   return String(selectedRow.value?.id ?? '') === String(row.id)
 }
 
-function onContinue() {
+async function onContinue(): Promise<void> {
+  if (savingSelection.value) return
   if (!selectedRow.value) {
     selectionAttempted.value = true
     return
   }
-  if (!calc.colorYardId.value && !calc.colorYard.value) {
+  if (!colorReady.value) {
     colorAttempted.value = true
     return
   }
+  const values = draft.snapshot()
+  if (!await save(selectedRow.value)) return
+  draft.confirmed(values)
   emit('next')
 }
 
+defineExpose({ validateBeforeLeave: (direction?: 'back' | 'forward') => !savingSelection.value
+  && (direction === 'back' || !draft.hasChanges()) })
+
 onMounted(async () => {
   calc.setActivePage('page2_yard_lamel')
+  draft.restore()
+  selectedRow.value = String(draftId.value) === String(calc.idYard.value) ? restoreFromCalc() : null
   await loadTable()
+  if (!selectedRow.value?.colors) await loadSelectedPalette()
 })
 
 const columns = [
@@ -236,8 +231,9 @@ const displayedRows = computed(() => {
     <div class="sticky-header-fill sticky top-0 z-10 pb-2 bg-gray-50 border-b border-gray-200 flex items-center justify-between flex-wrap gap-2">
       <B24Button label="Назад"  color="air-secondary" @click="emit('back')" />
       <span class="text-3xl font-bold flex-1 text-center">Заполнение (двор)</span>
-      <B24Button label="Далее" :disabled="!selectedRow || (!calc.colorYardId.value && !calc.colorYard.value)"  color="air-secondary" @click="onContinue" />
+      <B24Button label="Далее" :disabled="savingSelection || !selectedRow || !colorReady"  color="air-secondary" @click="onContinue" />
     </div>
+    <p v-if="selectionError" role="alert" class="text-red-600">{{ selectionError }}</p>
 
     <div class="flex gap-2 flex-wrap bg-gray-50 py-2 px-1 rounded border border-gray-200">
       <input v-model="nameSearch" type="search" aria-label="Наименование" placeholder="Наименование"
@@ -288,8 +284,8 @@ const displayedRows = computed(() => {
                 <div class="flex flex-col gap-2">
                   <label class="font-semibold wicket-field-heading">Цвет ламелей</label>
                   <ColorSelectMenu :model-value="selectedColorId" :items="colorItems" placeholder="Выберите цвет" @update:model-value="selectColor" />
-                  <p v-if="colorAttempted && (!calc.colorYardId.value && !calc.colorYard.value)" role="alert" class="text-sm text-red-700">Выберите цвет</p>
-                  <p v-if="!selectedColorId && calc.colorYard.value" class="text-sm text-gray-500">Сохранённый цвет — {{ calc.colorYard.value }}</p>
+                  <p v-if="colorAttempted && !colorReady" role="alert" class="text-sm text-red-700">Выберите цвет</p>
+                  <p v-if="!selectedColorId && storedColorLabel" class="text-sm text-gray-500">Сохранённый цвет — {{ storedColorLabel }}</p>
                 </div>
               </td>
             </tr>

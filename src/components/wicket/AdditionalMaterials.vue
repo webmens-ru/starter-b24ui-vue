@@ -12,6 +12,7 @@ import { useCalculation } from '../../composables/useCalculation'
 import AddMaterialProductRow, { type StandaloneMaterialSubmission } from '../order/AddMaterialProductRow.vue'
 import WicketMaterialsTable from '../order/WicketMaterialsTable.vue'
 import { compositionPrice, formatOrderPrice } from '../order/orderPrice'
+import { useWicketStepDraft } from './wicketStepDraft'
 
 const emit = defineEmits<{ back: [] }>()
 const calc = useCalculation()
@@ -23,7 +24,17 @@ const adding = ref(false)
 const editing = ref(false)
 const error = ref('')
 let mounted = true
-let pendingAdd: { fingerprint: string; key: string } | null = null
+type MaterialEdit =
+  | { kind: 'add'; submission: StandaloneMaterialSubmission; key: string; name: string }
+  | { kind: 'update'; rowId: number; lockVersion: number; quantity: number; note?: string; name: string }
+  | { kind: 'delete'; rowId: number; lockVersion: number; name: string }
+
+const serializedEdits = ref('[]')
+const draft = useWicketStepDraft(context, 'page_additional_materials', { serializedEdits })
+const edits = computed<MaterialEdit[]>(() => JSON.parse(serializedEdits.value))
+function setEdits(value: MaterialEdit[]): void {
+  serializedEdits.value = JSON.stringify(value)
+}
 
 const parent = computed(() => result.value?.productRows.find(row => row.id === context.productRowId))
 const canAdd = computed(() => !loading.value && !busy.value && !error.value && !!parent.value
@@ -32,8 +43,11 @@ const canAdd = computed(() => !loading.value && !busy.value && !error.value && !
 const children = computed(() => (result.value?.productRows ?? []).filter(row =>
   row.parentProductRowId === context.productRowId && row.relationRole === 'wicket_material',
 ).sort((a, b) => a.sortOrder - b.sortOrder || a.id - b.id))
+function hasStagedRowEdit(rowId: number): boolean {
+  return edits.value.some(edit => edit.kind !== 'add' && edit.rowId === rowId)
+}
 const materials = computed(() => children.value.map(productRow => ({
-  productRow, disabled: adding.value || busy.value || loading.value || !!error.value,
+  productRow, disabled: adding.value || busy.value || loading.value || !!error.value || hasStagedRowEdit(productRow.id),
 })))
 const retailTotal = computed(() => {
   const rows = children.value
@@ -56,65 +70,93 @@ async function load(): Promise<void> {
   }
 }
 
-async function mutate(operation: (parentVersion: number) => Promise<unknown>, afterSave?: () => void): Promise<void> {
-  if (busy.value || loading.value || !mounted) return
+function addMaterial(submission: StandaloneMaterialSubmission, name?: string): void {
+  if (!canAdd.value || context.productRowId == null) return
+  const key = globalThis.crypto?.randomUUID?.() ?? `wicket-${Date.now()}-${Math.random().toString(16).slice(2)}`
+  setEdits([...edits.value, { kind: 'add', submission, key, name: name ?? `Материал №${submission.materialItemId}` }])
+  adding.value = false
+}
+
+function updateQuantity(row: ProductRowSummary, quantity: number, materialNote?: string): void {
+  if (busy.value || hasStagedRowEdit(row.id)) return
+  setEdits([...edits.value, {
+    kind: 'update', rowId: row.id, lockVersion: row.lockVersion, name: row.name,
+    quantity, ...(materialNote === undefined ? {} : { note: materialNote }),
+  }])
+}
+
+function remove(row: ProductRowSummary): void {
+  if (busy.value || hasStagedRowEdit(row.id)) return
+  setEdits([...edits.value, { kind: 'delete', rowId: row.id, lockVersion: row.lockVersion, name: row.name }])
+}
+
+function discardEdit(index: number): void {
+  if (busy.value) return
+  setEdits(edits.value.filter((_, position) => position !== index))
+}
+
+function hasUnconfirmedChanges(): boolean {
+  return edits.value.length > 0 || adding.value || editing.value
+}
+
+async function confirmForCalculation(): Promise<boolean> {
+  const productRowId = context.productRowId
+  if (busy.value || loading.value || adding.value || editing.value || !mounted || productRowId == null) return false
+  if (!edits.value.length) return true
   busy.value = true
   error.value = ''
   try {
-    await runWicketProductRowLockMutation(context, async version => {
-      await operation(version)
-      // Each successful material mutation advances its parent version once.
-      rememberWicketProductRowLockVersion(context, version + 1)
-      notifyWicketProductRowLockVersionAdvanced(context, version, version + 1)
-    })
-    if (!mounted) return
-    afterSave?.()
+    while (edits.value.length && mounted) {
+      const [edit, ...remaining] = edits.value
+      if (!edit) break
+      await runWicketProductRowLockMutation(context, async version => {
+        if (edit.kind === 'add') {
+          const { materialItemId, quantity, materialNote } = edit.submission
+          const parameters = [...edit.submission.parameters].sort((a, b) => a.attributeId - b.attributeId)
+          await createWicketMaterial({
+            orderId: context.orderId, productRowId, lockVersion: version, materialItemId, quantity, parameters,
+            idempotencyKey: edit.key, ...(materialNote === undefined ? {} : { materialNote }),
+          })
+        } else {
+          const target = { orderId: context.orderId, productRowId: edit.rowId, lockVersion: edit.lockVersion }
+          if (edit.kind === 'update') {
+            await updateProductRow({
+              ...target, quantity: edit.quantity, ...(edit.note === undefined ? {} : { materialNote: edit.note }),
+            })
+          } else {
+            await deleteProductRow(target)
+          }
+        }
+        // Each acknowledged material mutation advances its parent version once.
+        rememberWicketProductRowLockVersion(context, version + 1)
+        notifyWicketProductRowLockVersionAdvanced(context, version, version + 1)
+      })
+      // Remove only the acknowledged operation so a retry never repeats completed work.
+      setEdits(remaining)
+    }
+    if (!mounted) return false
     await load()
+    return !error.value
   } catch {
-    if (mounted) error.value = 'Не удалось сохранить изменение материалов. Обновите список и повторите попытку.'
+    if (mounted) {
+      await load()
+      error.value = 'Не удалось сохранить изменение материалов. Повторите расчёт.'
+    }
+    return false
   } finally {
     if (mounted) busy.value = false
   }
 }
 
-function addMaterial(submission: StandaloneMaterialSubmission): void {
-  if (!canAdd.value || context.productRowId == null) return
-  const { materialItemId, quantity, materialNote } = submission
-  const parameters = [...submission.parameters].sort((a, b) => a.attributeId - b.attributeId)
-  const fingerprint = JSON.stringify({ materialItemId, quantity, parameters, materialNote })
-  if (pendingAdd?.fingerprint !== fingerprint) {
-    pendingAdd = { fingerprint, key: globalThis.crypto?.randomUUID?.() ?? `wicket-${Date.now()}-${Math.random().toString(16).slice(2)}` }
-  }
-  const idempotencyKey = pendingAdd.key
-  const productRowId = context.productRowId
-  void mutate(lockVersion => createWicketMaterial({
-    orderId: context.orderId, productRowId, lockVersion, materialItemId, quantity, parameters, idempotencyKey,
-    ...(materialNote === undefined ? {} : { materialNote }),
-  }), () => {
-    pendingAdd = null
-    adding.value = false
-  })
+function validateBeforeLeave(direction?: 'back' | 'forward'): boolean {
+  return !busy.value && (direction !== 'forward' || !hasUnconfirmedChanges())
 }
+defineExpose({ validateBeforeLeave, hasUnconfirmedChanges, confirmForCalculation })
 
-function updateQuantity(row: ProductRowSummary, quantity: number, materialNote?: string): void {
-  void mutate(() => updateProductRow({
-    orderId: context.orderId, productRowId: row.id, lockVersion: row.lockVersion, quantity,
-    ...(materialNote === undefined ? {} : { materialNote }),
-  }))
-}
-
-function remove(row: ProductRowSummary): void {
-  void mutate(() => deleteProductRow({
-    orderId: context.orderId, productRowId: row.id, lockVersion: row.lockVersion,
-  }))
-}
-
-function validateBeforeLeave(): boolean {
-  return !busy.value
-}
-defineExpose({ validateBeforeLeave })
-
-onMounted(load)
+onMounted(() => {
+  draft.restore()
+  void load()
+})
 onUnmounted(() => { mounted = false })
 </script>
 
@@ -131,10 +173,18 @@ onUnmounted(() => { mounted = false })
       <p role="alert" class="text-red-600">{{ error }}</p>
       <B24Button label="Обновить список" color="air-secondary" :disabled="loading || busy" @click="load" />
     </div>
+    <ul v-if="edits.length" aria-label="Изменения материалов к расчёту" class="grid gap-1">
+      <li v-for="(edit, index) in edits" :key="index" class="flex items-center justify-between gap-2">
+        <span>{{ edit.kind === 'delete' ? 'Удалить' : edit.kind === 'update' ? 'Изменить' : 'Добавить' }}
+          {{ edit.name }}<template v-if="edit.kind !== 'delete'"> · {{ edit.kind === 'add' ? edit.submission.quantity : edit.quantity }} шт.</template>
+        </span>
+        <B24Button label="Отменить" color="air-secondary" :disabled="busy" @click="discardEdit(index)" />
+      </li>
+    </ul>
     <div v-if="parent" class="catalog-table-container additional-materials-table">
-      <WicketMaterialsTable presentation="wizard" :product-row-id="parent.id" :materials="materials" @update-quantity="updateQuantity" @delete="remove" @editing="editing = $event">
+      <WicketMaterialsTable presentation="wizard" stage-edits :product-row-id="parent.id" :materials="materials" @update-quantity="updateQuantity" @delete="remove" @editing="editing = $event">
         <template v-if="adding" #addMaterial>
-          <AddMaterialProductRow inline :order-id="context.orderId" :wicket-model-id="Number(context.modelId)"
+          <AddMaterialProductRow inline include-material-name :order-id="context.orderId" :wicket-model-id="Number(context.modelId)"
             :disabled="!canAdd" @submit="addMaterial" @close="adding = false" />
         </template>
       </WicketMaterialsTable>

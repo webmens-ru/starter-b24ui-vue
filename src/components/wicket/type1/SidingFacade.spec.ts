@@ -109,6 +109,10 @@ describe('SidingFacade', () => {
 
     await wrapper.get('tbody input[type="checkbox"]').setValue(true)
     await flushPromises()
+    await wrapper.get('[data-testid="appearance-color"]').setValue('8')
+    await flushPromises()
+    await wrapper.get('[data-label="Далее"]').trigger('click')
+    await flushPromises()
     expect(wrapper.findAll('tbody tr')[0]?.findAll('td').slice(-1)[0]?.text().replace(/\s/g, ' ')).toBe('1 250,50 ₽')
     expect(calc.fillingProfileFacade.value).toEqual({ kind: 'logSiding' })
     expect(calc.fillingProfileFacadeProblem.value).toBeNull()
@@ -119,6 +123,7 @@ describe('SidingFacade', () => {
   })
 
   beforeEach(() => {
+    sessionStorage.clear()
     setActivePinia(createPinia())
     const calc = useCalculation()
     calc.reset()
@@ -157,12 +162,18 @@ describe('SidingFacade', () => {
     await flushPromises()
     expect(wrapper.find('[data-testid="appearance-manufacturer"]').exists()).toBe(false)
     const calc = useCalculation()
+    await wrapper.get('[data-testid="appearance-color"]').setValue('8')
+    await flushPromises()
+    await wrapper.get('[data-label="Далее"]').trigger('click')
+    await flushPromises()
     expect(calc.manufacturerFacadeId.value).toBe(73)
     expect(calc.materialSupplierFacade.value).toBe('Renamed producer')
-    await wrapper.get('[data-testid="appearance-color"]').setValue(8)
-    await flushPromises()
     expect(apiMocks.saveWicketData).toHaveBeenLastCalledWith(expect.objectContaining({ manufacturerFacadeId: 73, materialSupplierFacade: 'Renamed producer' }))
     await wrapper.findAll('tbody input[type="checkbox"]')[1]!.setValue(true)
+    await flushPromises()
+    await wrapper.get('[data-testid="appearance-color"]').setValue('8')
+    await flushPromises()
+    await wrapper.get('[data-label="Далее"]').trigger('click')
     await flushPromises()
     expect(calc.manufacturerFacadeId.value).toBe(74)
     expect(calc.materialSupplierFacade.value).toBe('Renamed producer')
@@ -237,6 +248,9 @@ describe('SidingFacade', () => {
     await flushPromises()
     await wrapper.get('[data-testid="appearance-color"]').setValue('8')
     await flushPromises()
+    expect(apiMocks.saveWicketData).not.toHaveBeenCalled()
+    await wrapper.get('[data-label="Далее"]').trigger('click')
+    await flushPromises()
 
     const payload = apiMocks.saveWicketData.mock.calls[apiMocks.saveWicketData.mock.calls.length - 1]?.[0]
     expect(payload).toMatchObject({
@@ -262,6 +276,8 @@ describe('SidingFacade', () => {
     await flushPromises()
     await wrapper.get('[data-testid="appearance-color"]').setValue('8')
     await flushPromises()
+    await wrapper.get('[data-label="Далее"]').trigger('click')
+    await flushPromises()
 
     const calc = useCalculation()
     calc.updatePriceBlock('900.00', '1200.00')
@@ -272,33 +288,14 @@ describe('SidingFacade', () => {
     await wrapper.findAll('tbody input[type="checkbox"]')[1]!.setValue(true)
     await flushPromises()
 
-    expect(apiMocks.saveWicketData).toHaveBeenCalledTimes(1)
-    expect(apiMocks.recalculate).toHaveBeenCalledTimes(1)
-    expect(calc.manufacturerFacadeId.value).toBe(6)
-    expect(calc.materialSupplierFacade.value).toBe('New producer')
-    expect(calc.colorFacadeId.value).toBeNull()
-    expect(calc.colorFacade.value).toBe('')
-    expect(calc.colorFacadeHex.value).toBe('')
-    expect(calc.colorFacadeImage.value).toBe('')
-    const payload = apiMocks.saveWicketData.mock.calls[apiMocks.saveWicketData.mock.calls.length - 1]?.[0]
-    expect(payload).toMatchObject({
-      idFacade: 11,
-      manufacturerFacadeId: 6,
-      colorFacadeId: null,
-      materialFacade: 'Корабельная доска',
-      formFacade: 'Трапеция',
-      typeOfCoatingFacade: 'Матовый',
-    })
-
-    await wrapper.get('[data-label="Далее"]').trigger('click')
-    await wrapper.vm.$nextTick()
-    expect(wrapper.emitted('next')).toBeUndefined()
-    expect(wrapper.get('[data-testid="appearance-color-error"]').text()).toBe('Выберите цвет')
-
+    expect(apiMocks.saveWicketData).not.toHaveBeenCalled()
+    expect((wrapper.get('[data-label="Далее"]').element as HTMLButtonElement).disabled).toBe(true)
     await wrapper.get('[data-testid="appearance-color"]').setValue('9')
     await flushPromises()
     await wrapper.get('[data-label="Далее"]').trigger('click')
-    expect(wrapper.emitted('next')).toHaveLength(1)
+    await flushPromises()
+    expect(apiMocks.saveWicketData).toHaveBeenLastCalledWith(expect.objectContaining({ colorFacadeId: 9 }))
+    expect(wrapper.emitted('next')).toHaveLength(2)
   })
 
   it('exposes the same color guard to wizard menu navigation', async () => {
@@ -330,6 +327,9 @@ describe('SidingFacade', () => {
     apiMocks.recalculate.mockClear()
 
     await wrapper.get('[data-testid="appearance-color"]').setValue('8')
+    await flushPromises()
+    expect(apiMocks.saveWicketData).not.toHaveBeenCalled()
+    await wrapper.get('[data-label="Далее"]').trigger('click')
     await flushPromises()
 
     expect(apiMocks.saveWicketData).toHaveBeenCalledTimes(1)
@@ -368,6 +368,8 @@ describe('SidingFacade', () => {
     }))
 
     await wrapper.get('[data-testid="appearance-color"]').setValue('9')
+    await wrapper.get('[data-label="Далее"]').trigger('click')
+    await flushPromises()
     await wrapper.vm.$nextTick()
 
     expect((wrapper.get('[data-label="Далее"]').element as HTMLButtonElement).disabled).toBe(true)
@@ -393,7 +395,6 @@ describe('SidingFacade', () => {
       colorImage: '/colors/8017.webp',
     })
     expect(wrapper.get('[data-testid="appearance-save-error"]').text()).toContain('Не удалось сохранить')
-    await wrapper.get('[data-label="Далее"]').trigger('click')
     expect(wrapper.emitted('next')).toBeUndefined()
 
     apiMocks.saveWicketData.mockResolvedValueOnce({ lockVersion: 2 })
@@ -435,30 +436,20 @@ describe('SidingFacade', () => {
 
     const color = wrapper.get('[data-testid="appearance-color"]')
     await color.setValue('9')
-    await wrapper.vm.$nextTick()
     await color.setValue('10')
-    await wrapper.vm.$nextTick()
-
-    expect(apiMocks.saveWicketData).toHaveBeenCalledTimes(2)
-    expect((wrapper.get('[data-label="Далее"]').element as HTMLButtonElement).disabled).toBe(true)
-
-    rejectFirst(new Error('first save rejected'))
+    expect(apiMocks.saveWicketData).not.toHaveBeenCalled()
+    await wrapper.get('[data-label="Далее"]').trigger('click')
     await flushPromises()
-
-    expect(calc.colorFacadeId.value).toBe(10)
-    expect(calc.colorFacade.value).toBe('RAL 7024')
-    expect(calc.colorFacadeImage.value).toBe('/colors/7024.webp')
-    expect(wrapper.find('[data-testid="appearance-save-error"]').exists()).toBe(false)
-    expect((wrapper.get('[data-label="Далее"]').element as HTMLButtonElement).disabled).toBe(true)
-
+    expect(apiMocks.saveWicketData).toHaveBeenCalledTimes(1)
+    expect(calc.colorFacadeId.value).toBe(8)
+    rejectFirst(new Error('save rejected'))
+    await flushPromises()
+    expect(wrapper.emitted('next')).toBeUndefined()
+    await wrapper.get('[data-testid="appearance-save-retry"]').trigger('click')
     resolveSecond({ lockVersion: 3 })
     await flushPromises()
-
     expect(calc.colorFacadeId.value).toBe(10)
-    expect(calc.colorFacade.value).toBe('RAL 7024')
-    expect(calc.colorFacadeImage.value).toBe('/colors/7024.webp')
-    expect(wrapper.find('[data-testid="appearance-save-error"]').exists()).toBe(false)
-    expect((wrapper.get('[data-label="Далее"]').element as HTMLButtonElement).disabled).toBe(false)
+    expect(wrapper.emitted('next')).toHaveLength(1)
   })
 
   it('restores a saved product row independently from its appearance', async () => {

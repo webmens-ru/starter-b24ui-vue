@@ -2,6 +2,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import MaterialProvider from './MaterialProvider.vue'
+import T3FillSide from './type3/T3FillSide.vue'
+import { useFillingSideDraft } from './shared/useFillingSideDraft'
 import { useCalculation } from '../../composables/useCalculation'
 import { recalculate, saveWicketData } from '../../app/api/wicket'
 import * as orientations from '../../app/fillingOrientations'
@@ -14,6 +16,7 @@ vi.mock('../../app/api/wicket', async original => ({
 
 describe('explicit filling orientation choice', () => {
   beforeEach(() => {
+    sessionStorage.clear()
     setActivePinia(createPinia())
     const calc = useCalculation()
     calc.orderId.value = 42
@@ -27,7 +30,7 @@ describe('explicit filling orientation choice', () => {
     const calc = useCalculation()
     calc.raspolozheniyePolotna.value = value
     calc.priceRetail.value = 1000
-    const wrapper = mount(MaterialProvider, { props: { persist: async () => {}, defaultFacadeGroup: 'profnastil' } })
+    const wrapper = mount(MaterialProvider, { props: { selection: useFillingSideDraft(calc).selection, defaultFacadeGroup: 'profnastil' } })
     await flushPromises()
     expect(calc.raspolozheniyePolotna.value).toBe(value)
     expect(saveWicketData).not.toHaveBeenCalled()
@@ -41,7 +44,7 @@ describe('explicit filling orientation choice', () => {
   it('places the orientation before the material supplier and shows it without filling, and hides it for fixed louvers', () => {
     const calc = useCalculation()
     calc.fillSide.value = 1
-    const wrapper = mount(MaterialProvider, { props: { persist: async () => {}, defaultFacadeGroup: 'profnastil' } })
+    const wrapper = mount(MaterialProvider, { props: { selection: useFillingSideDraft(calc).selection, defaultFacadeGroup: 'profnastil' } })
     const direction = wrapper.get('input[name="fillingOrientationCode"]').element
     const supplier = wrapper.get('input[name="providesMaterial"]').element
     expect(direction.compareDocumentPosition(supplier) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
@@ -49,28 +52,30 @@ describe('explicit filling orientation choice', () => {
     for (const [model, sideCount] of [['6', 1], ['2', 0]] as const) {
       calc.modelId.value = model
       calc.fillSide.value = sideCount
-      const hidden = mount(MaterialProvider, { props: { persist: async () => {}, defaultFacadeGroup: 'profnastil' } })
+      const hidden = mount(MaterialProvider, { props: { selection: useFillingSideDraft(calc).selection, defaultFacadeGroup: 'profnastil' } })
       expect(hidden.find('input[name="fillingOrientationCode"]').exists()).toBe(sideCount === 0)
       hidden.unmount()
     }
   })
 
-  it('saves the same code after changing both display labels and explicitly repairs only orientation', async () => {
+  it('selects the same draft code after changing both display labels and explicitly repairs only orientation', async () => {
     const options = vi.spyOn(orientations, 'fillingOrientationOptions').mockReturnValue([
       { value: 'vertical', label: 'Вариант А' }, { value: 'horizontal', label: 'Вариант Б' },
     ])
     const calc = useCalculation()
     calc.raspolozheniyePolotna.value = ''
     calc.fillSide.value = ''
-    const wrapper = mount(MaterialProvider, { props: { persist: async () => {}, defaultFacadeGroup: 'profnastil' } })
+    const { selection } = useFillingSideDraft(calc)
+    const wrapper = mount(MaterialProvider, { props: { selection, defaultFacadeGroup: 'profnastil' } })
     try {
       await flushPromises()
       expect(wrapper.text()).toContain('Вариант Б')
       await wrapper.get('input[name="fillingOrientationCode"][value="horizontal"]').setValue()
       await flushPromises()
-      expect(calc.raspolozheniyePolotna.value).toBe('horizontal')
+      expect(selection.raspolozheniyePolotna.value).toBe('horizontal')
+      expect(calc.raspolozheniyePolotna.value).toBe('')
       expect(calc.fillSide.value).toBe('')
-      expect(saveWicketData).toHaveBeenLastCalledWith(expect.objectContaining({ fillingOrientationCode: 'horizontal' }))
+      expect(saveWicketData).not.toHaveBeenCalled()
       expect(wrapper.get('img[alt="Вариант Б"]').attributes('src')).toContain('w_g_1.1.png')
     } finally {
       wrapper.unmount()
@@ -85,18 +90,26 @@ describe('explicit filling orientation choice', () => {
     calc.idYard.value = 92
     calc.raspolozheniyePolotna.value = 'vertical'
     calc.gapName.value = 20
-    const wrapper = mount(MaterialProvider, { props: { persist: async () => {}, defaultFacadeGroup: 'profnastil' } })
+    calc.materialFacadeGlob.value = 'fence'
+    calc.materialYardGlob.value = 'fence'
+    const wrapper = mount(T3FillSide, { global: { stubs: {
+      B24Button: { props: ['label'], template: '<button>{{ label }}</button>' },
+    } } })
     await flushPromises()
     vi.mocked(saveWicketData).mockRejectedValueOnce(new Error('offline'))
     await wrapper.get('input[value="horizontal"]').setValue()
     await flushPromises()
-    expect(calc.fillingNeedsRecalculation.value).toBe(true)
+    expect(saveWicketData).not.toHaveBeenCalled()
+    expect(calc.fillingNeedsRecalculation.value).toBe(false)
+    const next = wrapper.findAll('button').find(item => item.text() === 'Далее')!
+    await next.trigger('click')
+    await flushPromises()
     expect(calc.gapName.value).toBe(20)
     expect(wrapper.text()).toContain('Не удалось сохранить')
-    expect(calc.fillingSaveBlocked.value).toBe(true)
-    await wrapper.get('[data-filling-save-retry]').trigger('click')
+    expect(calc.raspolozheniyePolotna.value).toBe('vertical')
+    await next.trigger('click')
     await flushPromises()
-    expect(calc.fillingSaveBlocked.value).toBe(false)
+    expect(wrapper.emitted('next')).toHaveLength(1)
     expect(saveWicketData).toHaveBeenLastCalledWith(expect.objectContaining({
       fillingOrientationCode: 'horizontal', gapName: null, layingFacadeCode: null,
       layingYardCode: null, gapYardMm: null, yardTrimCode: null,

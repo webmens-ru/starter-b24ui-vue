@@ -94,6 +94,10 @@ describe('SidingYard', () => {
 
     await wrapper.get('tbody input[type="checkbox"]').setValue(true)
     await flushPromises()
+    await wrapper.get('[data-testid="appearance-color"]').setValue('9')
+    await flushPromises()
+    await wrapper.get('[data-label="Далее"]').trigger('click')
+    await flushPromises()
     expect(wrapper.findAll('tbody tr')[0]?.findAll('td').slice(-1)[0]?.text().replace(/\s/g, ' ')).toBe('1 250,50 ₽')
     expect(calc.fillingProfileYard.value).toEqual({ kind: 'logSiding' })
     expect(calc.fillingProfileYardProblem.value).toBeNull()
@@ -104,6 +108,7 @@ describe('SidingYard', () => {
   })
 
   beforeEach(() => {
+    sessionStorage.clear()
     setActivePinia(createPinia())
     const calc = useCalculation()
     calc.reset()
@@ -146,12 +151,18 @@ describe('SidingYard', () => {
     await flushPromises()
     expect(wrapper.find('[data-testid="appearance-manufacturer"]').exists()).toBe(false)
     const calc = useCalculation()
+    await wrapper.get('[data-testid="appearance-color"]').setValue('9')
+    await flushPromises()
+    await wrapper.get('[data-label="Далее"]').trigger('click')
+    await flushPromises()
     expect(calc.manufacturerYardId.value).toBe(73)
     expect(calc.materialSupplierYard.value).toBe('Renamed producer')
-    await wrapper.get('[data-testid="appearance-color"]').setValue(9)
-    await flushPromises()
     expect(apiMocks.saveWicketData).toHaveBeenLastCalledWith(expect.objectContaining({ manufacturerYardId: 73, materialSupplierYard: 'Renamed producer' }))
     await wrapper.findAll('tbody input[type="checkbox"]')[1]!.setValue(true)
+    await flushPromises()
+    await wrapper.get('[data-testid="appearance-color"]').setValue('9')
+    await flushPromises()
+    await wrapper.get('[data-label="Далее"]').trigger('click')
     await flushPromises()
     expect(calc.manufacturerYardId.value).toBe(74)
     expect(calc.materialSupplierYard.value).toBe('Renamed producer')
@@ -225,6 +236,9 @@ describe('SidingYard', () => {
     await flushPromises()
     await wrapper.get('[data-testid="appearance-color"]').setValue('9')
     await flushPromises()
+    expect(apiMocks.saveWicketData).not.toHaveBeenCalled()
+    await wrapper.get('[data-label="Далее"]').trigger('click')
+    await flushPromises()
 
     const payload = apiMocks.saveWicketData.mock.calls[apiMocks.saveWicketData.mock.calls.length - 1]?.[0]
     expect(payload).toMatchObject({
@@ -264,6 +278,8 @@ describe('SidingYard', () => {
     await flushPromises()
     await wrapper.get('[data-testid="appearance-color"]').setValue('9')
     await flushPromises()
+    await wrapper.get('[data-label="Далее"]').trigger('click')
+    await flushPromises()
 
     const calc = useCalculation()
     calc.updatePriceBlock('900.00', '1200.00')
@@ -274,16 +290,14 @@ describe('SidingYard', () => {
     await wrapper.findAll('tbody input[type="checkbox"]')[1]!.setValue(true)
     await flushPromises()
 
-    expect(apiMocks.saveWicketData).toHaveBeenCalledTimes(1)
-    expect(apiMocks.recalculate).toHaveBeenCalledTimes(1)
-    expect(calc.manufacturerYardId.value).toBe(6)
-    expect(calc.materialSupplierYard.value).toBe('New producer')
-    expect(calc.colorYardId.value).toBeNull()
-    expect(calc.colorYard.value).toBe('')
-    expect(calc.colorYardHex.value).toBe('')
-    expect(calc.colorYardImage.value).toBe('')
-    expect(calc.manufacturerFacadeId.value).toBe(30)
-    expect(calc.colorFacadeId.value).toBe(80)
+    expect(apiMocks.saveWicketData).not.toHaveBeenCalled()
+    expect((wrapper.get('[data-label="Далее"]').element as HTMLButtonElement).disabled).toBe(true)
+    await wrapper.get('[data-testid="appearance-color"]').setValue('9')
+    await flushPromises()
+    await wrapper.get('[data-label="Далее"]').trigger('click')
+    await flushPromises()
+    expect(apiMocks.saveWicketData).toHaveBeenLastCalledWith(expect.objectContaining({ colorYardId: 9 }))
+    expect(wrapper.emitted('next')).toHaveLength(2)
   })
 
   it('recalculates once after a successful yard appearance save and refreshes the stored price', async () => {
@@ -301,6 +315,9 @@ describe('SidingYard', () => {
     apiMocks.recalculate.mockClear()
 
     await wrapper.get('[data-testid="appearance-color"]').setValue('9')
+    await flushPromises()
+    expect(apiMocks.saveWicketData).not.toHaveBeenCalled()
+    await wrapper.get('[data-label="Далее"]').trigger('click')
     await flushPromises()
 
     expect(apiMocks.saveWicketData).toHaveBeenCalledTimes(1)
@@ -339,6 +356,8 @@ describe('SidingYard', () => {
     }))
 
     await wrapper.get('[data-testid="appearance-color"]').setValue('10')
+    await wrapper.get('[data-label="Далее"]').trigger('click')
+    await flushPromises()
     await wrapper.vm.$nextTick()
 
     expect((wrapper.get('[data-label="Далее"]').element as HTMLButtonElement).disabled).toBe(true)
@@ -364,7 +383,6 @@ describe('SidingYard', () => {
       colorImage: '/colors/9003.webp',
     })
     expect(wrapper.get('[data-testid="appearance-save-error"]').text()).toContain('Не удалось сохранить')
-    await wrapper.get('[data-label="Далее"]').trigger('click')
     expect(wrapper.emitted('next')).toBeUndefined()
   })
 
@@ -396,30 +414,20 @@ describe('SidingYard', () => {
 
     const color = wrapper.get('[data-testid="appearance-color"]')
     await color.setValue('10')
-    await wrapper.vm.$nextTick()
     await color.setValue('11')
-    await wrapper.vm.$nextTick()
-
-    expect(apiMocks.saveWicketData).toHaveBeenCalledTimes(2)
-    expect((wrapper.get('[data-label="Далее"]').element as HTMLButtonElement).disabled).toBe(true)
-
-    rejectFirst(new Error('first save rejected'))
+    expect(apiMocks.saveWicketData).not.toHaveBeenCalled()
+    await wrapper.get('[data-label="Далее"]').trigger('click')
     await flushPromises()
-
-    expect(calc.colorYardId.value).toBe(11)
-    expect(calc.colorYard.value).toBe('RAL 7024')
-    expect(calc.colorYardImage.value).toBe('/colors/7024.webp')
-    expect(wrapper.find('[data-testid="appearance-save-error"]').exists()).toBe(false)
-    expect((wrapper.get('[data-label="Далее"]').element as HTMLButtonElement).disabled).toBe(true)
-
+    expect(apiMocks.saveWicketData).toHaveBeenCalledTimes(1)
+    expect(calc.colorYardId.value).toBe(9)
+    rejectFirst(new Error('save rejected'))
+    await flushPromises()
+    expect(wrapper.emitted('next')).toBeUndefined()
+    await wrapper.get('[data-testid="appearance-save-retry"]').trigger('click')
     resolveSecond({ lockVersion: 3 })
     await flushPromises()
-
     expect(calc.colorYardId.value).toBe(11)
-    expect(calc.colorYard.value).toBe('RAL 7024')
-    expect(calc.colorYardImage.value).toBe('/colors/7024.webp')
-    expect(wrapper.find('[data-testid="appearance-save-error"]').exists()).toBe(false)
-    expect((wrapper.get('[data-label="Далее"]').element as HTMLButtonElement).disabled).toBe(false)
+    expect(wrapper.emitted('next')).toHaveLength(1)
   })
 
   it('matches a restored string product ID to the numeric table row', async () => {

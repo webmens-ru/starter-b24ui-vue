@@ -25,6 +25,7 @@ const WizardStub = defineComponent({
 
 describe('Type 2 historical siding correction', () => {
   beforeEach(() => {
+    sessionStorage.clear()
     setActivePinia(createPinia())
     const calc = useCalculation()
     calc.reset()
@@ -45,7 +46,7 @@ describe('Type 2 historical siding correction', () => {
     const calc = useCalculation()
     calc.fillSide.value = sideCount
     const wrapper = mount(T2FillSide, {
-      global: { stubs: { B24Button: true, Button: true } },
+      global: { stubs: { B24Button: true } },
     })
     await flushPromises()
 
@@ -91,9 +92,12 @@ describe('Type 2 historical siding correction', () => {
     calc.coatingYardImage.value = '/old-yard-coating.webp'
     calc.reliefYardImage.value = '/old-yard-relief.webp'
 
-    mount(T2FillSide, {
-      global: { stubs: { B24Button: true, Button: true } },
+    const wrapper = mount(T2FillSide, {
+      global: { stubs: { B24Button: true } },
     })
+    await flushPromises()
+    expect(apiMocks.saveWicketData).not.toHaveBeenCalled()
+    await wrapper.findAll('button').find(button => button.text() === 'Далее')!.trigger('click')
     await flushPromises()
 
     expect(calc.materialFacadeGlob.value).toBe('profnastil')
@@ -180,9 +184,12 @@ describe('Type 2 historical siding correction', () => {
     calc.colorYardId.value = 19
     calc.colorYard.value = 'RAL 8017'
 
-    mount(T2FillSide, {
-      global: { stubs: { B24Button: true, Button: true } },
+    const wrapper = mount(T2FillSide, {
+      global: { stubs: { B24Button: true } },
     })
+    await flushPromises()
+    expect(apiMocks.saveWicketData).not.toHaveBeenCalled()
+    await wrapper.findAll('button').find(button => button.text() === 'Далее')!.trigger('click')
     await flushPromises()
 
     const payload = apiMocks.saveWicketData.mock.calls[0]?.[0]

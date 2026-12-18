@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { flushPromises, mount } from '@vue/test-utils'
+import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import type { Component } from 'vue'
 import api from '../../app/api'
@@ -18,6 +18,17 @@ vi.mock('../../app/api/wicket', async original => ({
 
 const fillingComponents = import.meta.glob<{ default: Component }>('./type*/*FillSide.vue', { eager: true })
 const cases = Object.entries(fillingComponents).map(([path, component]) => [path.match(/type(\d+)/)![1]!, component.default] as const)
+
+function nextButton(wrapper: VueWrapper) {
+  return wrapper.findAll('button').find(button => button.text() === 'Далее')!
+}
+
+async function confirmStep(wrapper: VueWrapper): Promise<void> {
+  const next = nextButton(wrapper)
+  expect(next.attributes('disabled')).toBeUndefined()
+  await next.trigger('click')
+  await flushPromises()
+}
 
 describe('material provider in filling', () => {
   it.each(cases)('type %s refreshes directory captions while keeping the available choices', async (modelId, component) => {
@@ -60,9 +71,17 @@ describe('material provider in filling', () => {
     await flushPromises()
     await wrapper.get('input[name="fillingSideCount"][value="2"]').setValue()
     await flushPromises()
-    expect(calc.fillSide.value).toBe(2)
-    expect(calc.materialYardGlob.value).toBe(modelId === '2' ? 'profnastil' : '')
+    expect(calc.fillSide.value).toBe(1)
+    expect(calc.materialYardGlob.value).toBe('')
     expect(recalculate).not.toHaveBeenCalled()
+    expect(saveWicketData).not.toHaveBeenCalled()
+    if (modelId === '2') {
+      await confirmStep(wrapper)
+      expect(calc.fillSide.value).toBe(2)
+      expect(calc.materialYardGlob.value).toBe('profnastil')
+    } else {
+      expect(nextButton(wrapper).attributes('disabled')).toBeDefined()
+    }
     wrapper.unmount()
   })
   it.each(cases.filter(([id]) => Number(id) <= 5 && id !== '4'))('type %s can edit provider without trying to calculate an unresolved count', async (modelId, component) => {
@@ -75,7 +94,9 @@ describe('material provider in filling', () => {
     await wrapper.get('input[value="customer"]').setValue()
     await flushPromises()
     expect(calc.fillSide.value).toBe('')
-    expect(saveWicketData).toHaveBeenCalled()
+    expect(calc.providesMaterial.value).toBe('manufacturer')
+    expect(nextButton(wrapper).attributes('disabled')).toBeDefined()
+    expect(saveWicketData).not.toHaveBeenCalled()
     expect(recalculate).not.toHaveBeenCalled()
     wrapper.unmount()
   })
@@ -106,10 +127,14 @@ describe('material provider in filling', () => {
       expect(wrapper.text()).toContain('Вариант Б')
       await wrapper.get('input[name="fillingSideCount"][value="2"]').setValue()
       await flushPromises()
-      expect(calc.fillSide.value).toBe(2)
+      expect(calc.fillSide.value).toBe(1)
       expect(calc.idYard.value).toBe(39)
+      expect(saveWicketData).not.toHaveBeenCalled()
+      await confirmStep(wrapper)
+      expect(calc.fillSide.value).toBe(2)
       await wrapper.get('input[name="fillingSideCount"][value="1"]').setValue()
-      await flushPromises()
+      expect(calc.idYard.value).toBe(39)
+      await confirmStep(wrapper)
       expect(calc.fillSide.value).toBe(1)
       expect(calc.idYard.value).toBe('')
       expect(calc.materialYardGlob.value).toBe(null)
@@ -131,14 +156,20 @@ describe('material provider in filling', () => {
     await wrapper.get('input[name="materialFacadeGroup"]').trigger('click')
     await flushPromises()
     expect(calc.fillSide.value).toBe('')
-    expect(saveWicketData).toHaveBeenLastCalledWith(expect.not.objectContaining({ fillSide: expect.anything() }))
+    expect(saveWicketData).not.toHaveBeenCalled()
+    expect(wrapper.find('[data-side-count-problem]').exists()).toBe(true)
     await wrapper.get('input[name="fillingSideCount"]').trigger('click')
     await flushPromises()
-    expect(calc.fillSide.value).toBe(1)
+    expect(calc.fillSide.value).toBe('')
     expect(wrapper.find('[data-side-count-problem]').exists()).toBe(false)
+    expect(nextButton(wrapper).attributes('disabled')).toBeDefined()
+    await wrapper.get('#customerFillingNote').setValue('Материал заказчика')
+    await confirmStep(wrapper)
+    expect(calc.fillSide.value).toBe(1)
+    expect(saveWicketData).toHaveBeenCalledTimes(1)
     wrapper.unmount()
   })
-  it.each(cases.filter(([id]) => Number(id) >= 6))('type %s can save an explicit count repair while keeping invalid group unresolved', async (modelId, component) => {
+  it.each(cases.filter(([id]) => Number(id) >= 6))('type %s keeps a count repair local until the invalid group is resolved', async (modelId, component) => {
     const calc = useCalculation()
     calc.modelId.value = modelId
     calc.fillSide.value = ''
@@ -147,10 +178,11 @@ describe('material provider in filling', () => {
     await flushPromises()
     await wrapper.get('input[name="fillingSideCount"]').trigger('click')
     await flushPromises()
-    expect(calc.fillSide.value).toBe(1)
+    expect(calc.fillSide.value).toBe('')
     expect(calc.materialFacadeGlob.value).toBe('')
-    expect(saveWicketData).toHaveBeenLastCalledWith(expect.objectContaining({ fillSide: 1 }))
-    expect(saveWicketData).toHaveBeenLastCalledWith(expect.not.objectContaining({ materialFacadeGlob: expect.anything() }))
+    expect(wrapper.find('[data-side-count-problem]').exists()).toBe(false)
+    expect(nextButton(wrapper).attributes('disabled')).toBeDefined()
+    expect(saveWicketData).not.toHaveBeenCalled()
     wrapper.unmount()
   })
   it('uses codes when every option label changes, preserving the other side and route', async () => {
@@ -167,6 +199,9 @@ describe('material provider in filling', () => {
     try {
       await flushPromises()
       expect(wrapper.find('input[value="profnastil"]').exists()).toBe(false)
+      expect(calc.materialFacadeGlob.value).toBe('siding')
+      expect(saveWicketData).not.toHaveBeenCalled()
+      await confirmStep(wrapper)
       expect(calc.materialFacadeGlob.value).toBe('profnastil')
       expect(calc.idFacade.value).toBe('')
       expect(calc.materialYardGlob.value).toBe('profnastil')
@@ -192,9 +227,13 @@ describe('material provider in filling', () => {
     await flushPromises()
     expect(calc.materialFacadeGlob.value).toBe('')
     expect(calc.materialYardGlob.value).toBe('')
-    expect(saveWicketData).toHaveBeenLastCalledWith(expect.not.objectContaining({ materialFacadeGlob: expect.anything() }))
+    expect(saveWicketData).not.toHaveBeenCalled()
+    await wrapper.get('#customerFillingNote').setValue('Материал заказчика')
+    expect(nextButton(wrapper).attributes('disabled')).toBeDefined()
     await wrapper.get('input[name="materialFacadeGroup"]').trigger('click')
-    await flushPromises()
+    expect(nextButton(wrapper).attributes('disabled')).toBeUndefined()
+    expect(calc.materialFacadeGlob.value).toBe('')
+    await confirmStep(wrapper)
     expect(groups.isFillingMaterialGroup(calc.materialFacadeGlob.value)).toBe(true)
     expect(calc.materialYardGlob.value).toBe(null)
     expect(wrapper.find('[role="alert"]').exists()).toBe(false)
@@ -227,7 +266,11 @@ describe('material provider in filling', () => {
     const wrapper = mount(component, { global: { stubs: ['B24Button'] } })
     await flushPromises()
     await wrapper.get('input[value="none"]').setValue()
-    await flushPromises()
+    expect(wrapper.find('input[name="fillingSideCount"]').exists()).toBe(false)
+    expect(calc.idFacade.value).toBe(21)
+    expect(calc.idYard.value).toBe(39)
+    expect(saveWicketData).not.toHaveBeenCalled()
+    await confirmStep(wrapper)
     expect(calc.fillSide.value).toBe(0)
     expect(calc.providesMaterial.value).toBe('manufacturer')
     expect(wrapper.find('input[name="fillingSideCount"]').exists()).toBe(false)
@@ -235,12 +278,15 @@ describe('material provider in filling', () => {
     expect(calc.idYard.value).toBe('')
     expect(calc.paintId.value).toBe(7)
     expect(saveWicketData).toHaveBeenLastCalledWith(expect.objectContaining({ fillingSideCount: 0 }))
-    expect(vi.mocked(saveWicketData).mock.lastCall![0]).not.toHaveProperty('idYard')
+    expect(vi.mocked(saveWicketData).mock.lastCall?.[0]?.idYard).toBeFalsy()
     expect(calc.data.value.find(block => block.blockCode === 'filling')?.params).toEqual([
       { paramCode: 'sideCount', name: 'Сторона заполнения', value: 'Без заполнения' },
     ])
     await wrapper.get('input[value="customer"]').setValue()
-    await flushPromises()
+    expect(calc.fillSide.value).toBe(0)
+    expect(nextButton(wrapper).attributes('disabled')).toBeDefined()
+    await wrapper.get('#customerFillingNote').setValue('Материал заказчика')
+    await confirmStep(wrapper)
     expect(calc.fillSide.value).toBe(1)
     expect(calc.idFacade.value).toBe('')
     expect(calc.isFillSectionIncomplete.value).toBe(true)
@@ -254,7 +300,9 @@ describe('material provider in filling', () => {
     const wrapper = mount(component, { global: { stubs: ['B24Button'] } })
     await flushPromises()
     await wrapper.get('input[value="manufacturer"]').setValue()
-    await flushPromises()
+    expect(calc.fillSide.value).toBe(0)
+    expect(saveWicketData).not.toHaveBeenCalled()
+    await confirmStep(wrapper)
     const expectedGroup = ({ '1': 'siding', '2': 'profnastil', '3': 'fence', '4': 'lamella', '5': 'spSiding',
       '6': 'louver', '7': 'siding', '8': 'sheet', '9': 'profnastil', '10': 'profnastil', '11': 'profnastil' } as Record<string, string>)[modelId]
     expect(calc.materialFacadeGlob.value).toBe(expectedGroup)
@@ -270,22 +318,26 @@ describe('material provider in filling', () => {
     }
     wrapper.unmount()
   })
-  it('shows a failed no-filling save and keeps navigation disabled until retry succeeds', async () => {
+  it('keeps a failed no-filling confirmation local and retries through Next', async () => {
     const calc = useCalculation()
     calc.modelId.value = '2'
     const wrapper = mount(cases.find(([id]) => id === '2')![1], { global: { stubs: ['B24Button'] } })
     await flushPromises()
     vi.mocked(saveWicketData).mockRejectedValueOnce(new Error('save unavailable'))
     await wrapper.get('input[value="none"]').setValue()
-    await flushPromises()
-    expect(wrapper.get('[data-filling-save-error]').text()).toContain('Не удалось сохранить')
-    expect(wrapper.find('[data-filling-save-retry]').exists()).toBe(true)
-    await wrapper.get('[data-filling-save-retry]').trigger('click')
-    await flushPromises()
-    expect(wrapper.find('[data-filling-save-error]').exists()).toBe(false)
+    expect(saveWicketData).not.toHaveBeenCalled()
+    await confirmStep(wrapper)
+    expect(wrapper.get('[role="alert"]').text()).toContain('Не удалось сохранить')
+    expect(wrapper.emitted('next')).toBeUndefined()
+    expect(calc.fillSide.value).toBe(1)
+    await confirmStep(wrapper)
+    expect(wrapper.find('[role="alert"]').exists()).toBe(false)
+    expect(wrapper.emitted('next')).toHaveLength(1)
+    expect(calc.fillSide.value).toBe(0)
     wrapper.unmount()
   })
   beforeEach(() => {
+    sessionStorage.clear()
     setActivePinia(createPinia())
     const calc = useCalculation()
     calc.orderId.value = 42
@@ -293,7 +345,7 @@ describe('material provider in filling', () => {
     vi.clearAllMocks()
   })
 
-  it.each(cases)('type %s restores and saves the provider before the existing filling fields', async (modelId, component) => {
+  it.each(cases)('type %s restores provider and saves its replacement on Next', async (modelId, component) => {
     const calc = useCalculation()
     calc.modelId.value = modelId
     calc.providesMaterial.value = 'customer'
@@ -302,9 +354,12 @@ describe('material provider in filling', () => {
     await flushPromises()
     expect(wrapper.get('fieldset legend').text()).toBe('Материал заполнения')
     expect(wrapper.get<HTMLInputElement>('input[value="customer"]').element.checked).toBe(true)
-    expect(saveWicketData).toHaveBeenLastCalledWith(expect.objectContaining({ providesMaterial: 'customer' }))
+    expect(saveWicketData).not.toHaveBeenCalled()
     await wrapper.get('input[value="manufacturer"]').setValue()
-    await flushPromises()
+    expect(calc.providesMaterial.value).toBe('customer')
+    expect(saveWicketData).not.toHaveBeenCalled()
+    await confirmStep(wrapper)
+    expect(saveWicketData).toHaveBeenCalledTimes(1)
     expect(saveWicketData).toHaveBeenLastCalledWith(expect.objectContaining({ providesMaterial: 'manufacturer' }))
     expect(calc.data.value.find(block => block.blockName === 'Заполнение')?.params[0]).toEqual({
       paramCode: 'fillingProvider', name: 'Материал заполнения', value: 'Предоставляет изготовитель',

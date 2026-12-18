@@ -13,7 +13,11 @@ const { validateBeforeLeave, next: onContinue } = createStepLeaveAttempt(
   () => emit('next'),
 )
 
-defineExpose({ validateBeforeLeave })
+defineExpose({ validateBeforeLeave: (direction?: 'back' | 'forward') =>
+  direction === 'back' || (direction === 'forward'
+    ? Boolean(formRef.value?.valid && !formRef.value.hasChanges?.())
+    : validateBeforeLeave()),
+})
 
 onMounted(() => calc.setActivePage('page2_yard_profnastil'))
 </script>

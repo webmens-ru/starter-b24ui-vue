@@ -6,7 +6,7 @@ import { numericMaterialValue, useMaterialTableSort } from './shared/materialTab
 import PaintCatalogTable from './shared/PaintCatalogTable.vue'
 import { wicketFailureMessage } from '../../app/wicketFailureMessage'
 import { formatMaterialPrice } from './shared/materialPrice'
-import { participantRoleLabel } from '../../app/participantRoles'
+import { isParticipantRole, participantRoleLabel } from '../../app/participantRoles'
 import { withoutSummaryBlock } from '../../app/summaryCodes'
 import PaintingProviders from './PaintingProviders.vue'
 import PaintNoteField from './PaintNoteField.vue'
@@ -16,6 +16,7 @@ import { getColorShield, recalculate, saveWicketData } from '../../app/api/wicke
 import type { PaintItem, PaintCategoryItem } from '../../app/api/wicket.types'
 import { selectPaintColor } from './paintSelection'
 import { createStepLeaveAttempt } from './stepLeaveAttempt'
+import { useWicketStepDraft } from './wicketStepDraft'
 const props = withDefaults(defineProps<{ mode?: 'paint' | 'primer' }>(), { mode: 'paint' })
 const primerStep = computed(() => props.mode === 'primer')
 const emit = defineEmits<{ (e: 'next'): void; (e: 'back'): void }>()
@@ -36,15 +37,18 @@ const draftColorId = ref<number | null>(calc.paintColorId.value)
 const draftPrimerId = ref<number | null>(calc.primerId.value)
 const loading = ref(true)
 const saving = ref(false)
-const savingNote = ref(false)
 let pendingSave: Promise<boolean> | null = null
 const draftNote = ref(calc.colorShieldNote.value)
+const draftPerformer = ref<string>(calc.doesPaintingFrame.value)
+const draft = useWicketStepDraft(calc.getCurrentProductRowContext(), primerStep.value ? 'page_priming' : 'page_painting', {
+  category, draftPaintId, draftColorId, draftPrimerId, draftNote, draftPerformer,
+})
 const submitted = ref(false)
 const error = ref('')
 const catalogError = ref('')
 const selectedPaint = computed(() => paints.value.find(item => item.id === draftPaintId.value))
 const selectedColor = computed(() => selectedPaint.value?.colors.find(item => item.id === draftColorId.value))
-const customerPainting = computed(() => calc.doesPaintingFrameCode.value === 'customer')
+const customerPainting = computed(() => draftPerformer.value === 'customer')
 const isCatalogCategory = (item: PaintCategoryItem) => item.isFixedColor && !item.isCustomerSupplied
 const catalogCategories = computed(() => categories.value.filter(isCatalogCategory))
 const categoryCards = computed(() => {
@@ -100,7 +104,7 @@ const { sortedRows: sortedPrimers, sortColumn, sortDirection, sortBy } = useMate
 }, primerColumns)
 const unchangedUnavailable = computed(() => calc.paintSelectionUnavailable.value && calc.paintSelection.value?.isPaintAvailable === true && draftPaintId.value === calc.paintId.value && draftColorId.value === calc.paintColorId.value)
 function numberId(value: string | number | null): number | null { return value == null || value === '' ? null : Number(value) }
-async function onCategoryChange(id: number): Promise<void> {
+function onCategoryChange(id: number): void {
   if (saving.value || category.value === id) return
   category.value = id
   paintSearch.value = ''
@@ -112,16 +116,16 @@ async function onCategoryChange(id: number): Promise<void> {
     calc.colorShieldPreviewHex.value = ''
   }
 }
-async function onTableSelect(paintId: number, colorId: number): Promise<void> {
+function onTableSelect(paintId: number, colorId: number): void {
   if (saving.value || loading.value) return
   const paint = tablePaints.value.find(item => item.id === paintId)
   if (!paint?.colors.some(item => item.id === colorId)) return
   draftPaintId.value = paintId
   draftColorId.value = colorId
   if (!paint.requiresColorNote) draftNote.value = ''
-  await save()
+  updatePreview()
 }
-async function onPaintChange(id: number, event: MouseEvent): Promise<void> {
+function onPaintChange(id: number, event: MouseEvent): void {
   if (loading.value || saving.value || draftPaintId.value === id) {
     event.preventDefault()
     return
@@ -129,13 +133,19 @@ async function onPaintChange(id: number, event: MouseEvent): Promise<void> {
   draftPaintId.value = id
   if (selectedPaint.value?.isFixedColor && !selectedPaint.value.requiresColorNote) draftNote.value = ''
   draftColorId.value = selectPaintColor(selectedPaint.value?.colors ?? [], draftColorId.value)
-  if (selectedPaint.value && (!selectedPaint.value.isFixedColor || draftColorId.value != null)) await save()
+  updatePreview()
 }
-async function onColorChange(value: string | number | null): Promise<void> { if (saving.value) return; draftColorId.value = numberId(value); await save() }
-async function onPrimerChange(id: number): Promise<void> {
+function updatePreview(): void {
+  if (!primerStep.value) calc.colorShieldPreviewHex.value = selectedColor.value?.hex ?? ''
+}
+function onColorChange(value: string | number | null): void {
+  if (saving.value) return
+  draftColorId.value = numberId(value)
+  updatePreview()
+}
+function onPrimerChange(id: number): void {
   if (loading.value || saving.value) return
   draftPrimerId.value = draftPrimerId.value === id ? null : id
-  await save()
 }
 function syncSummary(): void {
   const params = [
@@ -157,16 +167,6 @@ function save(): Promise<boolean> {
     pendingSave = null
   })
   return pendingSave
-}
-
-async function saveNote(): Promise<void> {
-  if (pendingSave) return
-  savingNote.value = true
-  try {
-    await save()
-  } finally {
-    savingNote.value = false
-  }
 }
 
 const selectionValid = computed(() => {
@@ -202,17 +202,21 @@ async function saveSelection(): Promise<boolean> {
   const paintColorId = preserve ? calc.paintColorId.value : !saveCustomerPaint && paint?.isFixedColor ? draftColorId.value : null
   const primer = primers.value.find(item => item.id === (primerStep.value ? draftPrimerId.value : calc.primerId.value))
   const primerId = preserve ? calc.primerId.value : primer?.id ?? null
+  const performer = isParticipantRole(draftPerformer.value) ? draftPerformer.value : null
+  const values = draft.snapshot()
   const applyResponse = calc.beginCoverStripMutation()
   try {
     const response = await saveWicketData({
       ...calc.getBaseSavePayload(),
       providesPaintCode: preserve ? calc.providesPaintCode.value : saveCustomerPaint ? 'customer' : 'manufacturer',
-      doesPaintingFrameCode: calc.doesPaintingFrameCode.value,
+      doesPaintingFrameCode: performer,
       doesAssembly: calc.doesAssembly.value,
       paintId, paintColorId, primerId,
       colorShieldNote: note,
     })
     if (!current() || !applyResponse(response)) return false
+    draft.confirmed(values)
+    calc.doesPaintingFrame.value = performer ?? ''
     calc.colorShieldNote.value = note
     if (!preserve) {
       calc.paintName.value = saveCustomerPaint ? 'Краска заказчика' : paint?.name ?? ''
@@ -256,7 +260,7 @@ async function saveSelection(): Promise<boolean> {
 
 async function validateAndSave(): Promise<boolean> { submitted.value = true; return await save() }
 const { validateBeforeLeave, next } = createStepLeaveAttempt(validateAndSave, () => emit('next'))
-defineExpose({ validateBeforeLeave })
+defineExpose({ validateBeforeLeave: (direction?: 'back' | 'forward') => direction === 'back' || (direction === 'forward' ? !saving.value && !draft.hasChanges() : validateBeforeLeave()) })
 async function load(): Promise<void> {
   loading.value = true
   catalogError.value = ''
@@ -276,7 +280,13 @@ async function load(): Promise<void> {
   } catch { if (current()) catalogError.value = 'Не удалось загрузить краски' }
   finally { if (current()) loading.value = false }
 }
-onMounted(async () => { calc.setActivePage(primerStep.value ? 'page_priming' : 'page_painting'); await load() })
+onMounted(async () => {
+  calc.setActivePage(primerStep.value ? 'page_priming' : 'page_painting')
+  await load()
+  if (!current()) return
+  draft.restore()
+  if (draft.hasChanges()) updatePreview()
+})
 </script>
 
 <template>
@@ -284,9 +294,9 @@ onMounted(async () => { calc.setActivePage(primerStep.value ? 'page_priming' : '
     <div class="sticky-header-fill sticky top-0 z-10 pb-2 bg-gray-50 border-b border-gray-200 flex items-center justify-between flex-wrap gap-2">
       <B24Button label="Назад" color="air-secondary" :disabled="saving" @click="!saving && emit('back')" />
       <span class="text-2xl font-bold flex-1 text-center">{{ primerStep ? 'Грунтовка' : 'Окраска' }}</span>
-      <B24Button label="Далее" color="air-secondary" :disabled="(saving && !savingNote) || (!primerStep && !selectionValid) || (loading && !customerPainting)" @click="next" />
+      <B24Button label="Далее" color="air-secondary" :disabled="saving || (!primerStep && !selectionValid) || (loading && !customerPainting)" @click="next" />
     </div>
-    <PaintingProviders v-if="!primerStep" :disabled="saving" @change="save" />
+    <PaintingProviders v-if="!primerStep" v-model="draftPerformer" :disabled="saving" />
     <div v-if="error && customerPainting" role="alert" class="text-red-600">{{ error }}</div>
     <p v-if="primerStep && customerPainting">Окраску выполняет заказчик. Выбор грунтовки не требуется.</p>
     <template v-if="!customerPainting">
@@ -300,11 +310,11 @@ onMounted(async () => { calc.setActivePage(primerStep.value ? 'page_priming' : '
       <div v-if="error || catalogError" role="alert" class="text-red-600 whitespace-pre-line">{{ error || catalogError }}<B24Button v-if="catalogError" label="Повторить загрузку" :disabled="saving" @click="load" /></div>
       <p v-if="submitted && !loading && !customerPaint && !unchangedUnavailable && (!selectedPaint || (tableMode && selectedPaint.isFixedColor && !selectedColor))" role="alert" class="text-sm text-red-600">{{ tableMode ? 'Выберите краску и цвет в таблице.' : 'Выберите краску из списка.' }}</p>
       <PaintNoteField v-if="customerPaint" v-model="draftNote" customer-supplied :disabled="saving"
-        :required="true" :submitted="submitted" @change="saveNote" />
+        :required="true" :submitted="submitted" />
       <PaintCatalogTable v-else-if="tableMode" :paints="tablePaints" :paint-id="draftPaintId" :color-id="draftColorId" :disabled="loading || saving" @select="onTableSelect">
         <template v-if="selectedPaint && requiresNote" #appearance>
           <PaintNoteField v-model="draftNote" :disabled="saving" :required="requiresNote"
-            :submitted="submitted" @change="saveNote" />
+            :submitted="submitted" />
         </template>
       </PaintCatalogTable>
       <div v-else-if="paintItems.length" class="flex flex-col gap-2">
@@ -334,7 +344,7 @@ onMounted(async () => { calc.setActivePage(primerStep.value ? 'page_priming' : '
                 <tr v-if="draftPaintId === item.id && (individual || requiresNote)" class="bg-gray-50">
                   <td colspan="3">
                     <PaintNoteField v-model="draftNote" :disabled="saving" :required="requiresNote"
-                      :submitted="submitted" @change="saveNote" />
+                      :submitted="submitted" />
                   </td>
                 </tr>
               </template>

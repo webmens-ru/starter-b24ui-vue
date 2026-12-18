@@ -12,6 +12,7 @@ vi.mock('../../../app/api/wicket', async original => ({
 }))
 
 beforeEach(() => {
+  sessionStorage.clear()
   setActivePinia(createPinia())
   vi.clearAllMocks()
   const calc = useCalculation()
@@ -35,6 +36,9 @@ describe('Type4 fixed lamella selection', () => {
     expect(wrapper.text()).not.toContain('Материал заполнения (двор)')
     expect(wrapper.text()).toContain('Одна сторона')
     expect(wrapper.text()).toContain('Ламель')
+    expect(saveWicketData).not.toHaveBeenCalled()
+    await wrapper.findAll('button').find(button => button.text() === 'Далее')!.trigger('click')
+    await flushPromises()
     expect(calc.fillSide.value).toBe(1)
     expect(calc.materialFacadeGlob.value).toBe('lamella')
     expect(calc.materialYardGlob.value).toBe(null)
@@ -55,7 +59,7 @@ describe('Type4 fixed lamella selection', () => {
     const wrapper = mount(T4FillSide, { global: { stubs: ['B24Button'] } })
     await flushPromises()
     expect(calc.idFacade.value).toBe('12')
-    expect(vi.mocked(saveWicketData).mock.calls.slice(-1)[0]?.[0]).not.toHaveProperty('idYard')
+    expect(saveWicketData).not.toHaveBeenCalled()
     wrapper.unmount()
   })
 })

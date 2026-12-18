@@ -327,7 +327,11 @@ function switchTo(page: string) {
   }
 }
 
-async function runGuardedNavigation(navigate: () => void, direction?: 'back' | 'forward'): Promise<boolean> {
+async function runGuardedNavigation(
+  navigate: () => void,
+  direction?: 'back' | 'forward',
+  confirm?: () => boolean | Promise<boolean>,
+): Promise<boolean> {
   if (!mounted || (pendingNavigation && isCurrentNavigationAttempt(pendingNavigation))) return false
   const attempt: NavigationAttempt = {
     generation: initGeneration,
@@ -337,7 +341,7 @@ async function runGuardedNavigation(navigate: () => void, direction?: 'back' | '
   }
   pendingNavigation = attempt
   try {
-    const allowed = await attempt.sourceStep?.validateBeforeLeave?.(direction)
+    const allowed = confirm ? await confirm() : await attempt.sourceStep?.validateBeforeLeave?.(direction)
     if (allowed === false || !isCurrentNavigationAttempt(attempt)) return false
     navigate()
     return true
@@ -347,7 +351,10 @@ async function runGuardedNavigation(navigate: () => void, direction?: 'back' | '
 }
 
 function prepareCalculation(): Promise<boolean> {
-  return runGuardedNavigation(() => {}, 'forward')
+  const confirm = activePage.value === 'page_additional_materials'
+    ? activeStepRef.value?.confirmForCalculation
+    : undefined
+  return runGuardedNavigation(() => {}, 'forward', confirm)
 }
 
 async function recoverLouverLayout(target: unknown): Promise<void> {
@@ -437,11 +444,7 @@ async function goNext() {
 
 async function goBack(): Promise<void> {
   const prev = getPrevPage(activePage.value)
-  if (prev) {
-    const previousPage = activePage.value
-    const navigated = await runGuardedNavigation(() => switchTo(prev), 'back')
-    if (navigated && activePage.value !== previousPage) void refreshNavigationPrice()
-  }
+  if (prev) await runGuardedNavigation(() => switchTo(prev), 'back')
 }
 </script>
 

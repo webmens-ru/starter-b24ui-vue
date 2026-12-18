@@ -45,6 +45,7 @@ const skudConfig = {
 
 describe('FurnitureAddon', () => {
   beforeEach(() => {
+    sessionStorage.clear();
     setActivePinia(createPinia())
     vi.clearAllMocks()
     const calc = useCalculation()
@@ -105,6 +106,7 @@ describe('FurnitureAddon', () => {
     expect(wrapper.emitted('next')).toBeUndefined()
     expect(wrapper.text()).toContain('Выберите наличие опции')
     await wrapper.get('input[name="addon-presence"][value="1"]').setValue()
+    await wrapper.findAll('button').find(button => button.text() === 'Далее')!.trigger('click')
     await flushPromises()
     const payload = vi.mocked(api.saveWicketAccessoryComposition).mock.lastCall?.[0]
     expect(payload?.doorClosers).toEqual([{ role: 'door_closer', materialItemId: 31,
@@ -141,6 +143,7 @@ describe('FurnitureAddon', () => {
     expect(wrapper.find('input[type="radio"][name="provided"][value="customer"]').exists()).toBe(true)
     const secondCheckbox = wrapper.findAll('input[type="checkbox"]')[1]
     await secondCheckbox.setValue(false)
+    await wrapper.findAll('button').find(button => button.text() === 'Далее')!.trigger('click')
     await flushPromises()
     expect(api.saveWicketAccessoryComposition).toHaveBeenCalled()
     expect(api.saveWicketData).not.toHaveBeenCalled()
@@ -173,6 +176,7 @@ describe('FurnitureAddon', () => {
 
     const customerInstall = wrapper.find('input[type="radio"][name="installed"][value="customer"]')
     await customerInstall.setValue()
+    await wrapper.findAll('button').find(button => button.text() === 'Далее')!.trigger('click')
     await flushPromises()
 
     const payload = vi.mocked(api.saveWicketAccessoryComposition).mock.calls[0][0]
@@ -195,11 +199,12 @@ describe('FurnitureAddon', () => {
       })
       await wrapper.get('input[name="addon-presence"][value="1"]').setValue()
       await wrapper.find('input[type="radio"][name="provided"][value="customer"]').setValue()
-      expect(form.addons[key].provided).toBe('customer')
+      expect(api.saveWicketAccessoryComposition).not.toHaveBeenCalled()
       expect(form.addons[key].installed).toBe('manufacturer')
       const material = wrapper.find(`input[type="radio"][value="${materialItemId}"]`)
       expect(material.exists()).toBe(true)
       await material.setValue()
+      await wrapper.findAll('button').find(button => button.text() === 'Далее')!.trigger('click')
       await flushPromises()
 
       const calls = vi.mocked(api.saveWicketAccessoryComposition).mock.calls
@@ -243,6 +248,7 @@ describe('FurnitureAddon', () => {
       expect(wrapper.find(`input[value="${provider}"]:checked`).exists()).toBe(true)
       expect(wrapper.find(`input[value="${installer}"]:checked`).exists()).toBe(true)
       await wrapper.find(`input[value="${provider}"]`).trigger('change')
+      await wrapper.findAll('button').find(button => button.text() === 'Далее')!.trigger('click')
       await flushPromises()
 
       const payload = vi.mocked(api.saveWicketAccessoryComposition).mock.calls[0]?.[0]

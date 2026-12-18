@@ -47,6 +47,7 @@ function getNextButton(wrapper: VueWrapper) {
 
 describe('independent additional pens', () => {
   beforeEach(() => {
+    sessionStorage.clear()
     setActivePinia(createPinia())
     vi.clearAllMocks()
     vi.mocked(saveWicketData).mockResolvedValue(undefined as never)
@@ -108,8 +109,12 @@ describe('independent additional pens', () => {
       expect(catalog.findAll('table')).toHaveLength(1)
       const checkbox = catalog.get(`input[name="${side}-pen"][value="${id}"]`)
       expect(await validateBeforeLeave(catalog)).toBe(false)
+      const saves = vi.mocked(saveWicketData).mock.calls.length
       await checkbox.setValue(true)
-      expect(await validateBeforeLeave(catalog)).toBe(true)
+      expect(saveWicketData).toHaveBeenCalledTimes(saves)
+      await getNextButton(catalog).trigger('click')
+      await flushPromises()
+      expect(catalog.emitted('next')).toHaveLength(1)
       expect(saveWicketData).toHaveBeenLastCalledWith(expect.objectContaining({
         additionalPenStreetMaterialItemId: 7,
         additionalPenYardMaterialItemId: side === 'street' ? null : 8,
@@ -473,7 +478,7 @@ describe('independent additional pens', () => {
     const wrapper = mountPen()
     await flushPromises()
     await wrapper.get('input[name="street-pen"][value="7"]').setValue(true)
-    await flushPromises()
+    expect(await validateBeforeLeave(wrapper)).toBe(false)
     expect(calc.additionalPenSidesConfigured.value).toBe(1)
     expect(calc.additionalPenId.value).toBe(null)
     expect(calc.additionalPenStreetMaterialItemId.value).toBe(7)
@@ -486,6 +491,7 @@ describe('independent additional pens', () => {
     let resolve!: (value: never) => void
     vi.mocked(saveWicketData).mockImplementationOnce(() => new Promise(done => { resolve = done }))
     await wrapper.get('input[name="street-pen"][value="7"]').setValue(true)
+    await getNextButton(wrapper).trigger('click')
     await flushPromises()
     await wrapper.get('input[name="yard-pen"][value="7"]').setValue(true)
     resolve(undefined as never)

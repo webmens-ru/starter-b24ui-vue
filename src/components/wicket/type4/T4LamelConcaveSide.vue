@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import '../shared/wicketOptionButton.css'
+import { useWicketStepDraft } from '../wicketStepDraft'
 import { onMounted, ref } from 'vue'
 import { saveWicketData } from '../../../app/api/wicket'
 import { useCalculation } from '../../../composables/useCalculation'
@@ -11,6 +12,7 @@ const options = [
   { code: 'yard', label: 'Во двор' },
 ] as const
 const selected = ref(calc.lamelConcaveSide.value)
+const draft = useWicketStepDraft({ orderId: calc.orderId.value || calc.number.value || 0, productRowId: calc.productRowId.value, modelId: calc.modelId.value }, 'page2_lamel_concave_side', { selected })
 const saving = ref(false)
 const error = ref('')
 
@@ -35,11 +37,17 @@ async function save(): Promise<boolean> {
 }
 
 async function next() {
-  if (await save()) emit('next')
+  const values = draft.snapshot()
+  if (!await save()) return
+  draft.confirmed(values)
+  emit('next')
 }
 
-defineExpose({ validateBeforeLeave: save })
-onMounted(() => calc.setActivePage('page2_lamel_concave_side'))
+defineExpose({ validateBeforeLeave: (direction?: 'back' | 'forward') => !saving.value && (direction === 'back' || !draft.hasChanges()) })
+onMounted(() => {
+  calc.setActivePage('page2_lamel_concave_side')
+  draft.restore()
+})
 </script>
 
 <template>

@@ -45,6 +45,7 @@ it('adds, updates and removes materials of the current wicket using the order ro
 
   vi.mocked(listProductRows)
     .mockResolvedValueOnce(list([parent, other]))
+    .mockResolvedValueOnce(list([parent, other]))
     .mockResolvedValueOnce(list([parent, material, other]))
     .mockResolvedValueOnce(list([parent, changed, other]))
     .mockResolvedValueOnce(list([parent, other]))
@@ -52,13 +53,15 @@ it('adds, updates and removes materials of the current wicket using the order ro
   vi.mocked(updateProductRow).mockResolvedValue({ productRow: changed, orderTotals })
   vi.mocked(deleteProductRow).mockResolvedValue({ productRow: changed, orderTotals })
 
-  const wrapper = mount(AdditionalMaterials, { global: { stubs: {
+  sessionStorage.clear()
+  const mountMaterials = () => mount(AdditionalMaterials, { global: { stubs: {
     AddMaterialProductRow: true,
     End: true,
     B24Button: { props: ['label'], emits: ['click'], template: '<button @click="$emit(\'click\')">{{ label }}</button>' },
   } } })
+  let wrapper = mountMaterials()
   await flushPromises()
-  const table = wrapper.getComponent(WicketMaterialsTable)
+  let table = wrapper.getComponent(WicketMaterialsTable)
   expect(table.props('materials')).toEqual([])
   expect(table.get('table thead').text()).toContain('Материал')
   expect(table.get('table tbody').text()).toContain('Материалы ещё не добавлены.')
@@ -67,8 +70,20 @@ it('adds, updates and removes materials of the current wicket using the order ro
   expect(table.get('tbody tr:first-child').findComponent(AddMaterialProductRow).exists()).toBe(true)
   wrapper.getComponent(AddMaterialProductRow).vm.$emit('submit', {
     materialItemId: 15, quantity: 1, installationRole: null, customerOwned: false, parameters: [], materialNote: 'Установить со двора',
-  })
+  }, 'Петля')
   await flushPromises()
+  expect(wrapper.get('[aria-label="Изменения материалов к расчёту"]').text()).toContain('Добавить Петля')
+  expect(createWicketMaterial).not.toHaveBeenCalled()
+  expect(wrapper.vm.validateBeforeLeave('back')).toBe(true)
+  expect(wrapper.vm.validateBeforeLeave('forward')).toBe(false)
+  wrapper.unmount()
+  wrapper = mountMaterials()
+  await flushPromises()
+  table = wrapper.getComponent(WicketMaterialsTable)
+  expect(wrapper.get('[aria-label="Изменения материалов к расчёту"]').text()).toContain('Добавить Петля')
+  expect(createWicketMaterial).not.toHaveBeenCalled()
+  expect(await wrapper.vm.confirmForCalculation()).toBe(true)
+  expect(wrapper.find('[aria-label="Изменения материалов к расчёту"]').exists()).toBe(false)
   expect(createWicketMaterial).toHaveBeenCalledWith(expect.objectContaining({
     orderId: 42, productRowId: 7, lockVersion: 3, materialItemId: 15, materialNote: 'Установить со двора',
   }))
@@ -116,13 +131,64 @@ it('adds, updates and removes materials of the current wicket using the order ro
   await form.get('textarea').setValue('Смазать перед монтажом')
   await form.trigger('submit')
   await flushPromises()
+  expect(updateProductRow).not.toHaveBeenCalled()
+  expect(await wrapper.vm.confirmForCalculation()).toBe(true)
   expect(updateProductRow).toHaveBeenCalledWith({ orderId: 42, productRowId: 8, lockVersion: 1, quantity: 2, materialNote: 'Смазать перед монтажом' })
   expect(wrapper.text()).toContain('240,00 ₽')
   table.vm.$emit('delete', changed)
   await flushPromises()
+  expect(deleteProductRow).not.toHaveBeenCalled()
+  expect(await wrapper.vm.confirmForCalculation()).toBe(true)
   expect(deleteProductRow).toHaveBeenCalledWith({ orderId: 42, productRowId: 8, lockVersion: 2 })
   expect(requireWicketProductRowLockVersion(context)).toBe(6)
   expect(table.props('materials')).toEqual([])
   expect(wrapper.findAll('button').some(button => button.text() === 'Далее')).toBe(false)
+  wrapper.unmount()
+})
+
+it('retries only unacknowledged material additions before calculation', async () => {
+  vi.clearAllMocks()
+  sessionStorage.clear()
+  setActivePinia(createPinia())
+  const calc = useCalculation()
+  calc.orderId.value = 49
+  calc.productRowId.value = 72
+  calc.modelId.value = '4'
+  const context = calc.getCurrentProductRowContext()
+  initializeWicketProductRowLockVersion(context, 1)
+  const parent = { id: 72, allowedActions: ['product_row.edit_configuration'] } as ProductRowSummary
+  const orderTotals = { priceDealer: 0, priceRetail: 0 }
+  vi.mocked(listProductRows).mockResolvedValue({
+    productRows: [parent], orderTotals,
+    orderWorkflow: { statusCode: 'draft', availableTransitions: [], canCreateProductRow: true },
+  })
+  const acknowledgement = { productRows: [], orderTotals }
+  vi.mocked(createWicketMaterial)
+    .mockResolvedValueOnce(acknowledgement)
+    .mockRejectedValueOnce(new Error('offline'))
+    .mockResolvedValueOnce(acknowledgement)
+  const wrapper = mount(AdditionalMaterials, { global: { stubs: {
+    AddMaterialProductRow: true,
+    B24Button: { props: ['label'], emits: ['click'], template: '<button @click="$emit(\'click\')">{{ label }}</button>' },
+  } } })
+  await flushPromises()
+  for (const [materialItemId, name] of [[15, 'Петля'], [16, 'Ручка']] as const) {
+    await wrapper.findAll('button').find(button => button.text() === 'Добавить материал')!.trigger('click')
+    wrapper.getComponent(AddMaterialProductRow).vm.$emit('submit', {
+      materialItemId, quantity: 1, installationRole: null, customerOwned: false, parameters: [],
+    }, name)
+    await nextTick()
+  }
+  expect(createWicketMaterial).not.toHaveBeenCalled()
+  expect(await wrapper.vm.confirmForCalculation()).toBe(false)
+  const drafts = wrapper.get('[aria-label="Изменения материалов к расчёту"]')
+  expect(drafts.text()).not.toContain('Петля')
+  expect(drafts.text()).toContain('Ручка')
+  expect(await wrapper.vm.confirmForCalculation()).toBe(true)
+  const requests = vi.mocked(createWicketMaterial).mock.calls.map(([payload]) => payload)
+  expect(requests.map(request => request.materialItemId)).toEqual([15, 16, 16])
+  expect(requests.map(request => request.lockVersion)).toEqual([1, 2, 2])
+  expect(requests[1]!.idempotencyKey).toBe(requests[2]!.idempotencyKey)
+  expect(requireWicketProductRowLockVersion(context)).toBe(3)
   wrapper.unmount()
 })

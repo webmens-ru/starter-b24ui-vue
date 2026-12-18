@@ -18,6 +18,7 @@ vi.mock('../../app/api/wicket', async importOriginal => ({
 const row = { id: 8, company: 'ВИК', material: 'Панель', color: 'RAL 8017', thickness: 0.5, width: 1000, typeOfCoating: 'Матовый' }
 
 beforeEach(() => {
+  sessionStorage.clear()
   setActivePinia(createPinia())
   const calc = useCalculation()
   calc.reset()
@@ -37,7 +38,8 @@ it.each([
   ['тип 8', T8SheetFacade, 'Facade', '8'],
 ] as const)('%s shows the catalog color immediately below the selected row', async (_title, component, side, modelId) => {
   useCalculation().modelId.value = modelId
-  const wrapper = mount(component, { global: { stubs: ['B24Modal', 'Modal', 'B24Button', 'Button', 'MaterialFilterMenu'] } })
+  const Button = { props: ['label'], template: '<button>{{ label }}</button>' }
+  const wrapper = mount(component, { global: { stubs: { B24Modal: true, Modal: true, B24Button: Button, Button, MaterialFilterMenu: true } } })
   await flushPromises()
   expect(wrapper.find('tbody input[readonly]').exists()).toBe(false)
 
@@ -49,9 +51,13 @@ it.each([
   expect(colorField.element.closest('td')?.colSpan).toBe(wrapper.findAll('thead th').length)
   expect(colorField.classes()).toContain('w-full')
   expect(colorField.element.value).toBe('RAL 8017')
-  expect(save).toHaveBeenLastCalledWith(expect.objectContaining({ [`id${side}`]: row.id, [`color${side}`]: row.color }))
+  expect(save).not.toHaveBeenCalled()
 
   await rowCheckbox.setValue(false)
   expect((rowCheckbox.element as HTMLInputElement).checked).toBe(true)
   expect(wrapper.find('tbody input[readonly]').exists()).toBe(true)
+  await wrapper.findAll('button').find(button => button.text() === 'Далее')!.trigger('click')
+  await flushPromises()
+  expect(save).toHaveBeenLastCalledWith(expect.objectContaining({ [`id${side}`]: row.id, [`color${side}`]: row.color }))
+  expect(wrapper.emitted('next')).toHaveLength(1)
 })

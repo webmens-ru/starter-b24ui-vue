@@ -1,6 +1,7 @@
 <script setup lang="ts">
+import { useWicketStepDraft } from './wicketStepDraft'
 import { formatMaterialPrice } from './shared/materialPrice'
-import { ref, computed, watch, onMounted, nextTick } from 'vue'
+import { ref, computed, onMounted } from 'vue'
 import MaterialSortHeader from './shared/MaterialSortHeader.vue'
 import { numericMaterialValue, useMaterialTableSort } from './shared/materialTableSort'
 import './shared/catalogTable.css'
@@ -26,7 +27,7 @@ const search = ref('')
 /** Выбранный комплект замка (id из get-list) */
 const selectedLockId = ref<number | null>(null)
 const expandedLockId = ref<number | null>(null)
-let isRestoringSelection = false
+const draft = useWicketStepDraft({ orderId: calc.orderId.value || calc.number.value || 0, productRowId: calc.productRowId.value, modelId: calc.modelId.value }, 'page_lock_type', { selectedLockId })
 const lockPhotos = computed(() => new Map(lockItems.value.map(lock => [
   lock.id,
   [...new Set([...(lock.imageUrls ?? []), ...(lock.components ?? []).flatMap(component => component.imageUrls ?? [])])],
@@ -81,11 +82,6 @@ async function loadLocks() {
   }
 }
 
-watch(selectedLockId, async () => {
-  if (isRestoringSelection) return
-  await save()
-})
-
 function inferSavedLockSetId(): number | null {
   if (calc.lockSetId.value != null && lockItems.value.some(lock => lock.id === calc.lockSetId.value)) {
     return calc.lockSetId.value
@@ -93,7 +89,7 @@ function inferSavedLockSetId(): number | null {
   return null
 }
 
-async function save() {
+async function save(): Promise<boolean> {
   saving.value = true
   const previous = {
     lockSetId: calc.lockSetId.value,
@@ -117,23 +113,16 @@ async function save() {
       lockPenColorId: calc.lockPenColorId.value,
     })
   } catch (e) {
-    isRestoringSelection = true
-    try {
-      calc.lockSetId.value = previous.lockSetId
-      calc.typeLock.value = previous.typeLock
-      calc.lockPenMaterialItemId.value = previous.lockPenMaterialItemId
-      calc.lockPenId.value = previous.lockPenId
-      calc.lockPenColorId.value = previous.lockPenColorId
-      calc.lockPenColor.value = previous.lockPenColor
-      selectedLockId.value = previous.lockSetId
-      await nextTick()
-      updateLockBlock()
-    } finally {
-      isRestoringSelection = false
-    }
-    selectionError.value = 'Не удалось сохранить комплект замка. Повторите выбор.'
+    calc.lockSetId.value = previous.lockSetId
+    calc.typeLock.value = previous.typeLock
+    calc.lockPenMaterialItemId.value = previous.lockPenMaterialItemId
+    calc.lockPenId.value = previous.lockPenId
+    calc.lockPenColorId.value = previous.lockPenColorId
+    calc.lockPenColor.value = previous.lockPenColor
+    updateLockBlock()
+    selectionError.value = 'Не удалось сохранить комплект замка. Повторите попытку.'
     console.warn('saveWicketData:', e)
-    return
+    return false
   } finally {
     saving.value = false
   }
@@ -152,25 +141,29 @@ async function save() {
       console.warn('recalculate:', e)
     }
   }
+  return true
 }
 
 function validateBeforeLeave(direction?: 'back' | 'forward'): boolean {
   if (direction === 'back') return true
   if (loading.value || saving.value) return false
-  if (selectedLock.value) return true
+  if (selectedLock.value) return direction !== 'forward' || !draft.hasChanges()
   selectionError.value = 'Выберите комплект замка.'
   return false
 }
 
-function next(): void {
-  if (validateBeforeLeave('forward')) emit('next')
+async function next(): Promise<void> {
+  if (!validateBeforeLeave()) return
+  const values = draft.snapshot()
+  if (draft.hasChanges() && !await save()) return
+  draft.confirmed(values)
+  if (!draft.hasChanges()) emit('next')
 }
 
 defineExpose({ validateBeforeLeave })
 
 onMounted(async () => {
   calc.setActivePage('page_lock_type')
-  isRestoringSelection = true
   await loadLocks()
   const savedLockSetId = inferSavedLockSetId()
   const savedLock = lockItems.value.find(lock => lock.id === savedLockSetId)
@@ -185,8 +178,7 @@ onMounted(async () => {
     }
     updateLockBlock()
   }
-  await nextTick()
-  isRestoringSelection = false
+  draft.restore()
 })
 </script>
 

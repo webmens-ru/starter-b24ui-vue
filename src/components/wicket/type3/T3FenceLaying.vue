@@ -2,6 +2,7 @@
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useCalculation } from '../../../composables/useCalculation'
 import { getFenceGapOptions, saveWicketData, recalculate } from '../../../app/api/wicket'
+import { useWicketStepDraft } from '../wicketStepDraft'
 import { inheritedYardLaying, applyYardSnapshot } from './fenceLayingState'
 import type { FacadeButtTrimSide, FenceGapOption } from '../../../app/api/wicket.types'
 
@@ -15,11 +16,11 @@ const loading = ref(false)
 const yardCleared = ref(false)
 const saving = ref(false)
 const error = ref('')
-let backRequested = false
 let disposed = false
 const owner = calc.getCurrentProductRowContext()
 const isCurrent = () => !disposed && calc.orderId.value === owner.orderId && calc.productRowId.value === owner.productRowId && String(calc.modelId.value) === String(owner.modelId)
 onBeforeUnmount(() => { disposed = true })
+const draft = useWicketStepDraft(owner, 'page2_facade_fence_laying', { mode, trimSide, selectedId })
 const selected = computed(() => options.value.find(option => option.id === selectedId.value))
 const positiveOptions = computed(() => options.value.filter(option => option.gapMm > 0))
 const buttTrim = computed(() => mode.value === 'butt' ? selected.value?.buttTrim : undefined)
@@ -59,11 +60,14 @@ async function persist(): Promise<boolean> {
   if (loading.value || saving.value || !valid.value || !selected.value) return false
   saving.value = true
   error.value = ''
+  const values = draft.snapshot()
   const option = selected.value
   const trimCode = buttTrim.value?.mode === 'unavailable' ? null : buttTrim.value?.mode ?? null
   const payload = { facadeButtTrimCode: trimCode, facadeButtTrimSide: trimCode === 'single' ? trimSide.value : null, layingFacadeCode: mode.value, gapId: option.gapMm === 0 ? null : option.id, gapName: option.gapMm, numberOfSticks: option.quantity }
   try {
     const yardSnapshot = await inheritedYardLaying(calc, mode.value, option.gapMm)
+    if (!isCurrent()) return false
+    await saveWicketData({ ...calc.getBaseSavePayload(), applySharedFenceLaying: true, ...yardSnapshot, ...payload })
     if (!isCurrent()) return false
     applyYardSnapshot(calc, yardSnapshot)
     yardCleared.value = yardSnapshot.idYard === null
@@ -74,8 +78,7 @@ async function persist(): Promise<boolean> {
     calc.gapId.value = option.gapMm === 0 ? null : option.id
     calc.gapName.value = option.gapMm
     calc.numberOfSticks.value = option.quantity
-    await saveWicketData({ ...calc.getBaseSavePayload(), applySharedFenceLaying: true, ...yardSnapshot, ...payload })
-    if (!isCurrent()) return false
+    draft.confirmed(values)
     calc.updateOrCreateBlock('fenceLayingFacade', [
       { paramCode: 'layingMode', name: 'Способ укладки', value: mode.value === 'butt' ? 'Встык' : 'С зазором' },
       { paramCode: 'gapMm', name: 'Зазор, мм', value: String(option.gapMm) },
@@ -98,46 +101,32 @@ async function persist(): Promise<boolean> {
   return true
 }
 
-async function changeMode(value: 'butt' | 'gap'): Promise<void> {
-  if (mode.value !== value) calc.invalidateFillingPreview('facade')
+function changeMode(value: 'butt' | 'gap'): void {
   mode.value = value
   trimSide.value = null
   selectedId.value = value === 'butt' ? options.value.find(option => option.gapMm === 0)?.id ?? null : null
-  calc.facadeButtTrim.value = buttTrim.value ?? null
-  calc.facadeButtTrimCode.value = buttTrim.value?.mode === 'unavailable' ? null : buttTrim.value?.mode ?? null
-  calc.facadeButtTrimSide.value = null
-  if (valid.value) await persist()
 }
-async function changeTrimSide(side: FacadeButtTrimSide): Promise<void> {
-  if (trimSide.value !== side) calc.invalidateFillingPreview('facade')
+function changeTrimSide(side: FacadeButtTrimSide): void {
   trimSide.value = side
-  calc.facadeButtTrimSide.value = side
-  if (valid.value) await persist()
 }
-async function changeGap(event: Event): Promise<void> {
-  const nextId = Number((event.target as HTMLSelectElement).value) || null
-  if (selectedId.value !== nextId) calc.invalidateFillingPreview('facade')
-  selectedId.value = nextId
-  if (valid.value) await persist()
+function changeGap(event: Event): void {
+  selectedId.value = Number((event.target as HTMLSelectElement).value) || null
 }
-async function validateBeforeLeave(): Promise<boolean> {
+function validateBeforeLeave(direction?: 'back' | 'forward'): boolean | Promise<boolean> {
   if (loading.value || saving.value) return false
-  if (backRequested) { backRequested = false; return true }
-  if (!valid.value) return false
-  // Persist restored legacy selections once this step is completed as well.
+  if (direction === 'back') return true
+  if (direction === 'forward') return valid.value && !draft.hasChanges()
   return persist()
 }
-function back(): void {
-  backRequested = true
-  emit('back')
-}
+function back(): void { emit('back') }
 async function next(): Promise<void> {
-  if (valid.value && await validateBeforeLeave()) emit('next')
+  if (await persist()) emit('next')
 }
 defineExpose({ validateBeforeLeave })
-onMounted(() => {
+onMounted(async () => {
   calc.setActivePage('page2_facade_fence_laying')
-  void load()
+  await load()
+  if (isCurrent()) draft.restore()
 })
 </script>
 

@@ -1,6 +1,7 @@
 <script setup lang="ts">
+import { useWicketStepDraft } from '../wicketStepDraft'
 import { participantRoleLabel } from '../../../app/participantRoles'
-import { ref, computed, watch, onMounted, nextTick } from 'vue'
+import { ref, computed, onMounted } from 'vue'
 import { useCalculation } from '../../../composables/useCalculation'
 import { getMaterialItems, recalculate, type MaterialItemDto } from '../../../app/api/wicket'
 
@@ -10,16 +11,17 @@ const calc = useCalculation()
 
 const items = ref<MaterialItemDto[]>([])
 const selectedIds = ref<number[]>([])
-const provided = computed<string>({
-  get: () => calc.lockComponentsProvided.value,
-  set: value => { calc.lockComponentsProvided.value = value },
-})
-const installed = computed<string>({
-  get: () => calc.lockComponentsInstalled.value,
-  set: value => { calc.lockComponentsInstalled.value = value },
-})
+const provided = ref<string>(calc.lockComponentsProvided.value)
+const installed = ref<string>(calc.lockComponentsInstalled.value)
 const loading = ref(false)
-let isRestoringSelection = false
+
+
+const pending = ref(false)
+const saveError = ref('')
+const draft = useWicketStepDraft({ orderId: calc.orderId.value || calc.number.value || 0, productRowId: calc.productRowId.value, modelId: calc.modelId.value }, 'page_lock_components', {
+  provided, installed,
+  selectedIds: computed({ get: () => JSON.stringify(selectedIds.value), set: value => { selectedIds.value = JSON.parse(value) } }),
+})
 
 const providedOptions = [
   { value: 'manufacturer', label: 'Предоставляет изготовитель' },
@@ -96,13 +98,21 @@ async function loadItems() {
   }
 }
 
-async function save() {
+async function save(): Promise<boolean> {
+  const previous = {
+    ids: calc.lockComponentIds.value,
+    provided: calc.lockComponentsProvided.value,
+    installed: calc.lockComponentsInstalled.value,
+    selections: calc.getAccessorySelections().lockComponents,
+    summary: [...calc.data.value],
+  }
   const marking = selectedIds.value
     .map(id => items.value.find(i => i.id === id)?.name)
     .filter(Boolean)
     .join(', ')
 
   calc.lockComponentIds.value = [...selectedIds.value]
+  calc.lockComponentsProvided.value = provided.value
   calc.lockComponentsInstalled.value = installed.value
   calc.replaceAccessorySelectionIds('lock_component', selectedIds.value, {
     providedByManufacturer: provided.value === 'manufacturer',
@@ -119,7 +129,16 @@ async function save() {
 
   try {
     await calc.saveAccessoryComposition()
-  } catch (e) { console.warn('saveAccessoryComposition:', e) }
+  } catch (e) {
+    calc.lockComponentIds.value = previous.ids
+    calc.lockComponentsProvided.value = previous.provided
+    calc.lockComponentsInstalled.value = previous.installed
+    calc.setAccessorySelections('lock_component', previous.selections)
+    calc.data.value = previous.summary
+    console.warn('saveAccessoryComposition:', e)
+    saveError.value = 'Не удалось сохранить выбор. Повторите попытку.'
+    return false
+  }
 
   if (calc.priceRetail.value) {
     try {
@@ -133,30 +152,30 @@ async function save() {
       calc.updatePriceBlock(result.priceDealer, result.priceRetail)
     } catch (e) { console.warn('recalculate:', e) }
   }
-}
-
-watch(selectedIds, () => { if (!isRestoringSelection) void save() }, { deep: true })
-
-function changeProvided(): void {
-  if (isRestoringSelection) return
-  calc.setAccessoryGroupProvided('lock_component', provided.value === 'manufacturer')
-  void save()
-}
-
-function changeInstalled(): void {
-  if (isRestoringSelection) return
-  calc.setAccessoryGroupInstalled('lock_component', installed.value === 'manufacturer')
-  void save()
+  return true
 }
 
 onMounted(async () => {
   calc.setActivePage('page_lock_components')
-  isRestoringSelection = true
   await loadItems()
   applySavedSelection()
-  await nextTick()
-  isRestoringSelection = false
+  draft.restore()
 })
+async function next(): Promise<void> {
+  if (pending.value || loading.value) return
+  const values = draft.snapshot()
+  pending.value = true
+  saveError.value = ''
+  try {
+    if (!await save()) return
+    draft.confirmed(values)
+    if (!draft.hasChanges()) emit('next')
+  } finally {
+    pending.value = false
+  }
+}
+
+defineExpose({ validateBeforeLeave: (direction?: 'back' | 'forward') => !pending.value && (direction === 'back' || !draft.hasChanges()) })
 </script>
 
 <template>
@@ -164,18 +183,19 @@ onMounted(async () => {
     <div class="sticky-header-fill sticky top-0 z-10 pb-2 bg-gray-50 border-b border-gray-200 flex items-center justify-between flex-wrap gap-2">
       <B24Button label="Назад" color="air-secondary" @click="emit('back')" />
       <span class="text-2xl font-bold flex-1 text-center">Комплектующие замка</span>
-      <B24Button label="Далее" color="air-secondary" @click="emit('next')" />
+      <B24Button label="Далее" color="air-secondary" @click="next" :disabled="pending || loading" />
     </div>
+    <p v-if="saveError" role="alert" class="text-sm text-red-600">{{ saveError }}</p>
 
     <div class="option-grid wicket-choice-group">
       <label v-for="opt in providedOptions" :key="opt.value" class="lock-card">
-        <input v-model="provided" name="provided" type="radio" :value="opt.value" class="sr-only" @change="changeProvided" />
+        <input v-model="provided" name="provided" type="radio" :value="opt.value" class="sr-only"  />
         <div class="card-content"><span class="block text-sm font-semibold text-center">{{ opt.label }}</span></div></label>
     </div>
 
     <div class="option-grid wicket-choice-group">
       <label v-for="opt in installedOptions" :key="opt.value" class="lock-card">
-        <input v-model="installed" name="installed" type="radio" :value="opt.value" class="sr-only" @change="changeInstalled" />
+        <input v-model="installed" name="installed" type="radio" :value="opt.value" class="sr-only"  />
         <div class="card-content"><span class="block text-sm font-semibold text-center">{{ opt.label }}</span></div></label>
     </div>
 

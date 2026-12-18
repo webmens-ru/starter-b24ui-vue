@@ -16,10 +16,10 @@ export interface StandaloneMaterialSubmission {
   parameters: MaterialParameterSelection[]
 }
 
-const props = defineProps<{ orderId: number, disabled?: boolean, wicketModelId?: number, inline?: boolean }>()
+const props = defineProps<{ orderId: number, disabled?: boolean, wicketModelId?: number, inline?: boolean, includeMaterialName?: boolean }>()
 
 const emit = defineEmits<{
-  submit: [submission: StandaloneMaterialSubmission]
+  submit: [submission: StandaloneMaterialSubmission, materialName?: string]
   close: []
 }>()
 
@@ -106,7 +106,7 @@ async function loadItems(typeCode: string): Promise<void> {
 
 function submit(): void {
   if (props.disabled || !canSubmit.value || !selectedItem.value) return
-  emit('submit', {
+  const submission: StandaloneMaterialSubmission = {
     materialItemId: selectedItem.value.id,
     quantity: quantity.value,
     ...(materialNote.value.trim() ? { materialNote: materialNote.value.trim() } : {}),
@@ -121,7 +121,9 @@ function submit(): void {
         case 'coating': return [{ attributeId: parameter.attributeId, coatingId: valueId }]
       }
     }),
-  })
+  }
+  if (props.includeMaterialName) emit('submit', submission, selectedItem.value.name)
+  else emit('submit', submission)
 }
 
 watch(selectedItem, item => {

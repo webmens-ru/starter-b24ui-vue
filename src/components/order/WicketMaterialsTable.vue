@@ -8,7 +8,7 @@ import ProductRowActionsMenu from './ProductRowActionsMenu.vue'
 import { formatOrderPrice } from './orderPrice'
 
 type MaterialRow = { productRow: ProductRowSummary; disabled: boolean }
-const props = defineProps<{ presentation?: 'wizard'; productRowId: number; materials: MaterialRow[] }>()
+const props = defineProps<{ presentation?: 'wizard'; stageEdits?: boolean; productRowId: number; materials: MaterialRow[] }>()
 const search = ref('')
 const selectedTypeIds = ref<string[]>([])
 const materialTypes = computed(() => {
@@ -69,7 +69,7 @@ function saveMaterialQuantity(material: ProductRowSummary): void {
   if (!quantityValid.value) return
   const note = materialNote.value.trim()
   const changed = next !== material.quantity || note !== (material.materialNote ?? '')
-  if (props.presentation !== 'wizard' || !changed) editingMaterialId.value = null
+  if (props.presentation !== 'wizard' || props.stageEdits || !changed) editingMaterialId.value = null
   if (note !== (material.materialNote ?? '')) emit('updateQuantity', material, next, note)
   else if (next !== material.quantity) emit('updateQuantity', material, next)
 }

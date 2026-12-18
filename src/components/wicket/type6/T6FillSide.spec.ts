@@ -8,7 +8,7 @@ vi.mock('../../../app/api/wicket', async original => ({ ...(await original<typeo
 beforeEach(() => { setActivePinia(createPinia()); vi.clearAllMocks(); const calc = useCalculation(); calc.orderId.value = 1; calc.productRowId.value = 3; calc.modelId.value = '6' })
 it('does not save or normalize a restored historical material/orientation on mount', async () => {
  const calc = useCalculation(); calc.fillSide.value = 1; calc.materialFacadeGlob.value = 'louver'; calc.idFacade.value = 77; calc.raspolozheniyePolotna.value = 'vertical'
- const wrapper = mount(Component, { global: { stubs: ['B24Button', 'MaterialProvider'] } }); await flushPromises()
+ const wrapper = mount(Component, { global: { stubs: { B24Button: { props: ['label'], template: '<button>{{ label }}</button>' }, MaterialProvider: true } } }); await flushPromises()
  expect(saveWicketData).not.toHaveBeenCalled()
  expect(calc.raspolozheniyePolotna.value).toBe('vertical')
  expect(calc.idFacade.value).toBe(77)
@@ -16,7 +16,47 @@ it('does not save or normalize a restored historical material/orientation on mou
 })
 it('initializes a fresh draft with fixed horizontal street-side filling', async () => {
  const calc = useCalculation(); calc.fillSide.value = null; calc.materialFacadeGlob.value = 'louver'
- const wrapper = mount(Component, { global: { stubs: ['B24Button', 'MaterialProvider'] } }); await flushPromises()
+ const wrapper = mount(Component, { global: { stubs: { B24Button: { props: ['label'], template: '<button>{{ label }}</button>' }, MaterialProvider: true } } }); await flushPromises()
+ expect(saveWicketData).not.toHaveBeenCalled()
+ const next = wrapper.findAll('button').find(button => button.text() === 'Далее')!
+ await next.trigger('click')
+ await flushPromises()
+ expect(wrapper.emitted('next')).toHaveLength(1)
  expect(saveWicketData).toHaveBeenLastCalledWith(expect.objectContaining({ fillSide: 1, fillingOrientationCode: 'horizontal' }))
  wrapper.unmount()
+})
+
+it('restores a failed no-filling confirmation and applies it only after retry', async () => {
+  sessionStorage.clear()
+  const calc = useCalculation()
+  calc.fillSide.value = 1
+  calc.materialFacadeGlob.value = 'louver'
+  calc.idFacade.value = 77
+  const mountStep = () => mount(Component, {
+    global: { stubs: { B24Button: { props: ['label'], template: '<button>{{ label }}</button>' } } },
+  })
+  const before = mountStep()
+  await before.get('input[name="providesMaterial"][value="none"]').setValue(true)
+  expect(saveWicketData).not.toHaveBeenCalled()
+  vi.mocked(saveWicketData).mockRejectedValueOnce(new Error('offline'))
+  await before.findAll('button').find(button => button.text() === 'Далее')!.trigger('click')
+  await flushPromises()
+  expect(before.emitted('next')).toBeUndefined()
+  expect(before.text()).toContain('Не удалось сохранить заполнение')
+  expect(calc.fillSide.value).toBe(1)
+  expect(calc.idFacade.value).toBe(77)
+  before.unmount()
+
+  const restored = mountStep()
+  await flushPromises()
+  expect(restored.get<HTMLInputElement>('input[name="providesMaterial"][value="none"]').element.checked).toBe(true)
+  expect(saveWicketData).toHaveBeenCalledTimes(1)
+  await restored.findAll('button').find(button => button.text() === 'Далее')!.trigger('click')
+  await flushPromises()
+  expect(saveWicketData).toHaveBeenLastCalledWith(expect.objectContaining({ fillingSideCount: 0 }))
+  expect(restored.emitted('next')).toHaveLength(1)
+  expect(calc.fillSide.value).toBe(0)
+  expect(calc.idFacade.value).toBe('')
+  restored.unmount()
+  sessionStorage.clear()
 })

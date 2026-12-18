@@ -88,7 +88,7 @@ it('loads every catalog page in order and stops when the filter request becomes 
 })
 
 it('emits multiple profile IDs and keeps the selected material while filtering changes', async () => {
-  const saved = { id: 1, profileTypeId: 17, material: 'С-8', typeOfCoating: 'Матовый', thickness: 0.45, priceM2: '1200' }
+  const saved = { id: 1, profileTypeId: 17, material: 'С-8', name: 'С-8', typeOfCoating: 'Матовый', thickness: 0.45, priceM2: '1200', drawingProfile: null, drawingProfileProblem: null }
   const wrapper = mount(ProfnastilMaterialTable, { props: {
     modelId: '1', rows: [], selectedRow: saved, loading: false,
     filters: { materials: [], typeOfCoating: [] },

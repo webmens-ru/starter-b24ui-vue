@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { loadMaterialTable } from '../shared/materialTableSort'
+import { useWicketStepDraft } from '../wicketStepDraft'
 import { computed, onMounted, onBeforeUnmount, ref, watch } from 'vue'
 import {
   getType2ProfnastilFormOptions,
@@ -46,43 +47,123 @@ const contextKey = computed(() => JSON.stringify([calc.orderId.value, calc.produ
 onBeforeUnmount(() => { disposed = true; requestRevision++; tableRevision++; paletteRevision++ })
 
 const isFacade = computed(() => props.side === 'facade')
+const local = {
+  coatingFacadeHex: ref(calc.coatingFacadeHex.value),
+  coatingFacadeImage: ref(calc.coatingFacadeImage.value),
+  coatingYardHex: ref(calc.coatingYardHex.value),
+  coatingYardImage: ref(calc.coatingYardImage.value),
+  colorFacade: ref(calc.colorFacade.value),
+  colorFacadeHex: ref(calc.colorFacadeHex.value),
+  colorFacadeId: ref(calc.colorFacadeId.value),
+  colorFacadeImage: ref(calc.colorFacadeImage.value),
+  colorYard: ref(calc.colorYard.value),
+  colorYardHex: ref(calc.colorYardHex.value),
+  colorYardId: ref(calc.colorYardId.value),
+  colorYardImage: ref(calc.colorYardImage.value),
+  fillingProfileFacade: ref(calc.fillingProfileFacade.value),
+  fillingProfileFacadeProblem: ref(calc.fillingProfileFacadeProblem.value),
+  fillingProfileYard: ref(calc.fillingProfileYard.value),
+  fillingProfileYardProblem: ref(calc.fillingProfileYardProblem.value),
+  idFacade: ref(calc.idFacade.value),
+  idYard: ref(calc.idYard.value),
+  manufacturerFacadeId: ref(calc.manufacturerFacadeId.value),
+  manufacturerYardId: ref(calc.manufacturerYardId.value),
+  materialFacade: ref(calc.materialFacade.value),
+  materialSupplierFacade: ref(calc.materialSupplierFacade.value),
+  materialSupplierYard: ref(calc.materialSupplierYard.value),
+  materialYard: ref(calc.materialYard.value),
+  profileTypeFacadeId: ref(calc.profileTypeFacadeId.value),
+  profileTypeYardId: ref(calc.profileTypeYardId.value),
+  reliefFacadeAcrossMode: ref(calc.reliefFacadeAcrossMode.value),
+  reliefFacadeAlongMode: ref(calc.reliefFacadeAlongMode.value),
+  reliefFacadeImage: ref(calc.reliefFacadeImage.value),
+  reliefYardAcrossMode: ref(calc.reliefYardAcrossMode.value),
+  reliefYardAlongMode: ref(calc.reliefYardAlongMode.value),
+  reliefYardImage: ref(calc.reliefYardImage.value),
+  thicknessFacade: ref(calc.thicknessFacade.value),
+  thicknessYard: ref(calc.thicknessYard.value),
+  typeOfCoatingFacade: ref(calc.typeOfCoatingFacade.value),
+  typeOfCoatingFacadeId: ref(calc.typeOfCoatingFacadeId.value),
+  typeOfCoatingYard: ref(calc.typeOfCoatingYard.value),
+  typeOfCoatingYardId: ref(calc.typeOfCoatingYardId.value),
+}
+const selectionEditedLocally = ref(false)
+const draft = useWicketStepDraft(calc.getCurrentProductRowContext(), `profnastil-${props.side}`, {
+  coatingFacadeHex: local.coatingFacadeHex,
+  coatingFacadeImage: local.coatingFacadeImage,
+  coatingYardHex: local.coatingYardHex,
+  coatingYardImage: local.coatingYardImage,
+  colorFacade: local.colorFacade,
+  colorFacadeHex: local.colorFacadeHex,
+  colorFacadeId: local.colorFacadeId,
+  colorFacadeImage: local.colorFacadeImage,
+  colorYard: local.colorYard,
+  colorYardHex: local.colorYardHex,
+  colorYardId: local.colorYardId,
+  colorYardImage: local.colorYardImage,
+  idFacade: local.idFacade,
+  idYard: local.idYard,
+  manufacturerFacadeId: local.manufacturerFacadeId,
+  manufacturerYardId: local.manufacturerYardId,
+  materialFacade: local.materialFacade,
+  materialSupplierFacade: local.materialSupplierFacade,
+  materialSupplierYard: local.materialSupplierYard,
+  materialYard: local.materialYard,
+  profileTypeFacadeId: local.profileTypeFacadeId,
+  profileTypeYardId: local.profileTypeYardId,
+  reliefFacadeAcrossMode: local.reliefFacadeAcrossMode,
+  reliefFacadeAlongMode: local.reliefFacadeAlongMode,
+  reliefFacadeImage: local.reliefFacadeImage,
+  reliefYardAcrossMode: local.reliefYardAcrossMode,
+  reliefYardAlongMode: local.reliefYardAlongMode,
+  reliefYardImage: local.reliefYardImage,
+  thicknessFacade: local.thicknessFacade,
+  thicknessYard: local.thicknessYard,
+  typeOfCoatingFacade: local.typeOfCoatingFacade,
+  typeOfCoatingFacadeId: local.typeOfCoatingFacadeId,
+  typeOfCoatingYard: local.typeOfCoatingYard,
+  typeOfCoatingYardId: local.typeOfCoatingYardId,
+  selectionEditedLocally,
+})
+const saveError = ref('')
+const saving = ref(false)
 const profile = computed({
-  get: () => isFacade.value ? calc.profileTypeFacadeId.value : calc.profileTypeYardId.value,
+  get: () => isFacade.value ? local.profileTypeFacadeId.value : local.profileTypeYardId.value,
   set: value => {
-    if (isFacade.value) calc.profileTypeFacadeId.value = value
-    else calc.profileTypeYardId.value = value
+    if (isFacade.value) local.profileTypeFacadeId.value = value
+    else local.profileTypeYardId.value = value
   },
 })
 const coating = computed({
-  get: () => isFacade.value ? calc.typeOfCoatingFacadeId.value : calc.typeOfCoatingYardId.value,
+  get: () => isFacade.value ? local.typeOfCoatingFacadeId.value : local.typeOfCoatingYardId.value,
   set: value => {
-    if (isFacade.value) calc.typeOfCoatingFacadeId.value = value
-    else calc.typeOfCoatingYardId.value = value
+    if (isFacade.value) local.typeOfCoatingFacadeId.value = value
+    else local.typeOfCoatingYardId.value = value
   },
 })
 const manufacturerId = computed({
-  get: () => isFacade.value ? calc.manufacturerFacadeId.value : calc.manufacturerYardId.value,
+  get: () => isFacade.value ? local.manufacturerFacadeId.value : local.manufacturerYardId.value,
   set: value => {
-    if (isFacade.value) calc.manufacturerFacadeId.value = value
-    else calc.manufacturerYardId.value = value
+    if (isFacade.value) local.manufacturerFacadeId.value = value
+    else local.manufacturerYardId.value = value
   },
 })
 const colorId = computed({
-  get: () => isFacade.value ? calc.colorFacadeId.value : calc.colorYardId.value,
+  get: () => isFacade.value ? local.colorFacadeId.value : local.colorYardId.value,
   set: value => {
-    if (isFacade.value) calc.colorFacadeId.value = value
-    else calc.colorYardId.value = value
+    if (isFacade.value) local.colorFacadeId.value = value
+    else local.colorYardId.value = value
   },
 })
 const colorName = computed({
-  get: () => String((isFacade.value ? calc.colorFacade.value : calc.colorYard.value) ?? ''),
+  get: () => String((isFacade.value ? local.colorFacade.value : local.colorYard.value) ?? ''),
   set: value => {
-    if (isFacade.value) calc.colorFacade.value = value
-    else calc.colorYard.value = value
+    if (isFacade.value) local.colorFacade.value = value
+    else local.colorYard.value = value
   },
 })
 const selectedMaterialId = computed<number | undefined>(() => {
-  const value = Number(isFacade.value ? calc.idFacade.value : calc.idYard.value)
+  const value = Number(isFacade.value ? local.idFacade.value : local.idYard.value)
   return Number.isSafeInteger(value) && value > 0 ? value : undefined
 })
 const fieldBindings = computed(() => ({
@@ -125,7 +206,7 @@ async function loadPalette(): Promise<void> {
   }
 }
 watch([contextKey, selectedMaterialId], () => { void loadPalette() }, { immediate: true })
-const selectionDiagnostic = computed(() => calc.materialSelectionProblems.value
+const selectionDiagnostic = computed(() => selectionEditedLocally.value ? undefined : calc.materialSelectionProblems.value
   .filter(problem => problem.side === props.side).map(problem => problem.message).join(' ')
   || (selectedMaterialId.value && profile.value == null ? 'Не удалось восстановить связи материала. Выберите профиль и покрытие заново.' : '')
   || (loaded.value && !loading.value && !loadError.value && selectedMaterialId.value && !selectedMaterial.value
@@ -247,18 +328,22 @@ const tableSelection = computed<ProfnastilRow | null>(() => {
   if (!selectedMaterialId.value) return null
   return tableRows.value.find(row => String(row.id) === String(selectedMaterialId.value)) ?? {
     id: selectedMaterialId.value,
-    drawingProfile: isFacade.value ? calc.fillingProfileFacade.value : calc.fillingProfileYard.value,
-    drawingProfileProblem: isFacade.value ? calc.fillingProfileFacadeProblem.value : calc.fillingProfileYardProblem.value,
-    name: isFacade.value ? calc.materialFacade.value : calc.materialYard.value,
-    material: isFacade.value ? calc.materialFacade.value : calc.materialYard.value,
-    thickness: isFacade.value ? calc.thicknessFacade.value : calc.thicknessYard.value,
-    typeOfCoating: isFacade.value ? calc.typeOfCoatingFacade.value : calc.typeOfCoatingYard.value,
+    drawingProfile: isFacade.value ? local.fillingProfileFacade.value : local.fillingProfileYard.value,
+    drawingProfileProblem: isFacade.value ? local.fillingProfileFacadeProblem.value : local.fillingProfileYardProblem.value,
+    name: isFacade.value ? local.materialFacade.value : local.materialYard.value,
+    material: isFacade.value ? local.materialFacade.value : local.materialYard.value,
+    thickness: isFacade.value ? local.thicknessFacade.value : local.thicknessYard.value,
+    typeOfCoating: isFacade.value ? local.typeOfCoatingFacade.value : local.typeOfCoatingYard.value,
   }
 })
 function resetTableSelection(): void {
   selectionEdited.value = true
-  if (isFacade.value) calc.resetFacadeFilling()
-  else calc.resetYardFilling()
+  setDrawingProfile(null)
+  clearColor()
+  applyManufacturer(null, null)
+  if (isFacade.value) local.idFacade.value = ''
+  else local.idYard.value = ''
+  selectionEditedLocally.value = true
 }
 async function selectTableRow(row: ProfnastilRow): Promise<void> {
   const profileId = Number(row.profileTypeId)
@@ -278,21 +363,20 @@ async function selectTableRow(row: ProfnastilRow): Promise<void> {
     return
   }
   tableError.value = ''
-  calc.materialSelectionProblems.value = calc.materialSelectionProblems.value.filter(problem => problem.side !== props.side)
+  selectionEditedLocally.value = true
   applyMaterial(material)
   applyManufacturer(row.manufacturerId, row.manufacturerName)
-  if (valid.value) await save()
 }
 
 function setDrawingProfile(material: ProfnastilCoatingOption | null) {
   const descriptor = material === null ? { profile: null, problem: null }
     : parseFillingDrawingDescriptor(material.drawingProfile, material.drawingProfileProblem)
   if (isFacade.value) {
-    calc.fillingProfileFacade.value = descriptor.profile
-    calc.fillingProfileFacadeProblem.value = descriptor.problem
+    local.fillingProfileFacade.value = descriptor.profile
+    local.fillingProfileFacadeProblem.value = descriptor.problem
   } else {
-    calc.fillingProfileYard.value = descriptor.profile
-    calc.fillingProfileYardProblem.value = descriptor.problem
+    local.fillingProfileYard.value = descriptor.profile
+    local.fillingProfileYardProblem.value = descriptor.problem
   }
 }
 
@@ -300,11 +384,11 @@ function clearColor() {
   colorId.value = null
   colorName.value = ''
   if (isFacade.value) {
-    calc.colorFacadeHex.value = ''
-    calc.colorFacadeImage.value = ''
+    local.colorFacadeHex.value = ''
+    local.colorFacadeImage.value = ''
   } else {
-    calc.colorYardHex.value = ''
-    calc.colorYardImage.value = ''
+    local.colorYardHex.value = ''
+    local.colorYardImage.value = ''
   }
 }
 
@@ -313,22 +397,22 @@ async function onProfileChange() {
   coating.value = null
   applyManufacturer(null, null)
   clearColor()
-  if (isFacade.value) calc.idFacade.value = ''
-  else calc.idYard.value = ''
-  if (await load(profile.value, null)) await save()
+  if (isFacade.value) local.idFacade.value = ''
+  else local.idYard.value = ''
+  await load(profile.value, null)
 }
 
 async function onProfileSelectChange(value: string | number | undefined) {
-  calc.materialSelectionProblems.value = calc.materialSelectionProblems.value.filter(problem => problem.side !== props.side)
+  selectionEditedLocally.value = true
   const id = Number(value)
   profile.value = options.value.profiles.some(item => Number(item.id) === id) ? id : null
   const label = options.value.profiles.find(item => Number(item.id) === profile.value)?.name ?? ''
   if (isFacade.value) {
-    calc.materialFacade.value = label
-    calc.typeOfCoatingFacade.value = ''
+    local.materialFacade.value = label
+    local.typeOfCoatingFacade.value = ''
   } else {
-    calc.materialYard.value = label
-    calc.typeOfCoatingYard.value = ''
+    local.materialYard.value = label
+    local.typeOfCoatingYard.value = ''
   }
   await onProfileChange()
 }
@@ -345,8 +429,8 @@ async function onCoatingSelectChange(value: string | number | undefined) {
 
 function applyManufacturer(id: number | null | undefined, name: string | null | undefined): void {
   manufacturerId.value = id ?? null
-  if (isFacade.value) calc.materialSupplierFacade.value = name ?? ''
-  else calc.materialSupplierYard.value = name ?? ''
+  if (isFacade.value) local.materialSupplierFacade.value = name ?? ''
+  else local.materialSupplierYard.value = name ?? ''
 }
 
 function applyMaterial(selected: ProfnastilCoatingOption) {
@@ -357,25 +441,25 @@ function applyMaterial(selected: ProfnastilCoatingOption) {
   setDrawingProfile(selected)
   const profileName = options.value.profiles.find(item => Number(item.id) === profile.value)?.name ?? ''
   if (isFacade.value) {
-    calc.materialFacade.value = profileName
-    calc.typeOfCoatingFacade.value = selected.name
-    calc.idFacade.value = selected.profnastilId
-    calc.thicknessFacade.value = String(selected.thickness)
-    calc.coatingFacadeHex.value = selected.coatingHex ?? ''
-    calc.coatingFacadeImage.value = selected.coatingImage ?? ''
-    calc.reliefFacadeImage.value = selected.reliefImage ?? ''
-    calc.reliefFacadeAlongMode.value = selected.reliefAlongMode ?? 'stretch'
-    calc.reliefFacadeAcrossMode.value = selected.reliefAcrossMode ?? 'repeat'
+    local.materialFacade.value = profileName
+    local.typeOfCoatingFacade.value = selected.name
+    local.idFacade.value = selected.profnastilId
+    local.thicknessFacade.value = String(selected.thickness)
+    local.coatingFacadeHex.value = selected.coatingHex ?? ''
+    local.coatingFacadeImage.value = selected.coatingImage ?? ''
+    local.reliefFacadeImage.value = selected.reliefImage ?? ''
+    local.reliefFacadeAlongMode.value = selected.reliefAlongMode ?? 'stretch'
+    local.reliefFacadeAcrossMode.value = selected.reliefAcrossMode ?? 'repeat'
   } else {
-    calc.materialYard.value = profileName
-    calc.typeOfCoatingYard.value = selected.name
-    calc.idYard.value = selected.profnastilId
-    calc.thicknessYard.value = String(selected.thickness)
-    calc.coatingYardHex.value = selected.coatingHex ?? ''
-    calc.coatingYardImage.value = selected.coatingImage ?? ''
-    calc.reliefYardImage.value = selected.reliefImage ?? ''
-    calc.reliefYardAlongMode.value = selected.reliefAlongMode ?? 'stretch'
-    calc.reliefYardAcrossMode.value = selected.reliefAcrossMode ?? 'repeat'
+    local.materialYard.value = profileName
+    local.typeOfCoatingYard.value = selected.name
+    local.idYard.value = selected.profnastilId
+    local.thicknessYard.value = String(selected.thickness)
+    local.coatingYardHex.value = selected.coatingHex ?? ''
+    local.coatingYardImage.value = selected.coatingImage ?? ''
+    local.reliefYardImage.value = selected.reliefImage ?? ''
+    local.reliefYardAlongMode.value = selected.reliefAlongMode ?? 'stretch'
+    local.reliefYardAcrossMode.value = selected.reliefAcrossMode ?? 'repeat'
   }
 }
 
@@ -383,8 +467,6 @@ async function onCoatingChange() {
   clearColor()
   const selected = selectedMaterial.value
   if (selected) applyMaterial(selected)
-  // A list/combobox choice is only persisted once its required color is complete.
-  if (valid.value) await save()
 }
 
 async function onColorChange() {
@@ -396,16 +478,15 @@ async function onColorChange() {
     colorId.value = selected.id
     colorName.value = selected.name
     if (isFacade.value) {
-      calc.colorFacadeHex.value = selected.hex ?? ''
-      calc.colorFacadeImage.value = selected.image ?? ''
+      local.colorFacadeHex.value = selected.hex ?? ''
+      local.colorFacadeImage.value = selected.image ?? ''
     } else {
-      calc.colorYardHex.value = selected.hex ?? ''
-      calc.colorYardImage.value = selected.image ?? ''
+      local.colorYardHex.value = selected.hex ?? ''
+      local.colorYardImage.value = selected.image ?? ''
     }
   } else {
     clearColor()
   }
-  if (valid.value) await save()
 }
 
 async function onPrintechColorChange(value: number | string | null) {
@@ -431,34 +512,89 @@ async function save() {
   if (loading.value || loadError.value || colorSettings.value.error) return
   if (selectionEdited.value && selectedMaterialId.value && !valid.value) return
   const suffix = isFacade.value ? 'Facade' : 'Yard'
+  const context = contextKey.value
   await saveWicketData({
     ...calc.getBaseSavePayload(),
-    [`id${suffix}`]: isFacade.value ? calc.idFacade.value || null : calc.idYard.value || null,
-    [`material${suffix}`]: isFacade.value ? calc.materialFacade.value : calc.materialYard.value,
+    [`id${suffix}`]: isFacade.value ? local.idFacade.value || null : local.idYard.value || null,
+    [`material${suffix}`]: isFacade.value ? local.materialFacade.value : local.materialYard.value,
     [`manufacturer${suffix}Id`]: manufacturerId.value || null,
-    [`typeOfCoating${suffix}`]: isFacade.value ? calc.typeOfCoatingFacade.value : calc.typeOfCoatingYard.value,
+    [`typeOfCoating${suffix}`]: isFacade.value ? local.typeOfCoatingFacade.value : local.typeOfCoatingYard.value,
     [`color${suffix}Id`]: colorId.value || null,
     [`color${suffix}`]: colorName.value.trim(),
-    [`thickness${suffix}`]: isFacade.value ? calc.thicknessFacade.value : calc.thicknessYard.value,
+    [`thickness${suffix}`]: isFacade.value ? local.thicknessFacade.value : local.thicknessYard.value,
   })
+  if (disposed || context !== contextKey.value) return
+  if (isFacade.value) calc.coatingFacadeHex.value = local.coatingFacadeHex.value
+  if (isFacade.value) calc.coatingFacadeImage.value = local.coatingFacadeImage.value
+  if (!isFacade.value) calc.coatingYardHex.value = local.coatingYardHex.value
+  if (!isFacade.value) calc.coatingYardImage.value = local.coatingYardImage.value
+  if (isFacade.value) calc.colorFacade.value = local.colorFacade.value
+  if (isFacade.value) calc.colorFacadeHex.value = local.colorFacadeHex.value
+  if (isFacade.value) calc.colorFacadeId.value = local.colorFacadeId.value
+  if (isFacade.value) calc.colorFacadeImage.value = local.colorFacadeImage.value
+  if (!isFacade.value) calc.colorYard.value = local.colorYard.value
+  if (!isFacade.value) calc.colorYardHex.value = local.colorYardHex.value
+  if (!isFacade.value) calc.colorYardId.value = local.colorYardId.value
+  if (!isFacade.value) calc.colorYardImage.value = local.colorYardImage.value
+  if (isFacade.value) calc.fillingProfileFacade.value = local.fillingProfileFacade.value
+  if (isFacade.value) calc.fillingProfileFacadeProblem.value = local.fillingProfileFacadeProblem.value
+  if (!isFacade.value) calc.fillingProfileYard.value = local.fillingProfileYard.value
+  if (!isFacade.value) calc.fillingProfileYardProblem.value = local.fillingProfileYardProblem.value
+  if (isFacade.value) calc.idFacade.value = local.idFacade.value
+  if (!isFacade.value) calc.idYard.value = local.idYard.value
+  if (isFacade.value) calc.manufacturerFacadeId.value = local.manufacturerFacadeId.value
+  if (!isFacade.value) calc.manufacturerYardId.value = local.manufacturerYardId.value
+  if (isFacade.value) calc.materialFacade.value = local.materialFacade.value
+  if (isFacade.value) calc.materialSupplierFacade.value = local.materialSupplierFacade.value
+  if (!isFacade.value) calc.materialSupplierYard.value = local.materialSupplierYard.value
+  if (!isFacade.value) calc.materialYard.value = local.materialYard.value
+  if (isFacade.value) calc.profileTypeFacadeId.value = local.profileTypeFacadeId.value
+  if (!isFacade.value) calc.profileTypeYardId.value = local.profileTypeYardId.value
+  if (isFacade.value) calc.reliefFacadeAcrossMode.value = local.reliefFacadeAcrossMode.value
+  if (isFacade.value) calc.reliefFacadeAlongMode.value = local.reliefFacadeAlongMode.value
+  if (isFacade.value) calc.reliefFacadeImage.value = local.reliefFacadeImage.value
+  if (!isFacade.value) calc.reliefYardAcrossMode.value = local.reliefYardAcrossMode.value
+  if (!isFacade.value) calc.reliefYardAlongMode.value = local.reliefYardAlongMode.value
+  if (!isFacade.value) calc.reliefYardImage.value = local.reliefYardImage.value
+  if (isFacade.value) calc.thicknessFacade.value = local.thicknessFacade.value
+  if (!isFacade.value) calc.thicknessYard.value = local.thicknessYard.value
+  if (isFacade.value) calc.typeOfCoatingFacade.value = local.typeOfCoatingFacade.value
+  if (isFacade.value) calc.typeOfCoatingFacadeId.value = local.typeOfCoatingFacadeId.value
+  if (!isFacade.value) calc.typeOfCoatingYard.value = local.typeOfCoatingYard.value
+  if (!isFacade.value) calc.typeOfCoatingYardId.value = local.typeOfCoatingYardId.value
+  calc.materialSelectionProblems.value = calc.materialSelectionProblems.value.filter(problem => problem.side !== props.side)
   selectionEdited.value = false
 }
 
 async function validate(): Promise<boolean> {
   submitted.value = true
-  if (valid.value) await save()
-  return valid.value
+  if (!valid.value || saving.value) return false
+  saving.value = true
+  saveError.value = ''
+  const values = draft.snapshot()
+  try {
+    await save()
+    draft.confirmed(values)
+    return true
+  } catch {
+    saveError.value = 'Не удалось сохранить заполнение. Повторите попытку.'
+    return false
+  } finally { saving.value = false }
 }
 
-defineExpose({ validate, valid })
+defineExpose({ validate, valid, hasChanges: draft.hasChanges })
 
 onMounted(async () => {
+  draft.restore()
+  if (draft.hasChanges()) materialPaletteSelection.value = true
   await Promise.all([load(profile.value, coating.value), loadTable()])
+  if (draft.hasChanges() && selectedMaterial.value) setDrawingProfile(selectedMaterial.value)
 })
 </script>
 
 <template>
   <div class="profnastil-form">
+    <p v-if="saveError" role="alert" class="text-sm text-red-600">{{ saveError }}</p>
     <ProfnastilMaterialTable
       v-if="tableMode" class="col-span-full" :model-id="calc.modelId.value"
       :rows="tableRows" :selected-row="tableSelection" :loading="tableLoading || loading"

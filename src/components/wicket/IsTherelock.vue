@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useWicketStepDraft } from './wicketStepDraft'
 import { participantRoleLabel } from '../../app/participantRoles'
 import { isOptionPresence, optionPresenceLabel, optionPresenceOptions, parseOptionPresence, type OptionPresenceSelection } from '../../app/optionPresence'
 import { ref, computed, onMounted } from 'vue'
@@ -129,8 +130,6 @@ async function save(): Promise<boolean> {
     calc.lockPenMaterialItemId.value = previous.lockPenMaterialItemId
     calc.lockPenColor.value = previous.lockPenColor
     calc.lockPenColorId.value = previous.lockPenColorId
-    presence.value = previous.isThereLock
-    providesLock.value = previous.specialLockConfiguration ? 'special' : previous.providesLock
     buildBlock()
     console.warn('saveWicketData:', e)
     presenceError.value = 'Не удалось сохранить параметры замка. Повторите попытку.'
@@ -160,17 +159,19 @@ async function save(): Promise<boolean> {
 }
 
 // ─── Монтирование ────────────────────────────────────────────────────────────
+const draft = useWicketStepDraft({ orderId: calc.orderId.value || calc.number.value || 0, productRowId: calc.productRowId.value, modelId: calc.modelId.value }, 'page9', { presence, providesLock, customerLockNote })
+
 onMounted(() => {
   calc.setActivePage('page9')
 
   presence.value = parseOptionPresence(calc.isThereLock.value)
   providesLock.value = calc.specialLockConfiguration.value ? 'special' : calc.providesLock.value
   customerLockNote.value = calc.customerLockNote.value
+  draft.restore()
 })
 
 function onSelectionChange(): void {
   noteError.value = ''
-  if (!showCustomerLockNote.value) void save()
 }
 
 async function validateBeforeLeave(direction?: 'back' | 'forward'): Promise<boolean> {
@@ -194,10 +195,13 @@ async function validateBeforeLeave(direction?: 'back' | 'forward'): Promise<bool
 }
 
 async function next(): Promise<void> {
-  if (await validateBeforeLeave()) emit('next')
+  const values = draft.snapshot()
+  if (!await validateBeforeLeave()) return
+  draft.confirmed(values)
+  emit('next')
 }
 
-defineExpose({ validateBeforeLeave })
+defineExpose({ validateBeforeLeave: (direction?: 'back' | 'forward') => direction === 'back' || (direction === 'forward' ? !draft.hasChanges() : validateBeforeLeave()) })
 </script>
 
 <template>

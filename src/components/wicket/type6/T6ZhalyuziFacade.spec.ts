@@ -8,6 +8,7 @@ vi.mock('../../../app/api/wicket', async original => ({ ...(await original<typeo
 const material = { id: 71, louverTypeId: 8, material: 'Ламель', marking: 'P', manufacturerId: 9, manufacturerName: 'Производитель', louverFormId: 4, formName: 'Форма', layoutCode: 'planken' as const, installationStep: 90, price: 200, typeOfCoatingId: 2, typeOfCoating: 'Покрытие', colors: [{ id: 11, name: 'Цвет' }] }
 const option = { lamellaLength: 780, lamellaCount: 17, bottomGap: 2, topGap: 0, gap: 12.345, extraTopLamella: false, note: '', notRecommended: false }
 beforeEach(() => {
+ sessionStorage.clear()
  setActivePinia(createPinia()); vi.clearAllMocks()
  const calc = useCalculation(); calc.orderId.value = 1; calc.productRowId.value = 6; calc.modelId.value = '6'
  vi.mocked(getLouverCatalog).mockResolvedValue({ materials: [material] })
@@ -19,6 +20,10 @@ const mountForm = (stage: 'material' | 'layout' = 'material') => mount(Component
  LouverMaterialTable: { props: ['rows'], emits: ['select'], template: '<div><slot name="appearance" /><button data-test="choose-material" @click="$emit(\'select\', rows[0])">Материал</button></div>' },
  ColorSelectMenu: { props: ['modelValue', 'items'], emits: ['update:modelValue'], template: '<button data-test="choose-color" @click="$emit(\'update:modelValue\', items[0].id)">Цвет</button>' },
 } } })
+const next = async (wrapper: ReturnType<typeof mountForm>): Promise<void> => {
+ await wrapper.get('[data-test="next"]').trigger('click')
+ await flushPromises()
+}
 it('selects a table material then a palette color without showing layout controls', async () => {
  const wrapper = mountForm(); await flushPromises()
  expect(wrapper.find('[data-test="choose-material"]').exists()).toBe(true)
@@ -28,8 +33,9 @@ it('selects a table material then a palette color without showing layout control
  await wrapper.get('[data-test="choose-material"]').trigger('click'); await flushPromises()
  expect(wrapper.html().indexOf('data-test="choose-color"')).toBeLessThan(wrapper.html().indexOf('data-test="choose-material"'))
  await wrapper.get('[data-test="choose-color"]').trigger('click'); await flushPromises()
+ expect(saveWicketData).not.toHaveBeenCalled()
+ await next(wrapper)
  expect(saveWicketData).toHaveBeenLastCalledWith(expect.objectContaining({ idFacade: 71, colorFacadeId: 11 }))
- await wrapper.get('[data-test="next"]').trigger('click')
  expect(wrapper.emitted('next')).toHaveLength(1)
  wrapper.unmount()
 })
@@ -66,8 +72,11 @@ it('recalculates offsets, warns about a large gap and saves a reduced count', as
  const wrapper = mountForm('layout'); await flushPromises()
  await wrapper.get('[data-test="layout"]').setValue('16'); await flushPromises()
  expect(wrapper.text()).toContain('не рекомендуется')
+ expect(saveWicketData).not.toHaveBeenCalled()
+ await next(wrapper)
  expect(saveWicketData).toHaveBeenLastCalledWith(expect.objectContaining({ louverLamellaCount: 16 }))
  await wrapper.get('[data-test="bottom-gap"]').setValue('9'); await flushPromises()
+ await next(wrapper)
  expect(saveWicketData).toHaveBeenLastCalledWith(expect.objectContaining({ louverBottomGap: 9, louverLamellaCount: 17 }))
  wrapper.unmount()
 })
@@ -76,11 +85,13 @@ it('shows backend validation errors and can retry failed saves', async () => {
  const wrapper = mountForm('layout'); await flushPromises()
  vi.mocked(saveWicketData).mockRejectedValueOnce({ response: { data: { errors: { idFacade: ['Нет подходящей планки'] } } } })
  await wrapper.get('[data-test="bottom-gap"]').setValue('8'); await flushPromises()
+ await next(wrapper)
  expect(wrapper.text()).toContain('Нет подходящей планки')
  expect(wrapper.get('[data-test="next"]').attributes('disabled')).toBeDefined()
  await wrapper.get('[data-test="retry-save"]').trigger('click'); await flushPromises()
  expect(wrapper.find('[role="alert"]').exists()).toBe(false)
  expect(wrapper.get('[data-test="next"]').attributes('disabled')).toBeUndefined()
+ expect(wrapper.emitted('next')).toHaveLength(1)
  wrapper.unmount()
 })
 it('does not offer mutable offsets for classic profiles regardless of display names', async () => {
@@ -129,6 +140,7 @@ it('does not apply deferred prices after switching the product context', async (
  vi.mocked(recalculate).mockImplementationOnce(() => new Promise(resolve => { finish = resolve }))
  const wrapper = mountForm('layout'); await flushPromises()
  await wrapper.get('[data-test="bottom-gap"]').setValue('8'); await flushPromises()
+ await next(wrapper)
  useCalculation().productRowId.value = 99
  useCalculation().priceRetail.value = '900'
  finish({ priceDealer: '200', priceRetail: '300' }); await flushPromises()
@@ -142,8 +154,9 @@ it('saves house material as pending without requesting or accepting a layout', a
  await wrapper.get('[data-test="choose-material"]').trigger('click'); await flushPromises()
  await wrapper.get('[data-test="choose-color"]').trigger('click'); await flushPromises()
  expect(getLouverLayout).not.toHaveBeenCalled()
+ expect(saveWicketData).not.toHaveBeenCalled()
+ await next(wrapper)
  expect(saveWicketData).toHaveBeenLastCalledWith(expect.objectContaining({ louverHouseOptionCode: null, louverLamellaCount: null, louverBottomGap: 2, louverTopGap: 0 }))
- await wrapper.get('[data-test="next"]').trigger('click'); await flushPromises()
  expect(wrapper.emitted('next')).toHaveLength(1)
  wrapper.unmount()
 })
@@ -161,6 +174,8 @@ it('requires explicit agreement and distinguishes equal-count house proposals by
  expect(labels(bottomProposal)).toEqual(['Количество ламелей', 'Верхний отступ', 'Шаг между ламелями', 'Крайний шаг снизу', 'Нижний отступ'])
  expect(labels(topProposal)).toEqual(['Количество ламелей', 'Верхний отступ', 'Крайний шаг сверху', 'Шаг между ламелями', 'Нижний отступ'])
  await wrapper.get('[data-test="accept-edge_top"]').trigger('click'); await flushPromises()
+ expect(saveWicketData).not.toHaveBeenCalled()
+ await next(wrapper)
  expect(saveWicketData).toHaveBeenLastCalledWith(expect.objectContaining({ louverHouseOptionCode: 'edge_top', louverLamellaCount: 17 }))
  expect(await wrapper.vm.validateBeforeLeave()).toBe(true)
  expect(useCalculation().louverHouseOptionCode.value).toBe('edge_top')
@@ -197,6 +212,9 @@ it('retries a failed pending house material save without requiring a layout', as
  const wrapper = mountForm(); await flushPromises()
  await wrapper.get('[data-test="choose-material"]').trigger('click'); await flushPromises()
  await wrapper.get('[data-test="choose-color"]').trigger('click'); await flushPromises()
+ expect(saveWicketData).not.toHaveBeenCalled()
+ await next(wrapper)
+ expect(wrapper.emitted('next')).toBeUndefined()
  await wrapper.get('[data-test="retry-save"]').trigger('click'); await flushPromises()
  expect(wrapper.get('[data-test="next"]').attributes('disabled')).toBeUndefined()
  wrapper.unmount()
@@ -295,7 +313,7 @@ it('marks invalid house fields red immediately, blocks forward and permits backw
  const wrapper = mountForm('layout'); await flushPromises()
  await wrapper.get('[data-test="bottom-gap"]').setValue('1')
  expect(wrapper.get('[data-test="bottom-gap"]').attributes('aria-invalid')).toBe('true')
- expect(useCalculation().fillingNeedsRecalculation.value).toBe(true)
+ expect(useCalculation().fillingNeedsRecalculation.value).toBe(false)
  expect(wrapper.get('[data-test="next"]').attributes('disabled')).toBeDefined()
  expect(await wrapper.vm.validateBeforeLeave()).toBe(false)
  expect(await (wrapper.vm.validateBeforeLeave as (direction: string) => Promise<boolean>)('back')).toBe(true)
@@ -313,6 +331,8 @@ it('does not restore a stale house confirmation after changed opening geometry',
  expect(calc.fillingNeedsRecalculation.value).toBe(true)
  expect(saveWicketData).not.toHaveBeenCalled()
  await wrapper.get('[data-test="accept-top_gap"]').trigger('click'); await flushPromises()
+ expect(saveWicketData).not.toHaveBeenCalled()
+ await next(wrapper)
  expect(calc.fillingNeedsRecalculation.value).toBe(false)
  wrapper.unmount()
 })

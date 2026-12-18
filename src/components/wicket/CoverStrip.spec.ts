@@ -19,7 +19,8 @@ const mountCoverStrip = () => mount(CoverStrip, { global: { stubs: {
 } } })
 const setup = async () => { const wrapper = mountCoverStrip(); await flushPromises(); return wrapper }
 const click = async (wrapper: ReturnType<typeof mount>, text: string) => { await wrapper.findAll('button').find(b => b.text() === text)!.trigger('click'); await flushPromises() }
-beforeEach(() => { setActivePinia(createPinia()); vi.clearAllMocks(); vi.mocked(getCoverStrips).mockResolvedValue({ items: [item(10), item(11, [4])] }); vi.mocked(saveWicketData).mockResolvedValue({ lockVersion: 1 }); const calc = useCalculation(); calc.orderId.value = 1; calc.productRowId.value = 2; calc.modelId.value = '1' })
+beforeEach(() => {
+    sessionStorage.clear(); setActivePinia(createPinia()); vi.clearAllMocks(); vi.mocked(getCoverStrips).mockResolvedValue({ items: [item(10), item(11, [4])] }); vi.mocked(saveWicketData).mockResolvedValue({ lockVersion: 1 }); const calc = useCalculation(); calc.orderId.value = 1; calc.productRowId.value = 2; calc.modelId.value = '1' })
 it('starts with an empty table and limits additions to four rows', async () => {
   const wrapper = await setup()
   expect(wrapper.get('thead').text()).toContain('Наименование')
@@ -31,7 +32,9 @@ it('starts with an empty table and limits additions to four rows', async () => {
   }
   expect(wrapper.findAll('[data-cover-strip-row]')).toHaveLength(4)
   expect(wrapper.findAll('button').find(button => button.text() === 'Добавить нащельник')?.attributes('disabled')).toBeDefined()
-  expect(useCalculation().coverStripDrafts.value).toHaveLength(4)
+  expect(saveWicketData).not.toHaveBeenCalled()
+  await click(wrapper, 'Далее')
+  expect(useCalculation().coverStrips.value).toHaveLength(4)
 })
 it('saves and cancels in the edited row without autosaving', async () => {
   const wrapper = await setup()
@@ -51,6 +54,8 @@ it('saves and cancels in the edited row without autosaving', async () => {
   expect(row.get('[data-color]').isVisible()).toBe(true)
   await row.get('[data-note]').setValue('Черновик')
   await click(wrapper, 'Отмена')
+  expect(saveWicketData).not.toHaveBeenCalled()
+  await click(wrapper, 'Далее')
   expect(saveWicketData).toHaveBeenCalledTimes(1)
   expect(useCalculation().coverStrips.value[0]?.note).toBeUndefined()
   expect(row.text()).not.toContain('Черновик')
@@ -59,12 +64,13 @@ it('saves repeated pieces with independent colors, resets changed material, and 
   const wrapper = await setup()
   await click(wrapper, 'Добавить нащельник'); await wrapper.find('[data-material]').setValue('10'); await wrapper.find('[data-color]').setValue('2'); await click(wrapper, 'Сохранить')
   await click(wrapper, 'Добавить нащельник'); await wrapper.findAll('[data-material]')[1]!.setValue('10'); await wrapper.findAll('[data-color]')[1]!.setValue('3'); await click(wrapper, 'Сохранить')
+  await click(wrapper, 'Далее')
   expect(vi.mocked(saveWicketData).mock.lastCall?.[0].coverStrips).toEqual([{ materialItemId: 10, parameters: [{ attributeId: 5, colorId: 2 }] }, { materialItemId: 10, parameters: [{ attributeId: 5, colorId: 3 }] }])
   await wrapper.find('[data-material]').setValue('11'); await flushPromises()
-  expect(useCalculation().coverStripDrafts.value[0]?.parameters).toEqual([{ attributeId: 5, colorId: 4 }])
+  expect((wrapper.find('[data-color]').element as HTMLSelectElement).value).toBe('4')
   await wrapper.find('[data-material]').setValue('10'); await flushPromises()
-  expect(useCalculation().coverStripDrafts.value[0]?.parameters[0]?.colorId).toBeNull()
-  await click(wrapper, 'Удалить'); await click(wrapper, 'Удалить'); expect(vi.mocked(saveWicketData).mock.lastCall?.[0].coverStrips).toEqual([])
+  expect((wrapper.find('[data-color]').element as HTMLSelectElement).value).toBe('')
+  await click(wrapper, 'Удалить'); await click(wrapper, 'Удалить'); await click(wrapper, 'Далее'); expect(vi.mocked(saveWicketData).mock.lastCall?.[0].coverStrips).toEqual([])
 })
 it('edits independent one-line notes on identical pieces and clears only the edited note', async () => {
   const calc = useCalculation()
@@ -84,20 +90,22 @@ it('edits independent one-line notes on identical pieces and clears only the edi
   expect(notes.map(note => note.element.value)).toEqual(['Слева', 'Справа'])
   await notes[0]!.setValue('  Над проёмом  ')
   await flushPromises()
+  await click(wrapper, 'Далее')
   expect(vi.mocked(saveWicketData).mock.lastCall?.[0].coverStrips?.map(row => row.note)).toEqual(['Над проёмом', 'Справа'])
   expect(calc.data.value.find(block => block.blockCode === 'coverStrips')?.params).toContainEqual(
     expect.objectContaining({ paramCode: 'coverStripNote1', value: 'Над проёмом' }),
   )
   await wrapper.findAll('textarea[data-note]')[1]!.setValue('')
   await flushPromises()
+  await click(wrapper, 'Далее')
   expect(vi.mocked(saveWicketData).mock.lastCall?.[0].coverStrips?.map(row => row.note)).toEqual(['Над проёмом', null])
 })
 
-it('restores saved list and friendly summary when autosave fails', async () => {
+it('retains the draft and confirmed list when saving fails', async () => {
   const calc = useCalculation(); calc.loadFromApi({ orderId: 1, productRowId: 2, modelId: '1', coverStrips: [{ materialItemId: 10, parameters: [{ attributeId: 5, colorId: 2 }] }] })
   const wrapper = await setup(); vi.mocked(saveWicketData).mockRejectedValueOnce(new Error('SQL SELECT secret'))
-  await wrapper.find('[data-color]').setValue('3'); await flushPromises()
-  expect(calc.coverStripDrafts.value[0]?.parameters[0]?.colorId).toBe(2)
+  await wrapper.find('[data-color]').setValue('3'); await click(wrapper, 'Далее')
+  expect(calc.coverStrips.value[0]?.parameters[0]?.colorId).toBe(2)
   expect(wrapper.text()).toContain('Не удалось сохранить'); expect(wrapper.text()).not.toContain('SQL SELECT')
 })
 it('displays unavailable saved description and requires replacement', async () => {
@@ -112,9 +120,10 @@ it('prevents a second edit or navigation while saving', async () => {
   await click(wrapper, 'Добавить нащельник')
   await wrapper.find('[data-material]').setValue('11')
   await click(wrapper, 'Сохранить')
+  await click(wrapper, 'Далее')
   expect(saveWicketData).toHaveBeenCalledTimes(1)
   await click(wrapper, 'Добавить нащельник')
-  expect(useCalculation().coverStripDrafts.value).toHaveLength(1)
+  expect(wrapper.findAll('[data-cover-strip-row]')).toHaveLength(1)
   expect(await (wrapper.vm as unknown as { validateBeforeLeave(): Promise<boolean> }).validateBeforeLeave()).toBe(false)
   release({ lockVersion: 1 })
   await flushPromises()
@@ -135,6 +144,7 @@ it('does not restore another row after a late failed save', async () => {
   const wrapper = await setup()
   vi.mocked(saveWicketData).mockImplementationOnce(() => new Promise((_, fail) => { reject = fail }))
   await click(wrapper, 'Добавить нащельник'); await wrapper.find('[data-material]').setValue('11'); await click(wrapper, 'Сохранить')
+  await click(wrapper, 'Далее')
   const calc = useCalculation(); calc.loadFromApi({ orderId: 1, productRowId: 3, modelId: '1', coverStrips: [] })
   reject(new Error('technical')); await flushPromises()
   expect(calc.coverStripDrafts.value).toEqual([])
@@ -145,23 +155,25 @@ it('keeps saved choices when recalculation fails', async () => {
   vi.mocked(recalculate).mockRejectedValueOnce(new Error('technical'))
   const wrapper = await setup(); useCalculation().priceRetail.value = '100'
   await click(wrapper, 'Добавить нащельник'); await wrapper.find('[data-material]').setValue('11'); await click(wrapper, 'Сохранить')
+  await click(wrapper, 'Далее')
   expect(useCalculation().coverStrips.value[0]?.materialItemId).toBe(11)
   expect(wrapper.text()).toContain('сохранены, но не удалось обновить цену')
 })
-it('discards unsaved additions on remount and uses stable IDs after catalog captions change', async () => {
+it('restores unsaved additions on remount and uses stable IDs after catalog captions change', async () => {
   const wrapper = await setup()
   await click(wrapper, 'Добавить нащельник')
   await wrapper.find('[data-material]').setValue('10')
   wrapper.unmount()
   vi.mocked(getCoverStrips).mockResolvedValueOnce({ items: [{ ...item(10), name: 'Полностью другая подпись' }] })
   const second = await setup()
-  expect(useCalculation().coverStripDrafts.value).toHaveLength(0)
-  await click(second, 'Добавить нащельник')
+  expect(second.findAll('[data-cover-strip-row]')).toHaveLength(1)
   await second.find('[data-material]').setValue('10')
   await second.find('[data-color]').setValue('3')
   await click(second, 'Сохранить')
+  await click(second, 'Далее')
   expect(vi.mocked(saveWicketData).mock.lastCall?.[0].coverStrips).toEqual([{ materialItemId: 10, parameters: [{ attributeId: 5, colorId: 3 }] }])
   await click(second, 'Удалить')
+  await click(second, 'Далее')
   expect(useCalculation().coverStrips.value).toEqual([])
 })
 it('distinguishes same-named materials using typed ready dimensions before selection', async () => {
@@ -178,6 +190,7 @@ it('distinguishes same-named materials using typed ready dimensions before selec
   await wrapper.find('[data-color]').setValue('3')
   await click(wrapper, 'Сохранить')
   await flushPromises()
+  await click(wrapper, 'Далее')
   expect(vi.mocked(saveWicketData).mock.lastCall?.[0].coverStrips).toEqual([{ materialItemId: 11, parameters: [{ attributeId: 5, colorId: 3 }] }])
 })
 
@@ -186,12 +199,11 @@ const pendingPieces = () => [1, 2, 3, 4].map(() => ({ materialItemId: 10, parame
 it('confirms one identical piece while others remain pending and blocks leaving', async () => {
   const calc = useCalculation(); calc.loadFromApi({ orderId: 1, productRowId: 2, modelId: '1', coverStripFrameColor: frame, coverStrips: pendingPieces() }); calc.priceRetail.value = '100'
   const { recalculate } = await import('../../app/api/wicket')
-  vi.mocked(saveWicketData).mockResolvedValueOnce({ lockVersion: 2, coverStripFrameColor: frame, coverStrips: pendingPieces().map((p, i) => i === 1 ? { ...p, frameColorToken: frame.token, requiresColorConfirmation: false } : p) })
   const wrapper = await setup()
   expect(wrapper.text()).toContain(frame.colorName)
   await wrapper.findAll('button').filter(b => b.text() === 'Оставить прежний цвет')[1]!.trigger('click'); await flushPromises()
-  expect(vi.mocked(saveWicketData).mock.lastCall?.[0].coverStrips?.map(p => p.frameColorToken)).toEqual(['a'.repeat(64), frame.token, 'a'.repeat(64), 'a'.repeat(64)])
-  expect(calc.coverStripDrafts.value.map(p => p.requiresColorConfirmation)).toEqual([true, false, true, true])
+  expect(saveWicketData).not.toHaveBeenCalled()
+  expect(wrapper.findAll('button').filter(b => b.text() === 'Оставить прежний цвет')).toHaveLength(3)
   expect(recalculate).not.toHaveBeenCalled()
   expect(await (wrapper.vm as unknown as { validateBeforeLeave(): Promise<boolean> }).validateBeforeLeave()).toBe(false)
   wrapper.unmount()
@@ -206,18 +218,21 @@ it.each([
 it('color change acknowledges only edited card and deletion preserves other tokens', async () => {
   const calc = useCalculation(); calc.loadFromApi({ orderId: 1, productRowId: 2, modelId: '1', coverStripFrameColor: frame, coverStrips: pendingPieces() })
   const wrapper = await setup(); await wrapper.findAll('[data-color]')[2]!.setValue('3'); await flushPromises()
-  expect(vi.mocked(saveWicketData).mock.lastCall?.[0].coverStrips?.map(p => p.frameColorToken)).toEqual(['a'.repeat(64), 'a'.repeat(64), frame.token, 'a'.repeat(64)])
+  expect(saveWicketData).not.toHaveBeenCalled()
+  expect(wrapper.findAll('button').filter(b => b.text() === 'Оставить прежний цвет')).toHaveLength(3)
   await wrapper.findAll('button').filter(b => b.text() === 'Удалить')[0]!.trigger('click'); await flushPromises()
-  expect(vi.mocked(saveWicketData).mock.lastCall?.[0].coverStrips?.map(p => p.frameColorToken)).toEqual(['a'.repeat(64), frame.token, 'a'.repeat(64)])
+  expect(saveWicketData).not.toHaveBeenCalled()
+  expect(wrapper.findAll('button').filter(b => b.text() === 'Оставить прежний цвет')).toHaveLength(2)
   for (let i = 0; i < 3; i++) await click(wrapper, 'Удалить')
-  expect(calc.coverStripDrafts.value).toEqual([]); wrapper.unmount()
+  expect(wrapper.findAll('[data-cover-strip-row]')).toHaveLength(0)
+  expect(saveWicketData).not.toHaveBeenCalled(); wrapper.unmount()
 })
 it('retains pending canonical state after stale confirmation and blocks leaving', async () => {
   const calc = useCalculation(); const piece = pendingPieces()[0]!
   calc.loadFromApi({ orderId: 1, productRowId: 2, modelId: '1', coverStripFrameColor: frame, coverStrips: [piece] })
   const newest = { ...frame, token: 'c'.repeat(64), colorName: 'Ещё один цвет' }
   vi.mocked(saveWicketData).mockResolvedValue({ lockVersion: 3, coverStripFrameColor: newest, coverStrips: [piece] })
-  const wrapper = await setup(); await click(wrapper, 'Оставить прежний цвет')
+  const wrapper = await setup(); await click(wrapper, 'Оставить прежний цвет'); await click(wrapper, 'Далее')
   expect(calc.coverStripDrafts.value[0]?.requiresColorConfirmation).toBe(true)
   expect(wrapper.text()).toContain('Ещё один цвет')
   expect(await (wrapper.vm as unknown as { validateBeforeLeave(): Promise<boolean> }).validateBeforeLeave()).toBe(false)
@@ -227,11 +242,11 @@ it('does not overwrite newer draft color with an earlier canonical save response
   const calc = useCalculation(); calc.loadFromApi({ orderId: 1, productRowId: 2, modelId: '1', coverStripFrameColor: frame, coverStrips: [pendingPieces()[0]!] })
   let release!: (value: import('../../app/api/wicket.types').WicketRootMutationResponse) => void
   vi.mocked(saveWicketData).mockImplementationOnce(() => new Promise(resolve => { release = resolve }))
-  const wrapper = await setup(); await click(wrapper, 'Оставить прежний цвет')
+  const wrapper = await setup(); await click(wrapper, 'Оставить прежний цвет'); await click(wrapper, 'Далее')
   await wrapper.find('[data-color]').setValue('3'); await flushPromises()
   release({ lockVersion: 2, coverStripFrameColor: frame, coverStrips: [{ ...pendingPieces()[0]!, frameColorToken: frame.token, requiresColorConfirmation: false }] }); await flushPromises()
   expect(vi.mocked(saveWicketData).mock.lastCall?.[0].coverStrips?.[0]?.parameters[0]?.colorId).toBe(3)
-  expect(calc.coverStripDrafts.value[0]?.parameters[0]?.colorId).toBe(3)
+  expect((wrapper.find('[data-color]').element as HTMLSelectElement).value).toBe('3')
   wrapper.unmount()
 })
 it('rechecks canonical review requirements returned during the leave save', async () => {

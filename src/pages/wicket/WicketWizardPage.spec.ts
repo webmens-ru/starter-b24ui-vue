@@ -160,7 +160,7 @@ describe('WicketWizardPage guarded navigation', () => {
     mocks.getLocks.mockResolvedValue({ items: [] })
   })
 
-  it('recalculates on Next and Back even when no price exists yet', async () => {
+  it('recalculates on Next and keeps that price on Back without a request', async () => {
     guard.mockReturnValue(true)
     mocks.recalculate.mockResolvedValue({ priceDealer: '100', priceRetail: '150' })
     const wrapper = mountNavigationPage()
@@ -175,7 +175,8 @@ describe('WicketWizardPage guarded navigation', () => {
     expect(useCalculation().priceRetail.value).toBe('150')
     await wrapper.get('[data-testid="back"]').trigger('click')
     await flushPromises()
-    expect(mocks.recalculate).toHaveBeenCalledTimes(2)
+    expect(mocks.recalculate).toHaveBeenCalledTimes(1)
+    expect(useCalculation().priceRetail.value).toBe('150')
     wrapper.unmount()
   })
 
@@ -207,6 +208,9 @@ describe('WicketWizardPage guarded navigation', () => {
     await wrapper.get('[data-testid="next"]').trigger('click')
     await flushPromises()
     await wrapper.get('[data-testid="back"]').trigger('click')
+    await flushPromises()
+    expect(mocks.recalculate).toHaveBeenCalledTimes(1)
+    await wrapper.get('[data-testid="next"]').trigger('click')
     await flushPromises()
     resolveOld({ priceDealer: '100', priceRetail: '150' })
     await flushPromises()

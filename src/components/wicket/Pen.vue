@@ -6,11 +6,12 @@ import MaterialSortHeader from './shared/MaterialSortHeader.vue'
 import ColorSelectMenu from './shared/ColorSelectMenu.vue'
 import ColorSwatch from './shared/ColorSwatch.vue'
 import { numericMaterialValue, useMaterialTableSort } from './shared/materialTableSort'
-import { computed, onMounted, reactive, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, reactive, ref, toRef } from 'vue'
 import { participantRoleLabel } from '../../app/participantRoles'
 import { useCalculation } from '../../composables/useCalculation'
 import { getAdditionalPens, saveWicketData, recalculate } from '../../app/api/wicket'
 import ImageViewer from './ImageViewer.vue'
+import { useWicketStepDraft } from './wicketStepDraft'
 import { createStepLeaveAttempt } from './stepLeaveAttempt'
 import { ADDITIONAL_PEN_MODES, additionalPenModeHasNote, appendAdditionalPenSideSummary, type AdditionalPenMode } from './additionalPenModes'
 
@@ -206,17 +207,25 @@ function capturePersistedSelection(): () => void {
   }
 }
 let revision = 0
-let saveQueue: Promise<boolean> = Promise.resolve(true)
-// Each queued operation reads the entire latest selection after the preceding request finishes.
-function save(): Promise<boolean> {
-  const operation = saveQueue.then(async () => {
-    const invalid = validationError()
-    if (invalid) return false
+const saving = ref(false)
+const context = calc.getCurrentProductRowContext()
+let mounted = true
+onBeforeUnmount(() => { mounted = false })
+function isCurrent(): boolean {
+  const active = calc.getCurrentProductRowContext()
+  return mounted && active.orderId === context.orderId && active.productRowId === context.productRowId
+    && active.modelId === context.modelId
+}
+
+async function save(): Promise<boolean> {
+  if (!isCurrent() || saving.value || validationError()) return false
+  let persisted = false
+  saving.value = true
+  try {
+    const basePayload = calc.getBaseSavePayload()
     const restorePersistedSelection = capturePersistedSelection()
-    let persisted = false
     syncFields()
-    try {
-      await saveWicketData({ ...calc.getBaseSavePayload(),
+    const payload = { ...basePayload,
         additionalPenSidesConfigured: 1,
         additionalPenStreetMode: calc.additionalPenStreetMode.value,
         additionalPenYardMode: calc.additionalPenYardMode.value,
@@ -229,29 +238,40 @@ function save(): Promise<boolean> {
         isTherePen: calc.isTherePen.value,
         penProvided: calc.penProvided.value || null,
         penInstalled: calc.penInstalled.value || null,
-        additionalPenMaterialItemId: null, penColorId: null })
-      persisted = true
-      if (calc.priceRetail.value && !incompleteCatalog.value) {
-        const result = await recalculate({ orderId: Number(calc.number.value), productRowId: calc.getCurrentProductRowContext().productRowId, productType: calc.productType.value, model: calc.model.value, modelId: calc.modelId.value })
-        calc.updatePriceBlock(result.priceDealer, result.priceRetail)
-      }
-      error.value = ''
-      return true
-    } catch {
-      if (!persisted) restorePersistedSelection()
-      error.value = persisted
-        ? 'Ручки сохранены, но не удалось обновить цену. Повторите попытку.'
-        : 'Не удалось сохранить ручки. Повторите попытку.'
-      return false
+        additionalPenMaterialItemId: null, penColorId: null }
+    const commit = capturePersistedSelection()
+    restorePersistedSelection()
+    await saveWicketData(payload)
+    if (!isCurrent()) return false
+    commit()
+    persisted = true
+    if (calc.priceRetail.value && !incompleteCatalog.value) {
+      const result = await recalculate({ ...context, productType: calc.productType.value, model: calc.model.value })
+      if (!isCurrent()) return false
+      calc.updatePriceBlock(result.priceDealer, result.priceRetail)
     }
-  })
-  saveQueue = operation
-  return operation
+    error.value = ''
+    return true
+  } catch {
+    if (isCurrent()) error.value = persisted
+      ? 'Ручки сохранены, но не удалось обновить цену. Повторите попытку.'
+      : 'Не удалось сохранить ручки. Повторите попытку.'
+    return false
+  } finally {
+    saving.value = false
+  }
 }
+const draftFields = Object.fromEntries(sides.flatMap(side => ([
+  'id', 'colorId', 'mode', 'note', 'touched',
+] as const).map(field => [`${side.code}.${field}`, toRef(side, field)])))
+const draft = useWicketStepDraft(context,
+  props.configuration ? 'page10' : props.catalogSide === 'yard' ? 'page_pen_catalog_yard' : 'page_pen_catalog',
+  draftFields,
+)
+
 function changed() {
   revision++
   error.value = ''
-  if (!props.configuration && !validationError()) void save()
 }
 function soleCatalogColor(pen?: PenItem) {
   return pen?.mountingType === 'threaded' && !pen.canUseFrameColor && pen.colors.length === 1
@@ -298,18 +318,23 @@ async function validateAndSave(): Promise<boolean> {
   let currentRevision: number
   do {
     currentRevision = revision
+    const values = draft.snapshot()
     if (!await save()) return false
+    draft.confirmed(values)
     // Edits made during a request must also finish before navigation.
   } while (currentRevision !== revision)
   return true
 }
 const { validateBeforeLeave: checkSelection, next: continueToNext } = createStepLeaveAttempt(validateAndSave, () => emit('next'))
 defineExpose({
-  validateBeforeLeave: (direction?: 'back' | 'forward') => direction === 'back' ? true : checkSelection(),
+  validateBeforeLeave: (direction?: 'back' | 'forward') => !saving.value && (direction === 'back' || (direction === 'forward' ? !draft.hasChanges() : checkSelection())),
 })
 onMounted(async () => {
   calc.setActivePage(props.configuration ? 'page10' : props.catalogSide === 'yard' ? 'page_pen_catalog_yard' : 'page_pen_catalog')
-  if (props.configuration) return
+  if (props.configuration) {
+    draft.restore()
+    return
+  }
   try {
     penItems.value = (await getAdditionalPens(calc.modelId.value)).items
     sides.forEach((side, index) => {
@@ -319,7 +344,10 @@ onMounted(async () => {
       if (color) side.colorId = color.id
       else if (pen?.mountingType === 'threaded' && pen.canUseFrameColor && !pen.colors.length) side.colorId = null
     })
-  } catch { loadFailed.value = true } finally { loading.value = false }
+  } catch { loadFailed.value = true } finally {
+    if (!loadFailed.value) draft.restore()
+    loading.value = false
+  }
 })
 </script>
 
@@ -328,7 +356,7 @@ onMounted(async () => {
     <div class="sticky-header-fill sticky top-0 z-10 pb-2 bg-gray-50 border-b border-gray-200 flex items-center justify-between flex-wrap gap-2">
       <B24Button label="Назад" color="air-secondary" @click="emit('back')" />
       <span class="text-2xl font-bold flex-1 text-center">{{ configuration ? 'Дополнительные ручки' : catalogTitle }}</span>
-      <B24Button label="Далее" :disabled="!!validationError()" color="air-secondary" @click="continueToNext" />
+      <B24Button label="Далее" :disabled="saving || !!validationError()" color="air-secondary" @click="continueToNext" />
     </div>
     <p v-if="legacyPending && !legacyResolved" role="status">Ранее выбрана одна ручка без указания стороны: {{ legacyDescription }}. Выберите сторону или укажите «Не требуется» с обеих сторон.</p>
     <p v-if="error" class="text-sm text-red-600" role="alert">{{ error }}</p>

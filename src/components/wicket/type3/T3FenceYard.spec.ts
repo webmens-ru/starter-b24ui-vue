@@ -4,7 +4,7 @@ import FillingAppearanceFields from '../shared/FillingAppearanceFields.vue'
 import { flushPromises, mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { beforeEach, expect, it, vi } from 'vitest'
-import { getFenceGapOptions, getFenceTable, saveWicketData } from '../../../app/api/wicket'
+import { getFillingAppearanceOptions, getFenceGapOptions, getFenceTable, saveWicketData } from '../../../app/api/wicket'
 import { useCalculation } from '../../../composables/useCalculation'
 import T3FenceYard from './T3FenceYard.vue'
 vi.mock('../../../app/api/wicket', async original => ({
@@ -13,6 +13,10 @@ vi.mock('../../../app/api/wicket', async original => ({
   getFenceTable: vi.fn(), getFenceGapOptions: vi.fn(), saveWicketData: vi.fn(),
 }))
 beforeEach(() => {
+  sessionStorage.clear()
+  vi.mocked(getFillingAppearanceOptions).mockReset().mockResolvedValue({
+    manufacturers: [], colors: [{ id: 8, name: 'Сохранённый цвет', hex: '#123456', image: null }],
+  })
   setActivePinia(createPinia())
   const calc = useCalculation(); calc.reset()
   calc.orderId.value = calc.number.value = 42; calc.productRowId.value = 7; calc.modelId.value = '3'
@@ -29,6 +33,7 @@ it('filters the complete server-side catalog to the facade width and saves inher
   expect(wrapper.findAll('span').some(span => span.text() === 'Ширина штакетника')).toBe(false)
   expect(wrapper.findAll('span').some(span => span.text() === 'Форма')).toBe(true)
   await wrapper.get('tbody input').setValue(true); await flushPromises()
+  expect(await wrapper.vm.validateBeforeLeave()).toBe(true)
   expect(saveWicketData).toHaveBeenLastCalledWith(expect.objectContaining({ idYard: 2, widthFenceYard: '100', layingYardCode: 'gap', gapYardMm: 28, numberOfSticksYard: 7 }))
   expect(useCalculation().gapYardMm.value).toBe(28)
 })
@@ -38,12 +43,14 @@ it('allows another width in butt mode and calculates its own count', async () =>
   const wrapper = page(); await flushPromises()
   expect(getFenceTable).toHaveBeenLastCalledWith('3', expect.objectContaining({ widthFence: [] }), 1)
   await wrapper.get('tbody input').setValue(true); await flushPromises()
+  expect(await wrapper.vm.validateBeforeLeave()).toBe(true)
   expect(saveWicketData).toHaveBeenLastCalledWith(expect.objectContaining({ widthFenceYard: '120', layingYardCode: 'butt', gapYardMm: 0, numberOfSticksYard: 6 }))
 })
 it('retries inherited layout after a failed material save', async () => {
   vi.mocked(saveWicketData).mockRejectedValueOnce(new Error('network'))
   const wrapper = page(); await flushPromises()
   await wrapper.get('tbody input').setValue(true); await flushPromises()
+  expect(await wrapper.vm.validateBeforeLeave()).toBe(false)
   expect(wrapper.text()).toContain('Не удалось сохранить материал')
   expect(await wrapper.vm.validateBeforeLeave()).toBe(true)
   expect(useCalculation().layingYardCode.value).toBe('gap')
@@ -59,6 +66,7 @@ it('keeps the required yard material and its inherited layout selected', async (
   const wrapper = page(); await flushPromises()
   const checkbox = wrapper.get<HTMLInputElement>('tbody input')
   await checkbox.setValue(true); await flushPromises()
+  expect(await wrapper.vm.validateBeforeLeave()).toBe(true)
   const id = useCalculation().idYard.value
   const saves = vi.mocked(saveWicketData).mock.calls.length
   expect(id).toBeTruthy()
@@ -78,10 +86,12 @@ it('uses profile metadata independently of captions and clears a previous overla
   await flushPromises()
   await wrapper.findAll('tbody input')[0]!.setValue(true)
   await flushPromises()
+  expect(await wrapper.vm.validateBeforeLeave()).toBe(true)
   expect(calc.reliefYardImage.value).toBe('/profile.png')
   expect(calc.thicknessYard.value).toBe('100')
   await wrapper.findAll('tbody input')[1]!.setValue(true)
   await flushPromises()
+  expect(await wrapper.vm.validateBeforeLeave()).toBe(true)
   expect(calc.reliefYardImage.value).toBe('')
   wrapper.unmount()
 })
@@ -102,6 +112,8 @@ it('places the full-width color field directly below the restored row and persis
   expect(appearanceCell?.parentElement).toBe(wrapper.get('tbody tr.selected').element.nextElementSibling)
   appearance.vm.$emit('change')
   await flushPromises()
+  expect(saveWicketData).not.toHaveBeenCalled()
+  expect(await wrapper.vm.validateBeforeLeave()).toBe(true)
   expect(saveWicketData).toHaveBeenLastCalledWith(expect.objectContaining({ colorYardId: 8, colorYard: 'Сохранённый цвет' }))
   wrapper.unmount()
 })
@@ -118,6 +130,7 @@ it('inherits manufacturer FK and caption from the selected material and hides ma
   const inputs = wrapper.findAll('tbody input')
   await inputs[inputs.length - 1]!.setValue(true)
   await flushPromises()
+  expect(await wrapper.vm.validateBeforeLeave()).toBe(true)
   expect(calc.manufacturerYardId.value).toBe(37)
   expect(calc.materialSupplierYard.value).toBe('Переименовано')
   expect(saveWicketData).toHaveBeenLastCalledWith(expect.objectContaining({ manufacturerYardId: 37, materialSupplierYard: 'Переименовано' }))
@@ -147,7 +160,7 @@ it('locks the exact facade material for a double-sided gap while keeping appeara
   })
   const w = page()
   await flushPromises()
-  expect(c.idYard.value).toBe(2)
+  expect(c.idYard.value).toBe('')
   expect(c.colorYardId.value).toBe(8)
   expect(w.get('th[aria-sort="descending"] button').attributes('data-material-sort')).toBe('selected')
   const material = w.get('tbody tr:first-child.selected')
@@ -158,7 +171,7 @@ it('locks the exact facade material for a double-sided gap while keeping appeara
   const lockedFilter = w.getComponent({ name: 'MaterialFilterMenu' })
   expect(lockedFilter.props('disabled')).toBe(true)
   expect(lockedFilter.props('modelValue')).toEqual(['2'])
-  expect(c.idYard.value).toBe(2)
+  expect(c.idYard.value).toBe('')
   const appearance = w.getComponent(FillingAppearanceFields)
   expect(material.element.nextElementSibling?.contains(appearance.element)).toBe(true)
   expect(appearance.props('fullWidth')).toBe(true)
@@ -166,6 +179,8 @@ it('locks the exact facade material for a double-sided gap while keeping appeara
   expect(appearance.element.parentElement?.classList.contains('md:grid-cols-2')).toBe(true)
   w.getComponent(T3FenceEdge).getComponent(ColorSelectMenu).vm.$emit('update:modelValue', 8)
   await flushPromises()
+  expect(saveWicketData).not.toHaveBeenCalled()
+  expect(await w.vm.validateBeforeLeave()).toBe(true)
   expect(c.fenceEdgeYardId.value).toBe(8)
   expect(c.idYard.value).toBe(2)
   w.unmount()

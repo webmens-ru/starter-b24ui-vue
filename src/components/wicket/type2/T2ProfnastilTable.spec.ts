@@ -16,6 +16,7 @@ const Select = defineComponent({ name: 'B24SelectMenu', props: ['modelValue', 'i
 const row = { id: 17, manufacturerId: 71, manufacturerName: 'Поставщик', profileTypeId: 901, typeOfCoatingId: 707, name: 'Любая подпись', material: 'Другой профиль', typeOfCoating: 'Другое покрытие', thickness: 0.45, drawingProfile: { kind: 'c8' as const }, drawingProfileProblem: null }
 
 beforeEach(() => {
+  sessionStorage.clear()
   setActivePinia(createPinia()); vi.clearAllMocks()
   const calc = useCalculation(); calc.reset()
   calc.orderId.value = 42; calc.productRowId.value = 7; calc.modelId.value = '2'
@@ -42,6 +43,8 @@ it.each(['facade', 'yard'] as const)('uses the shared table for %s and saves mat
   expect(saveWicketData).not.toHaveBeenCalled()
   wrapper.findAllComponents(Select).slice(-1)[0]!.vm.$emit('update:modelValue', 603)
   await flushPromises()
+  expect(saveWicketData).not.toHaveBeenCalled()
+  expect(await wrapper.vm.validate()).toBe(true)
   expect(saveWicketData).toHaveBeenLastCalledWith(expect.objectContaining(side === 'facade'
     ? { idFacade: 17, colorFacadeId: 603, manufacturerFacadeId: 71 } : { idYard: 17, colorYardId: 603, manufacturerYardId: 71 }))
   expect(side === 'facade' ? calc.idYard.value : calc.idFacade.value).toBe(99)
@@ -58,9 +61,12 @@ it.each(['facade', 'yard'] as const)('clears only the repaired %s diagnostic whe
   await flushPromises()
   await wrapper.get('tbody input').setValue(true)
   await flushPromises()
-  expect(calc.materialSelectionProblems.value.map(problem => problem.side)).toEqual([side === 'facade' ? 'yard' : 'facade'])
+  expect(calc.materialSelectionProblems.value.map(problem => problem.side)).toEqual(['facade', 'yard'])
   wrapper.findAllComponents(Select).slice(-1)[0]!.vm.$emit('update:modelValue', 603)
   await flushPromises()
+  expect(saveWicketData).not.toHaveBeenCalled()
+  expect(await wrapper.vm.validate()).toBe(true)
+  expect(calc.materialSelectionProblems.value.map(problem => problem.side)).toEqual([side === 'facade' ? 'yard' : 'facade'])
   expect(saveWicketData).toHaveBeenCalled()
   wrapper.unmount()
 })

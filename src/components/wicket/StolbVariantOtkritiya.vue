@@ -13,6 +13,7 @@ import {
 import type { JumperOption, OpeningOption, PipeOption } from '../../app/api/wicket'
 import { parsePipeProfileDescriptor, type PipeProfileDescriptor, type PipeProfileProblem } from '../../app/api/pipeProfiles'
 import { parseOpeningOrientation } from './openingOrientation'
+import { useWicketStepDraft } from './wicketStepDraft'
 import { createStepLeaveAttempt } from './stepLeaveAttempt'
 import { clearedGeometryLaying, acknowledgeGeometryLayingReset, canonicalGeometryNumber } from './geometryFillingReset'
 
@@ -88,7 +89,6 @@ async function loadOpeningOptions() {
     if (!isCurrent()) return
     availableOpeningOptions.value = response.options
     openingCatalogProblems.value = response.problems
-    if (selectedOpening.value) syncOpeningFields()
   } catch {
     openingLoadError.value = 'Не удалось загрузить варианты открытия. Повторите загрузку страницы.'
   } finally {
@@ -116,6 +116,10 @@ const jumperProblem = computed(() => {
 })
 const sortamentOptions       = ref<PipeOption[]>([])
 const assortmentJumperId      = ref<string>('')
+const draft = useWicketStepDraft(context, 'page5', {
+  postsChoice, specialPostsNote, stolbId, openingOptionId, peremichkaPolozheniyeId, assortmentJumperId,
+})
+const correctedPostsPresence = ref(false)
 
 // Формат для B24SelectMenu: { id, label }
 function pipeItems(options: PipeOption[], id: string, name: string) {
@@ -220,73 +224,32 @@ async function loadSortamentOptions(): Promise<boolean> {
 }
 
 // ─── Обработчики ─────────────────────────────────────────────────────────────
-async function onNalichieChange() {
-  if (!isCurrent()) return
-  ++editVersion
-  calc.postsPresenceProblem.value = null
+function onNalichieChange() {
+  correctedPostsPresence.value = true
   specialPostsNote.value = ''
   postsNoteError.value = false
-  syncPostFields()
-  await save()
-}
-
-async function onStolbChange() {
-  if (!isCurrent()) return
-  ++editVersion
-  syncPostFields()
-  await save()
 }
 
 async function onOpeningOptionChange() {
   if (!isCurrent() || openingOptionId.value === null || openingProblem.value) return
-  if (canonicalGeometryNumber(openingOptionId.value) === canonicalGeometryNumber(calc.openingOptionId.value)) return
-  const version = ++editVersion
-  syncOpeningFields()
   ++sortamentRequestVersion
   sortamentLoading.value = false
   sortamentError.value = ''
   assortmentJumperId.value = ''
-  peremichkaOptions.value    = []
-  sortamentOptions.value     = []
-  calc.peremichkaPolozheniyeId.value   = ''
-  calc.peremichkaPolozheniyeName.value = ''
-  calc.jumperPlacement.value = null
-  calc.jumperPlacementProblem.value = null
-  calc.assortmentJumperId.value         = null
-  calc.jumperProfile.value = null
-  calc.jumperProfileProblem.value = null
-  calc.peremichkaSortamentName.value   = null
+  peremichkaOptions.value = []
+  sortamentOptions.value = []
   peremichkaPolozheniyeId.value = ''
-  if (!await loadPolozhenieOptions(openingOptionId.value)) return
-  await save(version)
+  await loadPolozhenieOptions(openingOptionId.value)
 }
 
 async function onPolozhenieChange() {
   if (!isCurrent()) return
-  if (canonicalGeometryNumber(peremichkaPolozheniyeId.value) === canonicalGeometryNumber(calc.peremichkaPolozheniyeId.value)) return
-  const version = ++editVersion
-  if (selectedJumper.value?.placement === calc.jumperPlacement.value) {
-    syncJumperFields()
-    await save(version)
-    return
-  }
   ++sortamentRequestVersion
   sortamentLoading.value = false
   sortamentError.value = ''
   sortamentOptions.value = []
   assortmentJumperId.value = ''
-  syncJumperFields()
-  if (showSortament.value) {
-    if (!await loadSortamentOptions()) return
-  }
-  await save(version)
-}
-
-async function onSortamentChange() {
-  if (!isCurrent()) return
-  ++editVersion
-  syncJumperFields()
-  await save()
+  if (showSortament.value) await loadSortamentOptions()
 }
 
 // ─── Синхронизация + сохранение ──────────────────────────────────────────────
@@ -358,7 +321,7 @@ function selectionProblem(): string {
   return openingProblem.value || (openingOptionId.value === null ? '' : jumperProblem.value)
     || (postsChoice.value === 1 ? (stolbLoading.value ? 'Загружаем варианты труб для столбов.' : stolbError.value) : '')
     || (showSortament.value ? (sortamentLoading.value ? 'Загружаем варианты труб для перемычки.' : sortamentError.value) : '')
-    || calc.postsPresenceProblem.value?.message || ''
+    || (correctedPostsPresence.value ? '' : calc.postsPresenceProblem.value?.message) || ''
 }
 
 function isComplete(): boolean {
@@ -378,8 +341,8 @@ function geometry(): string {
   ])
 }
 let savedGeometry = ''
-watch([postsChoice, stolbId, openingOptionId, peremichkaPolozheniyeId, assortmentJumperId], () => {
-  if (geometryReady && isCurrent() && geometry() !== savedGeometry) calc.markFillingForRecalculation()
+watch([postsChoice, specialPostsNote, stolbId, openingOptionId, peremichkaPolozheniyeId, assortmentJumperId], () => {
+  if (geometryReady && isCurrent()) ++editVersion
 }, { flush: 'sync' })
 
 async function save(version = editVersion): Promise<boolean> {
@@ -391,23 +354,20 @@ async function save(version = editVersion): Promise<boolean> {
     saveError.value = problem
     return false
   }
-  syncCalcFields()
-  buildBlock()
   const requestGeometry = geometry()
   const clearLaying = String(calc.modelId.value) === '3' && requestGeometry !== savedGeometry
-  if (clearLaying) calc.markFillingForRecalculation()
   saving.value = true
 
   try {
     await saveWicketData({
       ...calc.getBaseSavePayload(),
-      ...(calc.hasStolby.value === null ? {} : { hasStolby: calc.hasStolby.value }),
-      specialPostsConfiguration: calc.specialPostsConfiguration.value ? 1 : 0,
-      specialPostsNote: calc.specialPostsNote.value || null,
-      stolbId:                  calc.stolbId.value || null,
-      openingOptionId:         calc.openingOptionId.value,
-      peremichkaPolozheniyeId:   calc.peremichkaPolozheniyeId.value || null,
-      assortmentJumperId:        calc.assortmentJumperId.value,
+      ...(effectivePosts.value === null ? {} : { hasStolby: effectivePosts.value }),
+      specialPostsConfiguration: postsChoice.value === 'special' ? 1 : 0,
+      specialPostsNote: effectivePosts.value === 0 ? specialPostsNote.value.trim() || null : null,
+      stolbId: postsChoice.value === 1 ? stolbId.value || null : null,
+      openingOptionId: openingOptionId.value,
+      peremichkaPolozheniyeId: peremichkaPolozheniyeId.value || null,
+      assortmentJumperId: showSortament.value ? assortmentJumperId.value || null : null,
       ...(clearLaying ? clearedGeometryLaying : {}),
     })
   } catch (e) {
@@ -419,8 +379,14 @@ async function save(version = editVersion): Promise<boolean> {
   }
 
   if (!isCurrent() || version !== editVersion) return false
+  syncCalcFields()
+  if (correctedPostsPresence.value) calc.postsPresenceProblem.value = null
+  buildBlock()
   savedGeometry = requestGeometry
-  if (clearLaying) acknowledgeGeometryLayingReset(calc)
+  if (clearLaying) {
+    calc.markFillingForRecalculation()
+    acknowledgeGeometryLayingReset(calc)
+  }
   if (calc.priceRetail.value && isComplete()) {
     try {
       const result = await recalculate({
@@ -449,13 +415,16 @@ async function validateAndSave(): Promise<boolean> {
   if (postsNoteError.value) return false
   submitted.value = true
   if (!stepValid.value) return false
-  return await save()
+  const values = draft.snapshot()
+  const saved = await save()
+  if (saved) draft.confirmed(values)
+  return saved
 }
 
 const leaveAttempt = createStepLeaveAttempt(validateAndSave, () => emit('next'))
 const { validateBeforeLeave, next: handleNext } = leaveAttempt
 
-defineExpose({ validateBeforeLeave })
+defineExpose({ validateBeforeLeave: (direction?: 'back' | 'forward') => direction === 'back' || (direction === 'forward' ? !draft.hasChanges() : validateBeforeLeave()) })
 
 // ─── Монтирование ────────────────────────────────────────────────────────────
 onMounted(async () => {
@@ -475,6 +444,9 @@ onMounted(async () => {
   }
 
   savedGeometry = geometry()
+  const savedPosts = postsChoice.value
+  draft.restore()
+  correctedPostsPresence.value = postsChoice.value !== savedPosts
   geometryReady = true
   await Promise.all([loadStolbOptions(), loadOpeningOptions()])
   if (!isCurrent() || mountingVersion !== editVersion) return
@@ -486,7 +458,10 @@ onMounted(async () => {
     }
   }
   if (!isCurrent() || mountingVersion !== editVersion) return
-  syncPipeProfiles()
+  if (!draft.hasChanges()) {
+    if (selectedOpening.value) syncOpeningFields()
+    syncPipeProfiles()
+  }
 })
 </script>
 
@@ -567,7 +542,7 @@ onMounted(async () => {
               :items="stolbSelectItems"
               placeholder="Выберите столб"
               class="w-full"
-              @update:model-value="onStolbChange"
+
             />
           </div>
         </div>
@@ -639,7 +614,7 @@ onMounted(async () => {
               :items="sortamentSelectItems"
               placeholder="Выберите трубу"
               class="w-full"
-              @update:model-value="onSortamentChange"
+
             />
           </div>
         </div>

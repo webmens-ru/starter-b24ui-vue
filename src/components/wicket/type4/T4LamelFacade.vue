@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useWicketStepDraft } from '../wicketStepDraft'
 import { selectRequiredTableRow } from '../shared/requiredTableSelection'
 import MaterialSortHeader from '../shared/MaterialSortHeader.vue'
 import { loadMaterialTable, numericMaterialValue, useMaterialTableSort } from '../shared/materialTableSort'
@@ -6,7 +7,7 @@ import '../shared/catalogTable.css'
 import { formatMaterialPrice } from '../shared/materialPrice'
 import { ref, reactive, watch, onMounted, computed } from 'vue'
 import { useCalculation } from '../../../composables/useCalculation'
-import { getLamelTable, saveWicketData, recalculate, type LamelRow, type SidingPagination } from '../../../app/api/wicket'
+import { getLamelTable, saveWicketData, type LamelRow, type SidingPagination } from '../../../app/api/wicket'
 import ColorSelectMenu from '../shared/ColorSelectMenu.vue'
 import MaterialFilterMenu from '../shared/MaterialFilterMenu.vue'
 import { useLamelNameSearch } from './useLamelNameSearch'
@@ -41,7 +42,6 @@ const rows         = ref<LamelRow[]>([])
 const selectedRow  = ref<LamelRow | null>(null)
 const tableLoading = ref(false)
 const savingSelection = ref(false)
-const selectionSaveFailed = ref(false)
 const pagination   = ref<SidingPagination>({ page: 1, pageSize: 100, totalCount: 0, pageCount: 1 })
 
 let tableRevision = 0
@@ -55,7 +55,7 @@ async function loadTable() {
     const result = await loadMaterialTable(page => getLamelTable(modelId, requestFilters, page), current)
     if (!current()) return
     rows.value        = result.table
-    const selected = result.table.find(row => String(row.id) === String(calc.idFacade.value))
+    const selected = result.table.find(row => String(row.id) === String(draftId.value))
     if (selected) selectedRow.value = selected
     pagination.value  = result.pagination
   } catch (e) {
@@ -73,22 +73,14 @@ watch(filters, () => {
   loadTable()
 }, { deep: true })
 
-// Hydration restores the snapshot without writing it back to the server.
-watch(() => calc.idFacade.value, async () => {
-  if (String(selectedRow.value?.id ?? '') !== String(calc.idFacade.value ?? '')) {
-    selectedRow.value = rows.value.find(row => String(row.id) === String(calc.idFacade.value)) ?? restoreFromCalc()
-    if (selectedRow.value && !selectedRow.value.colors) await loadSelectedPalette()
-  }
-}, { immediate: true })
-
 async function loadSelectedPalette() {
-  const selectedId = calc.idFacade.value
+  const selectedId = draftId.value
   if (!selectedId) return
   try {
     const result = await getLamelTable(calc.modelId.value, {
       companies: [], materials: [], width: [], typeOfCoating: [], colors: [], materialIds: [selectedId],
     }, 1)
-    if (String(calc.idFacade.value) !== String(selectedId)) return
+    if (String(draftId.value) !== String(selectedId)) return
     const selected = result.table.find(row => String(row.id) === String(selectedId))
     if (selected) selectedRow.value = selected
   } catch (error) {
@@ -96,25 +88,26 @@ async function loadSelectedPalette() {
   }
 }
 
+const draftId = ref(calc.idFacade.value)
+const draftColorId = ref(calc.colorFacadeId.value)
+const draft = useWicketStepDraft({ orderId: calc.orderId.value || calc.number.value || 0, productRowId: calc.productRowId.value, modelId: calc.modelId.value },
+  'page2_facade_lamel', { draftId, draftColorId })
 const colorItems = computed(() => {
   const palette = selectedRow.value?.colors ?? []
-  const currentId = calc.colorFacadeId.value
+  const currentId = draftColorId.value
   if (currentId !== null && currentId !== '' && !palette.some(color => String(color.id) === String(currentId))) {
     return [...palette, { id: currentId, label: calc.colorFacade.value || 'Сохранённый цвет', disabled: true }]
   }
   return palette
 })
-const selectedColorId = computed(() => calc.colorFacadeId.value ?? undefined)
+const selectedColorId = computed(() => draftColorId.value ?? undefined)
+const storedColorLabel = computed(() => String(selectedRow.value?.id ?? '') === String(calc.idFacade.value ?? '') ? calc.colorFacade.value : '')
+const colorReady = computed(() => !!storedColorLabel.value || selectedRow.value?.colors?.some(color => String(color.id) === String(draftColorId.value)) === true)
 
-async function selectColor(value: string | number | undefined) {
-  const row = selectedRow.value
-  const color = row?.colors?.find(item => String(item.id) === String(value))
-  if (!row || !color || savingSelection.value) return
-  calc.colorFacadeId.value = color.id
-  calc.colorFacade.value = color.label
-  calc.colorFacadeHex.value = color.hex ?? ''
-  calc.colorFacadeImage.value = color.image ?? ''
-  if (await save(row)) await doRecalculate()
+
+function selectColor(value: string | number | undefined): void {
+  const color = selectedRow.value?.colors?.find(item => String(item.id) === String(value))
+  if (color && !savingSelection.value) draftColorId.value = color.id
 }
 
 function restoreFromCalc(): LamelRow | null {
@@ -142,41 +135,49 @@ function applyDrawingMetadata(row: LamelRow) {
 }
 
 async function save(row: LamelRow): Promise<boolean> {
+  if (savingSelection.value) return false
+  const color = row.colors?.find(item => String(item.id) === String(draftColorId.value))
+  const colorLabel = color?.label ?? (String(row.id) === String(calc.idFacade.value) ? calc.colorFacade.value : '')
+  const concaveSide = row.concaveSideSelectable && String(calc.idFacade.value) === String(row.id) ? calc.lamelConcaveSide.value : 'street'
   savingSelection.value = true
-  selectionSaveFailed.value = false
-  applyDrawingMetadata(row)
-  calc.idFacade.value                = row.id
-  calc.materialSupplierFacade.value = row.company
-  calc.materialFacade.value          = row.material
-  calc.formFacade.value              = ''
-  // width сохраняем в поле thicknessFacade (общая колонка ассортимента)
-  calc.thicknessFacade.value         = String(row.width)
-  calc.typeOfCoatingFacade.value   = row.typeOfCoating
-  // Colour labels are presentation snapshots; the FK is selected independently.
-
-  calc.updateOrCreateBlock('fillingFacade', [
-    { paramCode: 'materialManufacturer', name: 'Производитель материала', value: row.company },
-    { paramCode: 'material', name: 'Материал',                value: row.material },
-    { paramCode: 'lamellaWidth', name: 'Ширина ламели',           value: String(row.width) },
-    { paramCode: 'coating', name: 'Тип покрытия',            value: row.typeOfCoating },
-    { paramCode: 'color', name: 'Цвет',                    value: calc.colorFacade.value },
-  ], 'Заполнение (фасад)')
-
   try {
     await saveWicketData({
       ...calc.getBaseSavePayload(),
       idFacade:                row.id,
-      lamelConcaveSide:         calc.lamelConcaveSide.value,
+      lamelConcaveSide:         concaveSide,
       materialFacadeGlob:     calc.materialFacadeGlob.value,
       materialSupplierFacade: row.company,
       materialFacade:          row.material,
       typeOfCoatingFacade:   row.typeOfCoating,
-      colorFacade:             calc.colorFacade.value,
-      colorFacadeId:           calc.colorFacadeId.value,
+      colorFacade:             colorLabel,
+      colorFacadeId:           draftColorId.value,
     })
+    calc.colorFacadeId.value = draftColorId.value
+    calc.colorFacade.value = colorLabel
+    if (color) {
+      calc.colorFacadeHex.value = color.hex ?? ''
+      calc.colorFacadeImage.value = color.image ?? ''
+    }
+    calc.lamelConcaveSide.value = concaveSide
+    applyDrawingMetadata(row)
+    calc.idFacade.value                = row.id
+    calc.materialSupplierFacade.value = row.company
+    calc.materialFacade.value          = row.material
+    calc.formFacade.value              = ''
+    // width сохраняем в поле thicknessFacade (общая колонка ассортимента)
+    calc.thicknessFacade.value         = String(row.width)
+    calc.typeOfCoatingFacade.value   = row.typeOfCoating
+    // Colour labels are presentation snapshots; the FK is selected independently.
+
+    calc.updateOrCreateBlock('fillingFacade', [
+      { paramCode: 'materialManufacturer', name: 'Производитель материала', value: row.company },
+      { paramCode: 'material', name: 'Материал',                value: row.material },
+      { paramCode: 'lamellaWidth', name: 'Ширина ламели',           value: String(row.width) },
+      { paramCode: 'coating', name: 'Тип покрытия',            value: row.typeOfCoating },
+      { paramCode: 'color', name: 'Цвет',                    value: calc.colorFacade.value },
+    ], 'Заполнение (фасад)')
     return true
   } catch {
-    selectionSaveFailed.value = true
     openModal('Не удалось сохранить заполнение. Нажмите «Далее», чтобы повторить.')
     return false
   } finally {
@@ -184,61 +185,43 @@ async function save(row: LamelRow): Promise<boolean> {
   }
 }
 
-async function doRecalculate() {
-  if (!calc.priceRetail.value) return
-  try {
-    const result = await recalculate({
-      orderId: Number(calc.number.value),
-      productRowId: calc.getCurrentProductRowContext().productRowId,
-      productType:       calc.productType.value,
-      model:              calc.model.value,
-      modelId:           calc.modelId.value,
-    })
-    calc.updatePriceBlock(result.priceDealer, result.priceRetail)
-  } catch (e) {
-    console.error('Ошибка пересчёта:', e)
-  }
-}
-
-async function selectRow(row: LamelRow) {
+function selectRow(row: LamelRow): void {
   if (savingSelection.value) return
-  if (String(calc.idFacade.value) !== String(row.id)) calc.lamelConcaveSide.value = 'street'
-  const current = calc.colorFacadeId.value
-  const validColor = row.colors?.find(color => String(color.id) === String(current))
-  calc.colorFacadeId.value = validColor?.id ?? null
-  calc.colorFacade.value = validColor?.label ?? ''
-  calc.colorFacadeHex.value = validColor?.hex ?? ''
-  calc.colorFacadeImage.value = validColor?.image ?? ''
-  applyDrawingMetadata(row)
+  const validColor = row.colors?.find(color => String(color.id) === String(draftColorId.value))
+  draftColorId.value = validColor?.id ?? null
+  draftId.value = row.id
   selectedRow.value = row
-  calc.idFacade.value = row.id
-  if (!validColor) return
-  if (await save(row)) await doRecalculate()
 }
-
 
 function isSelected(row: LamelRow) {
   return String(selectedRow.value?.id ?? '') === String(row.id)
 }
 
-async function onContinue() {
+async function onContinue(): Promise<void> {
   if (savingSelection.value) return
   if (!selectedRow.value) {
     selectionAttempted.value = true
     return
   }
-  if (!calc.colorFacadeId.value && !calc.colorFacade.value) {
+  if (!colorReady.value) {
     colorAttempted.value = true
     return
   }
-  if (selectionSaveFailed.value && !await save(selectedRow.value)) return
-  calc.lamelConcaveSideSelectable.value = selectedRow.value.concaveSideSelectable === true
+  const values = draft.snapshot()
+  if (!await save(selectedRow.value)) return
+  draft.confirmed(values)
   emit('next')
 }
 
+defineExpose({ validateBeforeLeave: (direction?: 'back' | 'forward') => !savingSelection.value
+  && (direction === 'back' || !draft.hasChanges()) })
+
 onMounted(async () => {
   calc.setActivePage('page2_facade_lamel')
+  draft.restore()
+  selectedRow.value = String(draftId.value) === String(calc.idFacade.value) ? restoreFromCalc() : null
   await loadTable()
+  if (!selectedRow.value?.colors) await loadSelectedPalette()
 })
 
 const columns = [
@@ -272,7 +255,7 @@ const displayedRows = computed(() => {
     <div class="sticky-header-fill sticky top-0 z-10 pb-2 bg-gray-50 border-b border-gray-200 flex items-center justify-between flex-wrap gap-2">
       <B24Button label="Назад"  color="air-secondary" @click="emit('back')" />
       <span class="text-3xl font-bold flex-1 text-center">Заполнение (фасад)</span>
-      <B24Button label="Далее" color="air-secondary" :disabled="(savingSelection) || !selectedRow || (!calc.colorFacadeId.value && !calc.colorFacade.value)" @click="onContinue" />
+      <B24Button label="Далее" color="air-secondary" :disabled="savingSelection || !selectedRow || !colorReady" @click="onContinue" />
     </div>
 
     <div class="flex gap-2 flex-wrap bg-gray-50 py-2 px-1 rounded border border-gray-200">
@@ -325,8 +308,8 @@ const displayedRows = computed(() => {
                 <div class="flex flex-col gap-2">
                   <label class="font-semibold wicket-field-heading">Цвет ламелей</label>
                   <ColorSelectMenu :model-value="selectedColorId" :items="colorItems" :disabled="savingSelection" placeholder="Выберите цвет" @update:model-value="selectColor" />
-                  <p v-if="colorAttempted && (!calc.colorFacadeId.value && !calc.colorFacade.value)" role="alert" class="text-sm text-red-700">Выберите цвет</p>
-                  <p v-if="!selectedColorId && calc.colorFacade.value" class="text-sm text-gray-500">Сохранённый цвет — {{ calc.colorFacade.value }}</p>
+                  <p v-if="colorAttempted && !colorReady" role="alert" class="text-sm text-red-700">Выберите цвет</p>
+                  <p v-if="!selectedColorId && storedColorLabel" class="text-sm text-gray-500">Сохранённый цвет — {{ storedColorLabel }}</p>
                 </div>
               </td>
             </tr>

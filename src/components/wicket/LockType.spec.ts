@@ -42,6 +42,7 @@ describe('LockType', () => {
   let calc: ReturnType<typeof useCalculation>
 
   beforeEach(() => {
+    sessionStorage.clear();
     vi.clearAllMocks()
     setActivePinia(createPinia())
     calc = useCalculation()
@@ -73,7 +74,6 @@ describe('LockType', () => {
 
     finishSave()
     await flushPromises()
-    await next.trigger('click')
     expect(wrapper.emitted('next')).toHaveLength(1)
     expect(wrapper.find('[role="alert"]').exists()).toBe(false)
     wrapper.unmount()
@@ -90,6 +90,8 @@ describe('LockType', () => {
     expect(calc.lockPenColorId.value).toBe(91)
     expect(apiMocks.getPensByLock).not.toHaveBeenCalled()
     await wrapper.findAll('input[type="checkbox"]')[1]!.setValue(true)
+    expect(apiMocks.saveWicketData).not.toHaveBeenCalled()
+    await wrapper.findAll('button').find(button => button.text() === 'Далее')!.trigger('click')
     await flushPromises()
     expect(calc.lockPenMaterialItemId.value).toBeNull()
     expect(calc.lockPenColorId.value).toBeNull()
@@ -128,11 +130,11 @@ describe('LockType', () => {
     await flushPromises()
     expect(first.element.checked).toBe(false)
     expect(second.element.checked).toBe(true)
-    expect(calc.lockSetId.value).toBe(8)
+    expect(calc.lockSetId.value).toBe(7)
 
     await second.setValue(false)
     expect(second.element.checked).toBe(true)
-    expect(calc.lockSetId.value).toBe(8)
+    expect(calc.lockSetId.value).toBe(7)
   })
 
   it('filters by kit name without changing the saved selection', async () => {
@@ -179,6 +181,8 @@ describe('LockType', () => {
     await flushPromises()
 
     await wrapper.find('input[type="checkbox"][value="7"]').setValue(true)
+    expect(apiMocks.saveWicketData).not.toHaveBeenCalled()
+    await wrapper.findAll('button').find(button => button.text() === 'Далее')!.trigger('click')
     await flushPromises()
 
     expect(wrapper.text()).not.toContain('Корпус чёрный')
@@ -302,6 +306,8 @@ describe('LockType', () => {
     apiMocks.recalculate.mockClear()
 
     await wrapper.find('input[type="checkbox"][value="8"]').setValue(true)
+    expect(apiMocks.saveWicketData).not.toHaveBeenCalled()
+    await wrapper.findAll('button').find(button => button.text() === 'Далее')!.trigger('click')
     await flushPromises()
 
     expect(calc.lockSetId.value).toBe(7)
@@ -309,7 +315,7 @@ describe('LockType', () => {
     expect(calc.lockPenId.value).toBeNull()
     expect(calc.lockPenColorId.value).toBeNull()
     expect(calc.lockPenColor.value).toBe('')
-    expect(wrapper.find('input[type="checkbox"][value="7"]:checked').exists()).toBe(true)
+    expect(wrapper.find('input[type="checkbox"][value="8"]:checked').exists()).toBe(true)
     expect(apiMocks.getPensByLock).not.toHaveBeenCalled()
     expect(apiMocks.saveWicketData).toHaveBeenCalledTimes(1)
     expect(apiMocks.recalculate).not.toHaveBeenCalled()

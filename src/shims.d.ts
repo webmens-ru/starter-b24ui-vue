@@ -25,6 +25,7 @@ declare global {
 
   interface Window {
     _ACCESS_TOKEN_: string;
+    _WICKET_DRAFT_OWNER_?: string;
     _PARAMS_: {
       placement: string;
       placementOptions: TPlacementOptions;

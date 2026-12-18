@@ -15,11 +15,9 @@ import {
 } from '../../../app/api/wicket'
 import ProfnastilMaterialTable from '../shared/ProfnastilMaterialTable.vue'
 import { hasRequiredFillingColor } from '../shared/fillingColorValidation'
-import {
-  createFillingAppearanceSaveCoordinator,
-  restoreFillingAppearance,
-} from '../shared/fillingAppearanceState'
 import { createStepLeaveAttempt } from '../stepLeaveAttempt'
+
+import { useWicketStepDraft } from '../wicketStepDraft'
 
 const emit = defineEmits<{
   (e: 'next'): void
@@ -30,15 +28,6 @@ const calc = useCalculation()
 
 const colorAttempted = ref(false)
 const selectionAttempted = ref(false)
-const showModal  = ref(false)
-const modalTitle = ref('Внимание')
-const modalMsg   = ref('')
-
-function openModal(msg: string, title = 'Внимание') {
-  modalTitle.value = title
-  modalMsg.value   = msg
-  showModal.value  = true
-}
 
 const filters = reactive({
   profnastilForm: [] as string[],
@@ -64,9 +53,19 @@ const pagination   = ref<SidingPagination>({ page: 1, pageSize: 100, totalCount:
 const colors       = ref<ProfnastilColorOption[]>([])
 const colorLoading = ref(false)
 const selectedColorId = ref<number | null>(null)
-const appearanceSave = createFillingAppearanceSaveCoordinator(calc, 'facade')
-const appearanceSaving = appearanceSave.saving
-const appearanceSaveFailed = appearanceSave.failed
+const appearanceSaving = ref(false)
+const appearanceSaveFailed = ref(false)
+const selectedId = ref<string | null>(null)
+const colorSelection = {
+  id: ref(calc.colorFacadeId.value),
+  name: ref(calc.colorFacade.value),
+  hex: ref(calc.colorFacadeHex.value),
+  image: ref(calc.colorFacadeImage.value),
+}
+const draft = useWicketStepDraft(calc.getCurrentProductRowContext(), 'page2_facade_profnastil', {
+  selectedId, colorId: colorSelection.id, color: colorSelection.name,
+  colorHex: colorSelection.hex, colorImage: colorSelection.image,
+})
 
 const selectedColor = computed<ProfnastilColorOption | undefined>(() =>
   colors.value.find((c) => c.id === selectedColorId.value),
@@ -127,29 +126,6 @@ watch(filters, () => {
   loadTable()
 }, { deep: true })
 
-function clearColor() {
-  selectedColorId.value = null
-  calc.colorFacadeId.value    = null
-  calc.colorFacade.value      = ''
-  calc.colorFacadeHex.value   = ''
-  calc.colorFacadeImage.value = ''
-}
-
-function applySelectedColor() {
-  const color = selectedColor.value
-  if (color) {
-    calc.colorFacadeId.value    = color.id
-    calc.colorFacade.value      = color.name
-    calc.colorFacadeHex.value   = color.hex ?? ''
-    calc.colorFacadeImage.value = color.image ?? ''
-  } else {
-    calc.colorFacadeId.value    = null
-    calc.colorFacade.value      = ''
-    calc.colorFacadeHex.value   = ''
-    calc.colorFacadeImage.value = ''
-  }
-}
-
 function buildSummaryParams() {
   const params: { paramCode?: string; name: string; value: string }[] = [
     { paramCode: 'materialManufacturer', name: 'Производитель материала', value: calc.materialSupplierFacade.value },
@@ -164,6 +140,31 @@ function buildSummaryParams() {
 }
 
 async function save(row: ProfnastilRow): Promise<boolean> {
+  try {
+    await saveWicketData({
+      ...calc.getBaseSavePayload(),
+      idFacade:                row.id,
+      materialFacadeGlob:     calc.materialFacadeGlob.value,
+      manufacturerFacadeId:   row.manufacturerId ?? null,
+      materialSupplierFacade: row.manufacturerName ?? '',
+      materialFacade:          row.material,
+      thicknessFacade:         String(row.thickness),
+      typeOfCoatingFacade:   row.typeOfCoating,
+      colorFacadeId:           colorSelection.id.value,
+      colorFacade:             colorSelection.name.value,
+      colorFacadeHex:          colorSelection.hex.value,
+      colorFacadeImage:        colorSelection.image.value,
+    })
+  } catch (e) {
+    console.warn('saveWicketData недоступен:', e)
+    return false
+  }
+  calc.manufacturerFacadeId.value = row.manufacturerId ?? null
+  calc.materialSupplierFacade.value = row.manufacturerName ?? ''
+  calc.colorFacadeId.value = colorSelection.id.value
+  calc.colorFacade.value = colorSelection.name.value
+  calc.colorFacadeHex.value = colorSelection.hex.value
+  calc.colorFacadeImage.value = colorSelection.image.value
   const descriptor = parseFillingDrawingDescriptor(row.drawingProfile, row.drawingProfileProblem)
   calc.fillingProfileFacade.value = descriptor.profile
   calc.fillingProfileFacadeProblem.value = descriptor.problem
@@ -183,77 +184,15 @@ async function save(row: ProfnastilRow): Promise<boolean> {
 
   calc.updateOrCreateBlock('fillingFacade', buildSummaryParams(), 'Заполнение (фасад)')
 
-  try {
-    await saveWicketData({
-      ...calc.getBaseSavePayload(),
-      idFacade:                row.id,
-      materialFacadeGlob:     calc.materialFacadeGlob.value,
-      manufacturerFacadeId:   calc.manufacturerFacadeId.value,
-      materialSupplierFacade: calc.materialSupplierFacade.value,
-      materialFacade:          row.material,
-      thicknessFacade:         String(row.thickness),
-      typeOfCoatingFacade:   row.typeOfCoating,
-      colorFacadeId:           calc.colorFacadeId.value,
-      colorFacade:             calc.colorFacade.value,
-      colorFacadeHex:          calc.colorFacadeHex.value,
-      colorFacadeImage:        calc.colorFacadeImage.value,
-    })
-    return true
-  } catch (e) {
-    console.warn('saveWicketData недоступен:', e)
-    return false
-  }
+  return true
 }
 
 function chooseColor(id: number | null | undefined): void {
   if (colorLoading.value || !colors.value.some(color => color.id === id)) return
   selectedColorId.value = id ?? null
-  void saveColor()
-}
+  colorSelection.id.value = selectedColorId.value
+  appearanceSaveFailed.value = false
 
-async function saveColor() {
-  if (!selectedRow.value || colorLoading.value || !selectedColor.value) return
-  applySelectedColor()
-  const attempt = appearanceSave.beginSave()
-  calc.updateOrCreateBlock('fillingFacade', buildSummaryParams(), 'Заполнение (фасад)')
-
-  try {
-    await saveWicketData({
-      ...calc.getBaseSavePayload(),
-      idFacade:                calc.idFacade.value || null,
-      materialFacadeGlob:     calc.materialFacadeGlob.value,
-      manufacturerFacadeId:   calc.manufacturerFacadeId.value,
-      materialSupplierFacade: calc.materialSupplierFacade.value,
-      materialFacade:          calc.materialFacade.value,
-      thicknessFacade:         calc.thicknessFacade.value,
-      typeOfCoatingFacade:   calc.typeOfCoatingFacade.value,
-      colorFacadeId:           calc.colorFacadeId.value,
-      colorFacade:             calc.colorFacade.value,
-      colorFacadeHex:          calc.colorFacadeHex.value,
-      colorFacadeImage:        calc.colorFacadeImage.value,
-    })
-    appearanceSave.recordSuccess(attempt)
-  } catch (e) {
-    console.warn('saveWicketData (цвет) недоступен:', e)
-    if (appearanceSave.recordFailure(attempt)) {
-      selectedColorId.value = calc.colorFacadeId.value === null
-        ? null
-        : Number(calc.colorFacadeId.value)
-      calc.updateOrCreateBlock('fillingFacade', buildSummaryParams(), 'Заполнение (фасад)')
-    }
-  } finally {
-    appearanceSave.finishSave()
-  }
-}
-
-async function retryAppearanceSave(): Promise<void> {
-  const failedAppearance = appearanceSave.getFailedSnapshot()
-  if (failedAppearance === null) return
-  restoreFillingAppearance(calc, 'facade', failedAppearance)
-  selectedColorId.value = failedAppearance.colorId === null
-    ? null
-    : Number(failedAppearance.colorId)
-  await saveColor()
 }
 
 async function doRecalculate() {
@@ -272,35 +211,46 @@ async function doRecalculate() {
   }
 }
 
-async function selectRow(row: ProfnastilRow) {
-  calc.manufacturerFacadeId.value = row.manufacturerId ?? null
-  calc.materialSupplierFacade.value = row.manufacturerName ?? ''
+function selectRow(row: ProfnastilRow): void {
+  if (appearanceSaving.value || String(selectedRow.value?.id) === String(row.id)) return
   selectedRow.value = row
-  clearColor()
-  if (await save(row)) {
-    appearanceSave.resetToCurrent()
-    await doRecalculate()
-  }
+  selectedId.value = String(row.id)
+  appearanceSaveFailed.value = false
+  colorSelection.id.value = null
+  colorSelection.name.value = ''
+  colorSelection.hex.value = ''
+  colorSelection.image.value = ''
+  selectedColorId.value = null
 }
 
-
-
-
 async function validateStep(): Promise<boolean> {
-  if (appearanceSaving.value || appearanceSaveFailed.value) {
-    openModal('Сначала повторите сохранение цвета.')
-    return false
-  }
+  if (appearanceSaving.value) return false
   if (!selectedRow.value) {
     selectionAttempted.value = true
     return false
   }
-  if (!hasRequiredFillingColor(selectedColorId.value, calc.colorFacade.value)
+  if (!hasRequiredFillingColor(selectedColorId.value, selectedColor.value?.name ?? '')
     || colorLoading.value || !colors.value.some(color => color.id === selectedColorId.value)) {
     colorAttempted.value = true
     return false
   }
-  return true
+  const color = selectedColor.value!
+  colorSelection.id.value = color.id
+  colorSelection.name.value = color.name
+  colorSelection.hex.value = color.hex ?? ''
+  colorSelection.image.value = color.image ?? ''
+  const values = draft.snapshot()
+  appearanceSaving.value = true
+  appearanceSaveFailed.value = false
+  try {
+    if (!await save(selectedRow.value)) {
+      appearanceSaveFailed.value = true
+      return false
+    }
+    draft.confirmed(values)
+    await doRecalculate()
+    return true
+  } finally { appearanceSaving.value = false }
 }
 
 const { validateBeforeLeave, next: onContinue } = createStepLeaveAttempt(
@@ -308,7 +258,11 @@ const { validateBeforeLeave, next: onContinue } = createStepLeaveAttempt(
   () => emit('next'),
 )
 
-defineExpose({ validateBeforeLeave })
+defineExpose({ validateBeforeLeave: (direction?: 'back' | 'forward') =>
+  direction === 'back' || (direction === 'forward'
+    ? !draft.hasChanges() && !appearanceSaving.value && selectedRow.value !== null
+    : validateBeforeLeave()),
+})
 
 function restoreFromCalc(): ProfnastilRow | null {
   if (!calc.idFacade.value) return null
@@ -338,7 +292,6 @@ watch(() => calc.idFacade.value, (val) => {
   const saved = restoreFromCalc()
   if (saved && !selectedRow.value) {
     selectedRow.value = saved
-    appearanceSave.resetToCurrent()
   }
 }, { immediate: true })
 
@@ -347,6 +300,11 @@ watch([catalogContext, () => selectedRow.value?.id], () => { void loadColors() }
 onMounted(async () => {
   calc.setActivePage('page2_facade_profnastil')
   await loadTable()
+  selectedId.value = selectedRow.value ? String(selectedRow.value.id) : null
+  draft.restore()
+  const restored = rows.value.find(row => String(row.id) === selectedId.value)
+  if (restored) selectedRow.value = restored
+  selectedColorId.value = colorSelection.id.value == null ? null : Number(colorSelection.id.value)
   await loadColors()
 })
 </script>
@@ -354,15 +312,6 @@ onMounted(async () => {
 <template>
   <div class="flex flex-col gap-3">
 
-    <B24Modal
-      v-model:open="showModal"
-      :title="modalTitle"
-      :description="modalMsg"
-    >
-      <template #footer="{ close }">
-        <B24Button color="air-primary" @click="close">Понятно</B24Button>
-      </template>
-    </B24Modal>
 
     <div class="sticky-header-fill sticky top-0 z-10 pb-2 bg-gray-50 border-b border-gray-200 flex items-center justify-between flex-wrap gap-2">
       <B24Button label="Назад"  color="air-secondary" @click="emit('back')" />
@@ -370,7 +319,7 @@ onMounted(async () => {
       <B24Button
         label="Далее"
         color="air-secondary"
-        :disabled="appearanceSaving || appearanceSaveFailed || !selectedRow || colorLoading || !colors.some(color => color.id === selectedColorId)"
+        :disabled="appearanceSaving || !selectedRow || colorLoading || !colors.some(color => color.id === selectedColorId)"
         @click="onContinue"
       />
     </div>
@@ -394,7 +343,7 @@ onMounted(async () => {
             class="w-full"
             @update:model-value="chooseColor($event === undefined ? undefined : Number($event))"
           />
-          <p v-if="colorAttempted && (!hasRequiredFillingColor(selectedColorId, calc.colorFacade.value) || colorLoading || !colors.some(color => color.id === selectedColorId))" role="alert" class="text-sm text-red-700">Выберите цвет</p>
+          <p v-if="colorAttempted && (!hasRequiredFillingColor(selectedColorId, selectedColor?.name ?? '') || colorLoading || !colors.some(color => color.id === selectedColorId))" role="alert" class="text-sm text-red-700">Выберите цвет</p>
           <span v-if="colorLoading" class="text-xs text-gray-400">Загрузка цветов...</span>
         </div>
       </template>
@@ -411,7 +360,7 @@ onMounted(async () => {
         type="button"
         class="rounded border border-red-400 bg-white px-3 py-1 disabled:opacity-50"
         :disabled="appearanceSaving"
-        @click="retryAppearanceSave"
+        @click="onContinue"
       >
         Повторить
       </button>

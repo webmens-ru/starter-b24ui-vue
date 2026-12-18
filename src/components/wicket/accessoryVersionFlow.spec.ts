@@ -53,6 +53,7 @@ function mountOptions() {
 
 describe('wicket root/accessory version flow', () => {
   beforeEach(() => {
+    sessionStorage.clear()
     api.get.mockReset()
     api.post.mockReset()
     setActivePinia(createPinia())
@@ -123,11 +124,12 @@ describe('wicket root/accessory version flow', () => {
       expect(lockPresence.find('input[name="lock-presence"][value="0"]:checked').exists()).toBe(true)
     })
     await lockPresence.find('input[name="lock-presence"][value="1"]').setValue()
+    await lockPresence.findAll('button').find(button => button.text() === 'Далее')!.trigger('click')
     await vi.waitFor(() => expect(serverLockVersion).toBe(4))
     await flushPromises()
     await lockPresence.find('input[name="providesLock"][value="customer"]').setValue()
     await lockPresence.get('textarea#customerLockNote').setValue('Согласовать модель замка')
-    await lockPresence.vm.validateBeforeLeave()
+    await lockPresence.findAll('button').find(button => button.text() === 'Далее')!.trigger('click')
     await vi.waitFor(() => expect(serverLockVersion).toBe(5))
     lockPresence.unmount()
 
@@ -136,6 +138,7 @@ describe('wicket root/accessory version flow', () => {
       expect(lockType.find('input[name="wicket-lock-set"][value="7"]').exists()).toBe(true)
     })
     await lockType.find('input[name="wicket-lock-set"][value="7"]').setValue(true)
+    await lockType.findAll('button').find(button => button.text() === 'Далее')!.trigger('click')
     await vi.waitFor(() => expect(serverLockVersion).toBe(6))
 
     expect(conflicts).toBe(0)
@@ -200,9 +203,11 @@ describe('wicket root/accessory version flow', () => {
 
     const presence = mount(IsTherelock, mountOptions())
     await presence.find('input[name="lock-presence"][value="0"]').setValue()
+    await presence.findAll('button').find(button => button.text() === 'Далее')!.trigger('click')
     await vi.waitFor(() => expect(serverWicket.lockSetId).toBeNull())
     await flushPromises()
     await presence.find('input[name="lock-presence"][value="1"]').setValue()
+    await presence.findAll('button').find(button => button.text() === 'Далее')!.trigger('click')
     await vi.waitFor(() => expect(serverLockVersion).toBe(32))
     expect(presence.find('input[name="providesLock"][value="manufacturer"]:checked').exists()).toBe(true)
     expect(presence.find('input[name="lockInstaller"]').exists()).toBe(false)
@@ -211,6 +216,7 @@ describe('wicket root/accessory version flow', () => {
     const lockType = mount(LockType, mountOptions())
     await vi.waitFor(() => expect(lockType.find('input[name="wicket-lock-set"][value="7"]').exists()).toBe(true))
     await lockType.find('input[name="wicket-lock-set"][value="7"]').setValue(true)
+    await lockType.findAll('button').find(button => button.text() === 'Далее')!.trigger('click')
     await vi.waitFor(() => expect(serverWicket.lockSetId).toBe(7))
     lockType.unmount()
 
@@ -475,6 +481,7 @@ describe('wicket root/accessory version flow', () => {
     await vi.waitFor(() => expect(wrapper.find('input[name="wicket-lock-set"][value="7"]').exists()).toBe(true))
 
     await wrapper.find('input[name="wicket-lock-set"][value="7"]').setValue(true)
+    await wrapper.findAll('button').find(button => button.text() === 'Далее')!.trigger('click')
     await vi.waitFor(() => expect(serverWicket.lockSetId).toBe(7))
     expect(rootSavePayload).toMatchObject({
       lockSetId: 7,
@@ -535,6 +542,7 @@ describe('wicket root/accessory version flow', () => {
     })
 
     await lockPresence.find('input[name="lock-presence"][value="1"]').setValue()
+    await lockPresence.findAll('button').find(button => button.text() === 'Далее')!.trigger('click')
     await vi.waitFor(() => expect(api.post).toHaveBeenCalledTimes(1))
     calc.productRowId.value = 18
     calc.accessoryCompositionLockVersion.value = 99

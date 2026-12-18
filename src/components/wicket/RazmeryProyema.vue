@@ -4,6 +4,7 @@ import { OPENING_LABELS } from '../../app/openingLabels'
 import { useCalculation } from '../../composables/useCalculation'
 import { saveWicketData, recalculate } from '../../app/api/wicket'
 import * as yup from 'yup'
+import { useWicketStepDraft } from './wicketStepDraft'
 import { createStepLeaveAttempt } from './stepLeaveAttempt'
 import { clearedGeometryLaying, acknowledgeGeometryLayingReset, canonicalGeometryNumber } from './geometryFillingReset'
 
@@ -20,7 +21,7 @@ let editVersion = 0
 const saving = ref(false)
 const saveError = ref('')
 const isCurrent = () => !disposed && calc.orderId.value === context.orderId && calc.productRowId.value === context.productRowId && String(calc.modelId.value) === String(context.modelId)
-onBeforeUnmount(() => { disposed = true; if (debounceTimer) clearTimeout(debounceTimer) })
+onBeforeUnmount(() => { disposed = true })
 
 // ─── Поля формы ──────────────────────────────────────────────────────────────
 const width      = ref<string>('')
@@ -28,13 +29,13 @@ const height     = ref<string>('')
 const clearance  = ref<string>('')
 const sostoyaniye = ref<string>('Готов')
 const note = ref('')
+const draft = useWicketStepDraft(context, 'page7', { width, height, clearance, sostoyaniye, note })
 
 const geometry = () => JSON.stringify([width.value, height.value, clearance.value].map(canonicalGeometryNumber))
 let savedGeometry = JSON.stringify([calc.widthProyema.value, calc.heightProyema.value, calc.clearanceProyema.value].map(canonicalGeometryNumber))
 watch([width, height, clearance, sostoyaniye, note], () => {
   if (!initialized || !isCurrent()) return
   ++editVersion
-  if (geometry() !== savedGeometry) calc.markFillingForRecalculation()
 }, { flush: 'sync' })
 
 // ─── Ошибки ──────────────────────────────────────────────────────────────────
@@ -92,23 +93,7 @@ async function validateAll(): Promise<boolean> {
   }
 }
 
-// ─── Debounce ────────────────────────────────────────────────────────────────
-let debounceTimer: ReturnType<typeof setTimeout> | null = null
-
-function debouncedSave() {
-  if (debounceTimer) clearTimeout(debounceTimer)
-  debounceTimer = setTimeout(() => { if (stepValid.value) void save() }, 1000)
-}
-
 // ─── Синхронизация + сохранение ──────────────────────────────────────────────
-function syncCalcFields() {
-  calc.widthProyema.value      = width.value
-  calc.heightProyema.value     = height.value
-  calc.clearanceProyema.value  = clearance.value
-  calc.sostoyaniyeProyema.value = sostoyaniye.value
-  calc.openingNote.value = note.value.trim()
-}
-
 function buildBlock() {
   calc.updateOrCreateBlock('opening', [
     { paramCode: 'width', name: 'Ширина',            value: calc.widthProyema.value },
@@ -124,20 +109,20 @@ async function save(): Promise<boolean> {
   const version = editVersion
   const requestGeometry = geometry()
   const clearLaying = String(calc.modelId.value) === '3' && requestGeometry !== savedGeometry
-  if (clearLaying) calc.markFillingForRecalculation()
   saving.value = true
   saveError.value = ''
-  syncCalcFields()
-  buildBlock()
+  const opening = {
+    widthProyema: width.value,
+    heightProyema: height.value,
+    clearanceProyema: clearance.value,
+    sostoyaniyeProyema: sostoyaniye.value,
+    openingNote: note.value.trim() || null,
+  }
 
   try {
     await saveWicketData({
       ...calc.getBaseSavePayload(),
-      widthProyema:       calc.widthProyema.value,
-      heightProyema:      calc.heightProyema.value,
-      clearanceProyema:   calc.clearanceProyema.value,
-      sostoyaniyeProyema: calc.sostoyaniyeProyema.value,
-      openingNote: calc.openingNote.value || null,
+      ...opening,
       ...(clearLaying ? clearedGeometryLaying : {}),
     })
   } catch (e) {
@@ -147,9 +132,18 @@ async function save(): Promise<boolean> {
   } finally {
     saving.value = false
   }
-  if (!isCurrent() || version !== editVersion) return false
+  if (!isCurrent()) return false
+  calc.widthProyema.value = opening.widthProyema
+  calc.heightProyema.value = opening.heightProyema
+  calc.clearanceProyema.value = opening.clearanceProyema
+  calc.sostoyaniyeProyema.value = opening.sostoyaniyeProyema
+  calc.openingNote.value = opening.openingNote ?? ''
+  buildBlock()
   savedGeometry = requestGeometry
-  if (clearLaying) acknowledgeGeometryLayingReset(calc)
+  if (clearLaying) {
+    calc.markFillingForRecalculation()
+    acknowledgeGeometryLayingReset(calc)
+  }
 
   // Для модели 3 (штакетник) пересчёт не выполняется
   if (String(calc.modelId.value) !== '3' && calc.priceRetail.value) {
@@ -171,20 +165,19 @@ async function save(): Promise<boolean> {
 
 async function validateAndSave(): Promise<boolean> {
   if (!(await validateAll())) return false
-  if (debounceTimer) {
-    clearTimeout(debounceTimer)
-    debounceTimer = null
-  }
-  return await save()
+  const values = draft.snapshot()
+  const saved = await save()
+  if (saved) draft.confirmed(values)
+  return saved
 }
 
 const leaveAttempt = createStepLeaveAttempt(validateAndSave, () => emit('next'))
 const { validateBeforeLeave, next: handleNext } = leaveAttempt
 
-defineExpose({ validateBeforeLeave })
+defineExpose({ validateBeforeLeave: (direction?: 'back' | 'forward') => direction === 'back' || (direction === 'forward' ? !draft.hasChanges() : validateBeforeLeave()) })
 
 // ─── Монтирование ────────────────────────────────────────────────────────────
-onMounted(async () => {
+onMounted(() => {
   calc.setActivePage('page7')
 
   const w = calc.widthProyema.value
@@ -197,8 +190,8 @@ onMounted(async () => {
   if (s) sostoyaniye.value = String(s)
 
   note.value = calc.openingNote.value
+  draft.restore()
   initialized = true
-  await save()
 })
 </script>
 
@@ -225,7 +218,6 @@ onMounted(async () => {
               type="radio"
               value="Готов"
               class="sr-only"
-              @change="save"
             />
             <div class="card-content">
               <span class="block font-semibold text-center">Готов</span>
@@ -237,7 +229,6 @@ onMounted(async () => {
               type="radio"
               value="Не готов"
               class="sr-only"
-              @change="save"
             />
             <div class="card-content">
               <span class="block font-semibold text-center">На стадии строительства</span>
@@ -260,7 +251,7 @@ onMounted(async () => {
             class="w-full border rounded bg-white px-3 py-2 text-base focus:outline-none focus:ring-2 focus:ring-blue-400"
             :class="errWidth ? 'border-red-500' : 'border-gray-300'"
             @blur="validateField('width', width)"
-            @input="validateField('width', width); debouncedSave()"
+            @input="validateField('width', width)"
           />
           <span v-if="errWidth" class="text-xs text-red-500">{{ errWidth }}</span>
         </div>
@@ -277,7 +268,7 @@ onMounted(async () => {
             class="w-full border rounded bg-white px-3 py-2 text-base focus:outline-none focus:ring-2 focus:ring-blue-400"
             :class="errHeight ? 'border-red-500' : 'border-gray-300'"
             @blur="validateField('height', height)"
-            @input="validateField('height', height); debouncedSave()"
+            @input="validateField('height', height)"
           />
           <span v-if="errHeight" class="text-xs text-red-500">{{ errHeight }}</span>
         </div>
@@ -294,7 +285,7 @@ onMounted(async () => {
             class="w-full border rounded bg-white px-3 py-2 text-base focus:outline-none focus:ring-2 focus:ring-blue-400"
             :class="errClearance ? 'border-red-500' : 'border-gray-300'"
             @blur="validateField('clearance', clearance)"
-            @input="validateField('clearance', clearance); debouncedSave()"
+            @input="validateField('clearance', clearance)"
           />
           <span v-if="errClearance" class="text-xs text-red-500">{{ errClearance }}</span>
         </div>
@@ -303,7 +294,7 @@ onMounted(async () => {
           <textarea id="opening-note" v-model="note" rows="3" maxlength="1000"
             placeholder="Укажите особенности проёма, например уклон или неровности"
             class="w-full resize-y rounded border border-gray-300 bg-white px-3 py-2"
-            @input="debouncedSave" />
+          />
         </div>
       </div>
 

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, computed, onMounted, onBeforeUnmount, watch } from 'vue'
+import { ref, computed, onMounted, onBeforeUnmount } from 'vue'
 
 declare const window: Window & { _HOSTNAME_: string }
 import { useCalculation } from '../../composables/useCalculation'
@@ -9,6 +9,7 @@ import { frameSubtypeCapabilities } from './frameSubtype'
 import { frameSubtypeLabel, frameSubtypeOptions, isFrameSubtypeCode, type FrameSubtypeSelection } from '../../app/frameSubtypes'
 import { parseOpeningOrientation } from './openingOrientation'
 import { grilleSideLabel, grilleSideOptions, isGrilleSide, type GrilleSideSelection } from '../../app/grilleSides'
+import { useWicketStepDraft } from './wicketStepDraft'
 import { createStepLeaveAttempt } from './stepLeaveAttempt'
 
 interface GrilleNetItem {
@@ -43,7 +44,7 @@ function geometrySnapshot(): string {
     capabilities.side ? calc.grilleLocation.value : null])
 }
 let savedGeometry = geometrySnapshot()
-onBeforeUnmount(() => { disposed = true; if (debounceTimer) clearTimeout(debounceTimer) })
+onBeforeUnmount(() => { disposed = true })
 
 const validationAttempted = ref(false)
 
@@ -126,17 +127,11 @@ const missingSideNet = computed(() => showSidePart.value && isExecutorSide.value
 const errHeightTop   = ref(false)
 const errHeightLower = ref(false)
 const errWidthSide   = ref(false)
-let geometryReady = false
-
-watch([shieldType, heightTopPart, heightLowerPart, widthSidePart, grilleLocation], () => {
-  if (!geometryReady || !isCurrent() || !isFrameSubtypeCode(shieldType.value)) return
-  const caps = frameSubtypeCapabilities(shieldType.value)
-  if ((caps.top && !validNetHeight(heightTopPart.value)) || (caps.lower && !validNetHeight(heightLowerPart.value)) || (caps.side && (Number(widthSidePart.value) <= 0 || !isGrilleSide(grilleLocation.value)))) return
-  const draft = JSON.stringify([shieldType.value, caps.top ? Number(heightTopPart.value) : 0,
-    caps.lower ? Number(heightLowerPart.value) : 0, caps.side ? Number(widthSidePart.value) : 0,
-    caps.side ? grilleLocation.value : null])
-  if (draft !== savedGeometry) calc.markFillingForRecalculation()
-}, { flush: 'sync' })
+const draft = useWicketStepDraft(owner, 'page3', {
+  shieldType, heightTopPart, heightLowerPart, widthSidePart, grilleLocation, customerNetNote,
+  providerTop, providerLower, providerSide,
+  assortmentHeightUpperNetId, assortmentHeightLowerNetId, assortmentSideGrilleNetId,
+})
 
 // ─── Изображения щитов ───────────────────────────────────────────────────────
 // g - горизонтально, v - вертикально; right→g, left→v
@@ -185,76 +180,46 @@ function onGrilleNetSelect(net: GrilleNetItem) {
   errWidthSide.value = false
   widthSidePart.value = String(net.sizeA)
   assortmentSideGrilleNetId.value = net.id
-  calc.sideGrilleNetImage.value = net.imageUrl ?? ''
   errGrilleNet.value = false
-  debouncedSave()
 }
 
 function onHeightLowerNetSelect(net: GrilleNetItem) {
   errHeightLower.value = false
   heightLowerPart.value = String(net.sizeA)
   assortmentHeightLowerNetId.value = net.id
-  calc.lowerGrilleNetImage.value = net.imageUrl ?? ''
   errHeightLowerNet.value = false
-  debouncedSave()
 }
 
 function onHeightUpperNetSelect(net: GrilleNetItem) {
   errHeightTop.value = false
   heightTopPart.value = String(net.sizeA)
   assortmentHeightUpperNetId.value = net.id
-  calc.upperGrilleNetImage.value = net.imageUrl ?? ''
   errHeightUpperNet.value = false
-  debouncedSave()
-}
-
-// ─── Debounce ────────────────────────────────────────────────────────────────
-let debounceTimer: ReturnType<typeof setTimeout> | null = null
-
-function debouncedSave() {
-  if (debounceTimer) clearTimeout(debounceTimer)
-  debounceTimer = setTimeout(() => save(), 500)
-}
-
-function syncProviderChange() {
-  if (!isCurrent()) return
-  syncCalcFields()
-  buildBlock()
-  debouncedSave()
 }
 
 function onProviderTopChange() {
-  if (providerTop.value !== 'customer' || calc.netWidthProviderTop.value === 'executor') {
-    heightTopPart.value = ''
-  }
+  heightTopPart.value = ''
   assortmentHeightUpperNetId.value = null
   errHeightTop.value = false
   errHeightUpperNet.value = false
-  syncProviderChange()
 }
 
 function onProviderLowerChange() {
-  if (providerLower.value !== 'customer' || calc.netWidthProviderLower.value === 'executor') {
-    heightLowerPart.value = ''
-  }
+  heightLowerPart.value = ''
   assortmentHeightLowerNetId.value = null
   errHeightLower.value = false
   errHeightLowerNet.value = false
-  syncProviderChange()
 }
 
 function onProviderSideChange() {
-  if (providerSide.value !== 'customer' || calc.netWidthProviderSide.value === 'executor') {
-    widthSidePart.value = ''
-  }
+  widthSidePart.value = ''
   assortmentSideGrilleNetId.value = null
   errWidthSide.value = false
   errGrilleNet.value = false
-  syncProviderChange()
 }
 
 // ─── Обработчики ─────────────────────────────────────────────────────────────
-async function onShieldTypeChange() {
+function onShieldTypeChange() {
   if (!showHeightTop.value) {
     providerTop.value = 'executor'
     heightTopPart.value = ''
@@ -278,7 +243,6 @@ async function onShieldTypeChange() {
   errHeightLowerNet.value  = false
   errHeightLower.value     = false
   errWidthSide.value   = false
-  await save()
 }
 
 // ─── Синхронизация + сохранение ──────────────────────────────────────────────
@@ -366,21 +330,22 @@ async function save(): Promise<boolean> {
   if (showSidePart.value && !isGrilleSide(grilleLocation.value)) return false
   if (showHeightTop.value && String(heightTopPart.value).trim() && invalidTopDimension.value) return false
   if (showHeightLower.value && String(heightLowerPart.value).trim() && invalidLowerDimension.value) return false
-  syncCalcFields()
-  buildBlock()
-
   const note = showCustomerNetNote.value ? customerNetNote.value.trim() || null : null
-  const requestGeometry = geometrySnapshot()
-  if (requestGeometry !== savedGeometry) calc.markFillingForRecalculation()
+  const requestGeometry = JSON.stringify([shieldType.value,
+    showHeightTop.value ? Number(heightTopPart.value) : 0,
+    showHeightLower.value ? Number(heightLowerPart.value) : 0,
+    showSidePart.value ? Number(widthSidePart.value) : 0,
+    showSidePart.value ? grilleLocation.value : null,
+  ])
   const clearLaying = String(calc.modelId.value) === '3' && requestGeometry !== savedGeometry
   const clearedLaying = { gapId: null, gapName: null, numberOfSticks: null, yardButtTrimCode: null, yardButtTrimSide: null, facadeButtTrimCode: null, facadeButtTrimSide: null, layingFacadeCode: null, layingYardCode: null, gapYardMm: null, numberOfSticksYard: null, yardTrimCode: null }
   const provTop = providerTop.value
   const provLower = providerLower.value
   const provSide = providerSide.value
 
-  const topVal = showHeightTop.value ? (calc.heightTopPart.value || '0') : '0'
-  const lowerVal = showHeightLower.value ? (calc.heightLowerPart.value || '0') : '0'
-  const sideVal = showSidePart.value ? (calc.widthSidePart.value || '0') : '0'
+  const topVal = showHeightTop.value ? (heightTopPart.value || '0') : '0'
+  const lowerVal = showHeightLower.value ? (heightLowerPart.value || '0') : '0'
+  const sideVal = showSidePart.value ? (widthSidePart.value || '0') : '0'
 
   saving.value = true
   saveError.value = ''
@@ -388,7 +353,7 @@ async function save(): Promise<boolean> {
     await saveWicketData({
       ...calc.getBaseSavePayload(),
       ...(clearLaying ? clearedLaying : {}),
-      shieldType:        calc.shieldType.value,
+      shieldType:        shieldType.value,
       customerNetNote:   note,
       heightTopPart:    topVal,
       heightLowerPart:  lowerVal,
@@ -414,6 +379,9 @@ async function save(): Promise<boolean> {
     saving.value = false
   }
   if (!isCurrent()) return false
+  syncCalcFields()
+  buildBlock()
+  if (requestGeometry !== savedGeometry) calc.markFillingForRecalculation()
   calc.customerNetNote.value = note ?? ''
   if (!showCustomerNetNote.value) customerNetNote.value = ''
   savedGeometry = requestGeometry
@@ -479,17 +447,16 @@ function validate(): boolean {
 
 async function validateAndSave(): Promise<boolean> {
   if (!validate()) return false
-  if (debounceTimer) {
-    clearTimeout(debounceTimer)
-    debounceTimer = null
-  }
-  return save()
+  const values = draft.snapshot()
+  const saved = await save()
+  if (saved) draft.confirmed(values)
+  return saved
 }
 
 const leaveAttempt = createStepLeaveAttempt(validateAndSave, () => emit('next'))
 const { validateBeforeLeave, next: handleNext } = leaveAttempt
 
-defineExpose({ validateBeforeLeave })
+defineExpose({ validateBeforeLeave: (direction?: 'back' | 'forward') => direction === 'back' || (direction === 'forward' ? !draft.hasChanges() : validateBeforeLeave()) })
 
 // ─── Монтирование ────────────────────────────────────────────────────────────
 onMounted(async () => {
@@ -519,7 +486,6 @@ onMounted(async () => {
     widthSidePart.value = String(savedSide)
   }
   grilleLocation.value = calc.grilleLocation.value
-  geometryReady = true
   await loadNets()
   // Восстанавливаем сохранённый выбор по ID, сохраняя исторические размеры.
   if (unresolvedSubtype) {
@@ -535,7 +501,6 @@ onMounted(async () => {
     assortmentHeightUpperNetId.value = Number(calc.assortmentHeightUpperNetId.value)
   }
 
-  await save()
 })
 </script>
 
@@ -593,7 +558,6 @@ onMounted(async () => {
               type="radio"
               :value="opt.value"
               class="sr-only"
-              @change="save"
             />
             <div class="card-content">
               <span class="block text-sm font-semibold text-center">{{ opt.label }}</span>
@@ -650,7 +614,7 @@ onMounted(async () => {
               :placeholder="netHeightRange"
               :aria-invalid="invalidTopDimension"
               :aria-describedby="invalidTopDimension ? 'heightTopPartCustom-error' : undefined"
-              @input="errHeightTop = false; debouncedSave()"
+              @input="errHeightTop = false"
             />
             <p v-if="invalidTopDimension" id="heightTopPartCustom-error" role="alert" class="text-sm text-red-700">Введите целое число от 50 до 500 мм</p>
           </div>
@@ -727,7 +691,7 @@ onMounted(async () => {
               :placeholder="netHeightRange"
               :aria-invalid="invalidLowerDimension"
               :aria-describedby="invalidLowerDimension ? 'heightLowerPartCustom-error' : undefined"
-              @input="errHeightLower = false; debouncedSave()"
+              @input="errHeightLower = false"
             />
             <p v-if="invalidLowerDimension" id="heightLowerPartCustom-error" role="alert" class="text-sm text-red-700">Введите целое число от 50 до 500 мм</p>
           </div>
@@ -802,7 +766,7 @@ onMounted(async () => {
               placeholder="Введите произвольное значение"
               :aria-invalid="errWidthSide || !String(widthSidePart ?? '').trim()"
               :aria-describedby="errWidthSide ? 'widthSidePartCustom-error' : undefined"
-              @input="errWidthSide = false; debouncedSave()"
+              @input="errWidthSide = false"
             />
             <p v-if="errWidthSide" id="widthSidePartCustom-error" role="alert" class="text-sm text-red-700">Введите значение больше 0 мм</p>
           </div>

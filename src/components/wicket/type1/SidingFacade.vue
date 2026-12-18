@@ -10,12 +10,10 @@ import { parseFillingDrawingDescriptor } from '../../../app/api/fillingDrawingPr
 import { getSidingTable, saveWicketData, recalculate, type SidingRow, type SidingPagination } from '../../../app/api/wicket'
 import MaterialFilterMenu from '../shared/MaterialFilterMenu.vue'
 import FillingAppearanceFields from '../shared/FillingAppearanceFields.vue'
-import {
-  createFillingAppearanceSaveCoordinator,
-  restoreFillingAppearance,
-} from '../shared/fillingAppearanceState'
 import { wicketSidingFilterDataUrl } from '../shared/wicketMaterialApiPaths'
 import { createStepLeaveAttempt } from '../stepLeaveAttempt'
+
+import { useWicketStepDraft } from '../wicketStepDraft'
 
 const emit = defineEmits<{
   (e: 'next'): void
@@ -26,15 +24,6 @@ const calc = useCalculation()
 
 // ─── Модальное окно ───────────────────────────────────────────────────────────
 const selectionAttempted = ref(false)
-const showModal  = ref(false)
-const modalTitle = ref('Внимание')
-const modalMsg   = ref('')
-
-function openModal(msg: string, title = 'Внимание') {
-  modalTitle.value = title
-  modalMsg.value   = msg
-  showModal.value  = true
-}
 
 // ─── Фильтры ────────────────────────────────────────────────────────────────
 const sidingFilterDataUrl = computed(() => wicketSidingFilterDataUrl(calc.modelId.value))
@@ -61,10 +50,20 @@ watch(catalogContext, () => {
   void loadTable()
 })
 const pagination   = ref<SidingPagination>({ page: 1, pageSize: 100, totalCount: 0, pageCount: 1 })
-const appearanceSave = createFillingAppearanceSaveCoordinator(calc, 'facade')
 const appearanceFields = ref<Array<{ validate: () => boolean; colorValid: boolean }>>([])
-const appearanceSaving = appearanceSave.saving
-const appearanceSaveFailed = appearanceSave.failed
+const appearanceSaving = ref(false)
+const appearanceSaveFailed = ref(false)
+const selectedId = ref<string | null>(null)
+const colorSelection = {
+  id: ref(calc.colorFacadeId.value),
+  name: ref(calc.colorFacade.value),
+  hex: ref(calc.colorFacadeHex.value),
+  image: ref(calc.colorFacadeImage.value),
+}
+const draft = useWicketStepDraft(calc.getCurrentProductRowContext(), 'page2_facade_siding', {
+  selectedId, colorId: colorSelection.id, color: colorSelection.name,
+  colorHex: colorSelection.hex, colorImage: colorSelection.image,
+})
 
 async function loadTable() {
   const revision = ++tableRevision
@@ -97,17 +96,11 @@ watch(filters, () => {
 }, { deep: true })
 
 // Восстановление при загрузке данных (редактирование): id_facade может появиться после монтирования
-watch(() => calc.idFacade.value, async (val) => {
+watch(() => calc.idFacade.value, (val) => {
   if (!val) return
   const saved = restoreFromCalc()
   if (saved && !selectedRow.value) {
-    const attempt = appearanceSave.beginRevision()
     selectedRow.value = saved
-    try {
-      if (await save(saved)) appearanceSave.recordSuccess(attempt)
-    } catch (e) {
-      console.warn('saveWicketData при восстановлении:', e)
-    }
   }
 }, { immediate: true })
 
@@ -133,6 +126,29 @@ function restoreFromCalc(): SidingRow | null {
 
 // ─── Сохранение ──────────────────────────────────────────────────────────────
 async function save(row: SidingRow): Promise<boolean> {
+  try {
+    await saveWicketData({
+      ...calc.getBaseSavePayload(),
+      idFacade:                 row.id,
+      manufacturerFacadeId:     row.manufacturerId ?? null,
+      colorFacadeId:            colorSelection.id.value,
+      materialFacadeGlob:       calc.materialFacadeGlob.value,
+      materialSupplierFacade:  row.manufacturerName ?? '',
+      materialFacade:           row.material,
+      formFacade:               row.form,
+      typeOfCoatingFacade:    row.typeOfCoating,
+      colorFacade:              colorSelection.name.value,
+    })
+  } catch (e) {
+    console.warn('saveWicketData недоступен:', e)
+    return false
+  }
+  calc.manufacturerFacadeId.value = row.manufacturerId ?? null
+  calc.materialSupplierFacade.value = row.manufacturerName ?? ''
+  calc.colorFacadeId.value = colorSelection.id.value
+  calc.colorFacade.value = colorSelection.name.value
+  calc.colorFacadeHex.value = colorSelection.hex.value
+  calc.colorFacadeImage.value = colorSelection.image.value
   const descriptor = parseFillingDrawingDescriptor(row.drawingProfile, row.drawingProfileProblem)
   calc.fillingProfileFacade.value = descriptor.profile
   calc.fillingProfileFacadeProblem.value = descriptor.problem
@@ -151,24 +167,7 @@ async function save(row: SidingRow): Promise<boolean> {
 
   updateSummary(row)
 
-  try {
-    await saveWicketData({
-      ...calc.getBaseSavePayload(),
-      idFacade:                 row.id,
-      manufacturerFacadeId:     calc.manufacturerFacadeId.value,
-      colorFacadeId:            calc.colorFacadeId.value,
-      materialFacadeGlob:       calc.materialFacadeGlob.value,
-      materialSupplierFacade:  calc.materialSupplierFacade.value,
-      materialFacade:           row.material,
-      formFacade:               row.form,
-      typeOfCoatingFacade:    row.typeOfCoating,
-      colorFacade:              calc.colorFacade.value,
-    })
-    return true
-  } catch (e) {
-    console.warn('saveWicketData недоступен:', e)
-    return false
-  }
+  return true
 }
 
 function updateSummary(row: SidingRow): void {
@@ -198,44 +197,15 @@ async function doRecalculate() {
 }
 
 // ─── Выбор строки ────────────────────────────────────────────────────────────
-async function selectRow(row: SidingRow) {
-  const productChanged = !selectedRow.value || String(selectedRow.value.id) !== String(row.id)
-  if (productChanged) calc.resetFacadeFilling()
-  if (row.manufacturerId != null) {
-    calc.manufacturerFacadeId.value = row.manufacturerId
-    calc.materialSupplierFacade.value = row.manufacturerName ?? ''
-  }
-  const attempt = appearanceSave.beginRevision()
+function selectRow(row: SidingRow): void {
+  if (appearanceSaving.value || String(selectedRow.value?.id) === String(row.id)) return
   selectedRow.value = row
-  if (await save(row)) {
-    if (appearanceSave.recordSuccess(attempt)) await doRecalculate()
-  }
-}
-
-
-async function saveAppearance() {
-  if (!selectedRow.value) return
-  const attempt = appearanceSave.beginSave()
-  try {
-    if (await save(selectedRow.value)) {
-      if (appearanceSave.recordSuccess(attempt)) {
-        updateSummary(selectedRow.value)
-        await doRecalculate()
-      }
-      return
-    }
-
-    if (appearanceSave.recordFailure(attempt)) updateSummary(selectedRow.value)
-  } finally {
-    appearanceSave.finishSave()
-  }
-}
-
-async function retryAppearanceSave(): Promise<void> {
-  const failedAppearance = appearanceSave.getFailedSnapshot()
-  if (failedAppearance === null) return
-  restoreFillingAppearance(calc, 'facade', failedAppearance)
-  await saveAppearance()
+  selectedId.value = String(row.id)
+  appearanceSaveFailed.value = false
+  colorSelection.id.value = null
+  colorSelection.name.value = ''
+  colorSelection.hex.value = ''
+  colorSelection.image.value = ''
 }
 
 function isSelected(row: SidingRow) {
@@ -245,15 +215,24 @@ function isSelected(row: SidingRow) {
 
 // ─── Навигация ────────────────────────────────────────────────────────────────
 async function validateStep(): Promise<boolean> {
-  if (appearanceSaving.value || appearanceSaveFailed.value) {
-    openModal('Сначала повторите сохранение оформления.')
-    return false
-  }
+  if (appearanceSaving.value) return false
   if (!selectedRow.value) {
     selectionAttempted.value = true
     return false
   }
-  return appearanceFields.value[0]?.validate() ?? false
+  if (!(appearanceFields.value[0]?.validate() ?? false)) return false
+  const values = draft.snapshot()
+  appearanceSaving.value = true
+  appearanceSaveFailed.value = false
+  try {
+    if (!await save(selectedRow.value)) {
+      appearanceSaveFailed.value = true
+      return false
+    }
+    draft.confirmed(values)
+    await doRecalculate()
+    return true
+  } finally { appearanceSaving.value = false }
 }
 
 const { validateBeforeLeave, next: onContinue } = createStepLeaveAttempt(
@@ -261,13 +240,21 @@ const { validateBeforeLeave, next: onContinue } = createStepLeaveAttempt(
   () => emit('next'),
 )
 
-defineExpose({ validateBeforeLeave })
+defineExpose({ validateBeforeLeave: (direction?: 'back' | 'forward') =>
+  direction === 'back' || (direction === 'forward'
+    ? !draft.hasChanges() && !appearanceSaving.value && selectedRow.value !== null
+    : validateBeforeLeave()),
+})
 
 // ─── Монтирование ────────────────────────────────────────────────────────────
 onMounted(async () => {
   calc.setActivePage('page2_facade_siding')
   // Восстановление из calc — через watch(id_facade) с immediate: true
   await loadTable()
+  selectedId.value = selectedRow.value ? String(selectedRow.value.id) : null
+  draft.restore()
+  const restored = rows.value.find(row => String(row.id) === selectedId.value)
+  if (restored) selectedRow.value = restored
 })
 
 const columns = [
@@ -287,15 +274,6 @@ const displayedRows = computed(() => {
 <template>
   <div class="flex flex-col gap-3">
 
-    <B24Modal
-      v-model:open="showModal"
-      :title="modalTitle"
-      :description="modalMsg"
-    >
-      <template #footer="{ close }">
-        <B24Button color="air-primary" @click="close">Понятно</B24Button>
-      </template>
-    </B24Modal>
 
     <!-- Заголовок + кнопки -->
     <div class="sticky-header-fill sticky top-0 z-10 pb-2 bg-gray-50 border-b border-gray-200 flex items-center justify-between flex-wrap gap-2">
@@ -304,7 +282,7 @@ const displayedRows = computed(() => {
       <B24Button
         label="Далее"
         color="air-secondary"
-        :disabled="appearanceSaving || appearanceSaveFailed || !selectedRow || !appearanceFields[0]?.colorValid"
+        :disabled="appearanceSaving || !selectedRow || !appearanceFields[0]?.colorValid"
         @click="onContinue"
       />
     </div>
@@ -377,7 +355,8 @@ const displayedRows = computed(() => {
                   :siding-id="row.id"
                   side="facade"
                   full-width
-                  @change="saveAppearance"
+                  :color-selection="colorSelection"
+                  :disabled="appearanceSaving"
                 />
               </td>
             </tr>
@@ -434,7 +413,7 @@ const displayedRows = computed(() => {
         type="button"
         class="rounded border border-red-400 bg-white px-3 py-1 disabled:opacity-50"
         :disabled="appearanceSaving"
-        @click="retryAppearanceSave"
+        @click="onContinue"
       >
         Повторить
       </button>

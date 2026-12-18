@@ -35,7 +35,7 @@ function mountFacade() {
   return mount(ProfnastilFacade, {
     global: {
       stubs: {
-        B24Button: true,
+        B24Button: { props: ['label', 'disabled'], template: '<button :data-label="label" :disabled="disabled">{{ label }}</button>' },
         B24Modal: true,
         B24SelectMenu: SelectMenuStub,
         SelectMenu: SelectMenuStub,
@@ -70,6 +70,10 @@ describe('ProfnastilFacade color contract', () => {
     const wrapper = mountFacade()
     await flushPromises()
     await wrapper.get('tbody input[type="checkbox"]').setValue(true)
+    await flushPromises()
+    expect(apiMocks.saveWicketData).not.toHaveBeenCalled()
+    await wrapper.get('select').setValue('8')
+    await wrapper.findAll('button').find(button => button.text() === 'Далее')!.trigger('click')
     await flushPromises()
     expect(useCalculation().manufacturerFacadeId.value).toBe(4)
     expect(useCalculation().materialSupplierFacade.value).toBe('Производитель типа')
@@ -125,6 +129,7 @@ describe('ProfnastilFacade color contract', () => {
   })
 
   beforeEach(() => {
+    sessionStorage.clear()
     setActivePinia(createPinia())
     const calc = useCalculation()
     calc.reset()
@@ -148,14 +153,14 @@ describe('ProfnastilFacade color contract', () => {
 
   it('uses the shared required filling color rule', () => {
     expect(form).toContain("import { hasRequiredFillingColor } from '../shared/fillingColorValidation'")
-    expect(form).toContain('hasRequiredFillingColor(selectedColorId.value, calc.colorFacade.value)')
+    expect(form).toContain('hasRequiredFillingColor(selectedColorId.value, selectedColor.value?.name')
     expect(form).not.toContain('colors.value.length > 0 && selectedColorId.value === null')
   })
 
   it('blocks every navigation path while color saving is pending or failed', () => {
-    expect(form).toContain("createFillingAppearanceSaveCoordinator(calc, 'facade')")
-    expect(form).toContain('appearanceSaving.value || appearanceSaveFailed.value')
-    expect(form).toContain('defineExpose({ validateBeforeLeave })')
+    expect(form).toContain('useWicketStepDraft(calc.getCurrentProductRowContext()')
+    expect(form).toContain('!draft.hasChanges() && !appearanceSaving.value')
+    expect(form).toContain('defineExpose({ validateBeforeLeave:')
     expect(form).toContain('data-testid="appearance-save-retry"')
   })
 
@@ -165,6 +170,9 @@ describe('ProfnastilFacade color contract', () => {
     await wrapper.get('tbody input[type="checkbox"]').setValue(true)
     await flushPromises()
     await wrapper.get('select').setValue('8')
+    await flushPromises()
+    expect(apiMocks.saveWicketData).not.toHaveBeenCalled()
+    await wrapper.findAll('button').find(button => button.text() === 'Далее')!.trigger('click')
     await flushPromises()
 
     const calc = useCalculation()
@@ -182,6 +190,9 @@ describe('ProfnastilFacade color contract', () => {
     await flushPromises()
     apiMocks.saveWicketData.mockRejectedValueOnce(new Error('network unavailable'))
     await wrapper.get('select').setValue('8')
+    await flushPromises()
+    expect(apiMocks.saveWicketData).not.toHaveBeenCalled()
+    await wrapper.findAll('button').find(button => button.text() === 'Далее')!.trigger('click')
     await flushPromises()
 
     expect(wrapper.find('[data-testid="appearance-save-error"]').exists()).toBe(true)

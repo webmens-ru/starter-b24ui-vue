@@ -6,6 +6,7 @@ import { useCalculation } from '../../../composables/useCalculation'
 import Trim from './T3FenceYardTrim.vue'
 vi.mock('../../../app/api/wicket', async original => ({ ...(await original<typeof import('../../../app/api/wicket')>()), getFenceGapOptions: vi.fn(), saveWicketData: vi.fn(), recalculate: vi.fn() }))
 beforeEach(() => {
+  sessionStorage.clear()
   setActivePinia(createPinia()); const calc = useCalculation(); calc.reset()
   calc.orderId.value = calc.number.value = 42; calc.productRowId.value = 7; calc.modelId.value = '3'; calc.gapName.value = 28; calc.yardTrimCode.value = 'none'
   vi.mocked(getFenceGapOptions).mockReset().mockImplementation(async payload => [{ id: 1, gapMm: 28, quantity: payload.yardTrimCode === 'edge' ? 9 : 7, label: 'Переписанная подпись', yardEdgeTrimAvailable: true, yardEdgeTrimWidthMm: 40.5, yardUntrimmedFrameGapMm: 68.5 }])
@@ -17,6 +18,8 @@ it('defaults missing choice to saved edge trimming and refreshes normalized coun
   useCalculation().yardTrimCode.value = null
   const wrapper = page(); await flushPromises()
   expect((wrapper.get('[data-testid="trim-edge"]').element as HTMLInputElement).checked).toBe(true)
+  expect(saveWicketData).not.toHaveBeenCalled()
+  expect(await wrapper.vm.validateBeforeLeave()).toBe(true)
   expect(saveWicketData).toHaveBeenLastCalledWith({ orderId: 42, productRowId: 7, modelId: '3', manufacturerFacadeId: null, colorFacadeId: null, manufacturerYardId: null, colorYardId: null, reachedStep: 'page2_yard_fence_trim', visitedPages: '["page2_yard_fence_trim"]', applySharedFenceLaying: true, yardTrimCode: 'edge' })
   expect(useCalculation().numberOfSticksYard.value).toBe(9)
 })
@@ -32,6 +35,7 @@ it('retains an unsaved choice and blocks leaving until retry succeeds', async ()
   useCalculation().yardTrimCode.value = 'edge'
   vi.mocked(saveWicketData).mockRejectedValueOnce(new Error('network'))
   const wrapper = page(); await flushPromises(); await wrapper.get('[data-testid="trim-none"]').setValue(); await flushPromises()
+  expect(await wrapper.vm.validateBeforeLeave()).toBe(false)
   expect(wrapper.find('[role="alert"]').exists()).toBe(true)
   expect(useCalculation().yardTrimCode.value).toBe('edge')
   expect(await (wrapper.vm as unknown as { validateBeforeLeave(): Promise<boolean> }).validateBeforeLeave()).toBe(true)
@@ -49,6 +53,7 @@ it('disables impossible edge trimming without choosing a replacement gap', async
 it('refreshes an existing price after saving the trim choice', async () => {
   const calc = useCalculation(); calc.priceRetail.value = '100'
   const wrapper = page(); await flushPromises(); await wrapper.get('[data-testid="trim-edge"]').setValue(); await flushPromises()
+  expect(await wrapper.vm.validateBeforeLeave()).toBe(true)
   expect(recalculate).toHaveBeenCalledWith(expect.objectContaining({ orderId: 42, productRowId: 7, modelId: '3' }))
   expect(calc.priceRetail.value).toBe('300')
   expect(calc.priceDealer.value).toBe('200')
@@ -96,7 +101,8 @@ it('keeps the facade ready during a failed yard trim edit and accepts server rea
   vi.mocked(saveWicketData).mockRejectedValueOnce(new Error('network'))
   await wrapper.get('[data-testid="trim-edge"]').setValue(); await flushPromises()
   expect(calc.fillingFacadeReady.value).toBe(true)
-  expect(calc.fillingYardReady.value).toBe(false)
+  expect(calc.fillingYardReady.value).toBe(true)
+  expect(await wrapper.vm.validateBeforeLeave()).toBe(false)
   vi.mocked(saveWicketData).mockImplementationOnce(async () => {
     calc.beginCoverStripMutation()({ lockVersion: 2, fillingFacadeReady: true, fillingYardReady: true, fillingNeedsRecalculation: false })
     return undefined as never
@@ -119,16 +125,18 @@ it('has matching yard geometry when the successful save restores readiness', asy
   })
   await wrapper.get('[data-testid="trim-edge"]').setValue(); await flushPromises()
   expect(calc.fillingYardReady.value).toBe(true)
+  expect(await wrapper.vm.validateBeforeLeave()).toBe(true)
   expect(atAcknowledgement).toEqual(['edge', 9])
 })
-it('keeps the edited yard hidden when candidate geometry cannot be refreshed', async () => {
+it('keeps the confirmed yard visible when candidate geometry cannot be refreshed', async () => {
   const calc = useCalculation()
   calc.yardTrimCode.value = 'none'
   calc.fillingFacadeReady.value = calc.fillingYardReady.value = true
   const wrapper = page(); await flushPromises()
   vi.mocked(getFenceGapOptions).mockRejectedValueOnce(new Error('options'))
   await wrapper.get('[data-testid="trim-edge"]').setValue(); await flushPromises()
+  expect(await wrapper.vm.validateBeforeLeave()).toBe(false)
   expect(saveWicketData).not.toHaveBeenCalled()
-  expect(calc.fillingYardReady.value).toBe(false)
+  expect(calc.fillingYardReady.value).toBe(true)
   expect(calc.yardTrimCode.value).toBe('none')
 })

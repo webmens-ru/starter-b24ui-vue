@@ -12,6 +12,7 @@ vi.mock('../../../app/api/wicket', async original => ({
 }))
 
 beforeEach(() => {
+  sessionStorage.clear()
   setActivePinia(createPinia())
   const calc = useCalculation()
   calc.reset()
@@ -31,10 +32,15 @@ it('sets the fixed group for both sides without material-family controls', async
   calc.productRowId.value = 7
   const wrapper = mount(T2FillSide, { global: { stubs: ['B24Button'] } })
   await flushPromises()
-  expect(calc.materialFacadeGlob.value).toBe('profnastil')
+  expect(calc.materialFacadeGlob.value).toBeNull()
+  expect(saveWicketData).not.toHaveBeenCalled()
   expect(wrapper.find('input[value="siding"]').exists()).toBe(false)
   await wrapper.get('input[name="fillingSideCount"][value="2"]').setValue()
   await flushPromises()
+  expect(saveWicketData).not.toHaveBeenCalled()
+  await wrapper.findAll('button').find(button => button.text() === 'Далее')!.trigger('click')
+  await flushPromises()
+  expect(calc.materialFacadeGlob.value).toBe('profnastil')
   expect(calc.materialYardGlob.value).toBe('profnastil')
   expect(wrapper.find('input[value="profnastil"]').exists()).toBe(false)
   wrapper.unmount()
@@ -51,6 +57,9 @@ it('clears both incompatible selections and saves the fixed group without user s
   calc.colorYardId.value = 10
   const wrapper = mount(T2FillSide, { global: { stubs: ['B24Button'] } })
   await flushPromises()
+  expect(saveWicketData).not.toHaveBeenCalled()
+  await wrapper.findAll('button').find(button => button.text() === 'Далее')!.trigger('click')
+  await flushPromises()
   expect(saveWicketData).toHaveBeenLastCalledWith(expect.objectContaining({
     materialFacadeGlob: 'profnastil', materialYardGlob: 'profnastil',
     idFacade: null, idYard: null, colorFacadeId: null, colorYardId: null,
@@ -60,16 +69,18 @@ it('clears both incompatible selections and saves the fixed group without user s
   wrapper.unmount()
 })
 
-it('blocks navigation after an initial save failure and allows retry', async () => {
+it('blocks navigation after a confirmation failure and allows retry', async () => {
   vi.mocked(saveWicketData).mockRejectedValueOnce(new Error('Unavailable'))
-  const calc = useCalculation()
   const wrapper = mount(T2FillSide, { global: { stubs: ['B24Button'] } })
   await flushPromises()
-  expect(calc.fillingSaveBlocked.value).toBe(true)
-  expect(wrapper.get('[role="alert"]').text()).toContain('Не удалось сохранить')
-  await wrapper.findAll('button').find(button => button.text() === 'Повторить сохранение')!.trigger('click')
+  expect(saveWicketData).not.toHaveBeenCalled()
+  await wrapper.findAll('button').find(button => button.text() === 'Далее')!.trigger('click')
   await flushPromises()
-  expect(calc.fillingSaveBlocked.value).toBe(false)
+  expect(wrapper.emitted('next')).toBeUndefined()
+  expect(wrapper.get('[role="alert"]').text()).toContain('Не удалось сохранить')
+  await wrapper.findAll('button').find(button => button.text() === 'Далее')!.trigger('click')
+  await flushPromises()
+  expect(wrapper.emitted('next')).toHaveLength(1)
   expect(wrapper.find('[role="alert"]').exists()).toBe(false)
   wrapper.unmount()
 })
@@ -88,7 +99,10 @@ it('requires a customer filling note before moving forward', async () => {
   expect(step.validateBeforeLeave('forward')).toBe(false)
   await note.setValue('Профнастил заказчика')
   await flushPromises()
-  expect(step.validateBeforeLeave('forward')).toBe(true)
+  expect(step.validateBeforeLeave('forward')).toBe(false)
+  expect(saveWicketData).not.toHaveBeenCalled()
+  await wrapper.findAll('button').find(button => button.text() === 'Далее')!.trigger('click')
+  await flushPromises()
   expect(saveWicketData).toHaveBeenLastCalledWith(expect.objectContaining({ customerSidingNote: 'Профнастил заказчика' }))
   wrapper.unmount()
 })

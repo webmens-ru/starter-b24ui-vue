@@ -12,11 +12,9 @@ import {
 } from '../../../app/api/wicket'
 import ProfnastilMaterialTable from '../shared/ProfnastilMaterialTable.vue'
 import FillingAppearanceFields from '../shared/FillingAppearanceFields.vue'
-import {
-  createFillingAppearanceSaveCoordinator,
-  restoreFillingAppearance,
-} from '../shared/fillingAppearanceState'
 import { createStepLeaveAttempt } from '../stepLeaveAttempt'
+
+import { useWicketStepDraft } from '../wicketStepDraft'
 
 const emit = defineEmits<{
   (e: 'next'): void
@@ -26,15 +24,6 @@ const emit = defineEmits<{
 const calc = useCalculation()
 
 const selectionAttempted = ref(false)
-const showModal  = ref(false)
-const modalTitle = ref('Внимание')
-const modalMsg   = ref('')
-
-function openModal(msg: string, title = 'Внимание') {
-  modalTitle.value = title
-  modalMsg.value   = msg
-  showModal.value  = true
-}
 
 const filters = reactive({
   profnastilForm: [] as string[],
@@ -56,10 +45,20 @@ watch(catalogContext, () => {
   void loadTable()
 })
 const pagination   = ref<SidingPagination>({ page: 1, pageSize: 100, totalCount: 0, pageCount: 1 })
-const appearanceSave = createFillingAppearanceSaveCoordinator(calc, 'yard')
 const appearanceFields = ref<{ validate: () => boolean; colorValid: boolean } | null>(null)
-const appearanceSaving = appearanceSave.saving
-const appearanceSaveFailed = appearanceSave.failed
+const appearanceSaving = ref(false)
+const appearanceSaveFailed = ref(false)
+const selectedId = ref<string | null>(null)
+const colorSelection = {
+  id: ref(calc.colorYardId.value),
+  name: ref(calc.colorYard.value),
+  hex: ref(calc.colorYardHex.value),
+  image: ref(calc.colorYardImage.value),
+}
+const draft = useWicketStepDraft(calc.getCurrentProductRowContext(), 'page2_yard_profnastil', {
+  selectedId, colorId: colorSelection.id, color: colorSelection.name,
+  colorHex: colorSelection.hex, colorImage: colorSelection.image,
+})
 
 async function loadTable() {
   const revision = ++tableRevision
@@ -105,6 +104,31 @@ function buildSummaryParams() {
 }
 
 async function save(row: ProfnastilRow): Promise<boolean> {
+  try {
+    await saveWicketData({
+      ...calc.getBaseSavePayload(),
+      idYard:                  row.id,
+      manufacturerYardId:     row.manufacturerId ?? null,
+      materialYardGlob:       calc.materialYardGlob.value ?? calc.materialFacadeGlob.value,
+      materialSupplierYard:   row.manufacturerName ?? '',
+      materialYard:             row.material,
+      thicknessYard:           String(row.thickness),
+      typeOfCoatingYard:     row.typeOfCoating,
+      colorYardId:             colorSelection.id.value,
+      colorYard:               colorSelection.name.value,
+      colorYardHex:            colorSelection.hex.value,
+      colorYardImage:          colorSelection.image.value,
+    })
+  } catch (e) {
+    console.warn('saveWicketData недоступен:', e)
+    return false
+  }
+  calc.manufacturerYardId.value = row.manufacturerId ?? null
+  calc.materialSupplierYard.value = row.manufacturerName ?? ''
+  calc.colorYardId.value = colorSelection.id.value
+  calc.colorYard.value = colorSelection.name.value
+  calc.colorYardHex.value = colorSelection.hex.value
+  calc.colorYardImage.value = colorSelection.image.value
   const descriptor = parseFillingDrawingDescriptor(row.drawingProfile, row.drawingProfileProblem)
   calc.fillingProfileYard.value = descriptor.profile
   calc.fillingProfileYardProblem.value = descriptor.problem
@@ -124,53 +148,7 @@ async function save(row: ProfnastilRow): Promise<boolean> {
 
   calc.updateOrCreateBlock('fillingYard', buildSummaryParams(), 'Заполнение (двор)')
 
-  try {
-    await saveWicketData({
-      ...calc.getBaseSavePayload(),
-      idYard:                  row.id,
-      manufacturerYardId:     calc.manufacturerYardId.value,
-      materialYardGlob:       calc.materialYardGlob.value ?? calc.materialFacadeGlob.value,
-      materialSupplierYard:   calc.materialSupplierYard.value,
-      materialYard:             row.material,
-      thicknessYard:           String(row.thickness),
-      typeOfCoatingYard:     row.typeOfCoating,
-      colorYardId:             calc.colorYardId.value,
-      colorYard:               calc.colorYard.value,
-      colorYardHex:            calc.colorYardHex.value,
-      colorYardImage:          calc.colorYardImage.value,
-    })
-    return true
-  } catch (e) {
-    console.warn('saveWicketData недоступен:', e)
-    return false
-  }
-}
-
-async function saveAppearance() {
-  if (!selectedRow.value) return
-  const attempt = appearanceSave.beginSave()
-  try {
-    if (await save(selectedRow.value)) {
-      if (appearanceSave.recordSuccess(attempt)) {
-        calc.updateOrCreateBlock('fillingYard', buildSummaryParams(), 'Заполнение (двор)')
-        await doRecalculate()
-      }
-      return
-    }
-
-    if (appearanceSave.recordFailure(attempt)) {
-      calc.updateOrCreateBlock('fillingYard', buildSummaryParams(), 'Заполнение (двор)')
-    }
-  } finally {
-    appearanceSave.finishSave()
-  }
-}
-
-async function retryAppearanceSave(): Promise<void> {
-  const failedAppearance = appearanceSave.getFailedSnapshot()
-  if (failedAppearance === null) return
-  restoreFillingAppearance(calc, 'yard', failedAppearance)
-  await saveAppearance()
+  return true
 }
 
 async function doRecalculate() {
@@ -189,32 +167,36 @@ async function doRecalculate() {
   }
 }
 
-async function selectRow(row: ProfnastilRow) {
-  if (!selectedRow.value || String(selectedRow.value.id) !== String(row.id)) {
-    calc.resetYardFilling()
-  }
-  calc.manufacturerYardId.value = row.manufacturerId ?? null
-  calc.materialSupplierYard.value = row.manufacturerName ?? ''
-  const attempt = appearanceSave.beginRevision()
+function selectRow(row: ProfnastilRow): void {
+  if (appearanceSaving.value || String(selectedRow.value?.id) === String(row.id)) return
   selectedRow.value = row
-  if (await save(row)) {
-    if (appearanceSave.recordSuccess(attempt)) await doRecalculate()
-  }
+  selectedId.value = String(row.id)
+  appearanceSaveFailed.value = false
+  colorSelection.id.value = null
+  colorSelection.name.value = ''
+  colorSelection.hex.value = ''
+  colorSelection.image.value = ''
 }
 
-
-
-
 async function validateStep(): Promise<boolean> {
-  if (appearanceSaving.value || appearanceSaveFailed.value) {
-    openModal('Сначала повторите сохранение оформления.')
-    return false
-  }
+  if (appearanceSaving.value) return false
   if (!selectedRow.value) {
     selectionAttempted.value = true
     return false
   }
-  return appearanceFields.value?.validate() ?? false
+  if (!(appearanceFields.value?.validate() ?? false)) return false
+  const values = draft.snapshot()
+  appearanceSaving.value = true
+  appearanceSaveFailed.value = false
+  try {
+    if (!await save(selectedRow.value)) {
+      appearanceSaveFailed.value = true
+      return false
+    }
+    draft.confirmed(values)
+    await doRecalculate()
+    return true
+  } finally { appearanceSaving.value = false }
 }
 
 const { validateBeforeLeave, next: onContinue } = createStepLeaveAttempt(
@@ -222,7 +204,11 @@ const { validateBeforeLeave, next: onContinue } = createStepLeaveAttempt(
   () => emit('next'),
 )
 
-defineExpose({ validateBeforeLeave })
+defineExpose({ validateBeforeLeave: (direction?: 'back' | 'forward') =>
+  direction === 'back' || (direction === 'forward'
+    ? !draft.hasChanges() && !appearanceSaving.value && selectedRow.value !== null
+    : validateBeforeLeave()),
+})
 
 function restoreFromCalc(): ProfnastilRow | null {
   if (!calc.idYard.value) return null
@@ -244,12 +230,11 @@ function restoreFromCalc(): ProfnastilRow | null {
   }
 }
 
-watch(() => calc.idYard.value, async (val) => {
+watch(() => calc.idYard.value, (val) => {
   if (!val) return
   const saved = restoreFromCalc()
   if (saved && !selectedRow.value) {
     selectedRow.value = saved
-    appearanceSave.resetToCurrent()
   }
 }, { immediate: true })
 
@@ -259,21 +244,16 @@ onMounted(async () => {
     : 'page2_yard_siding'
   calc.setActivePage(page)
   await loadTable()
+  selectedId.value = selectedRow.value ? String(selectedRow.value.id) : null
+  draft.restore()
+  const restored = rows.value.find(row => String(row.id) === selectedId.value)
+  if (restored) selectedRow.value = restored
 })
 </script>
 
 <template>
   <div class="flex flex-col gap-3">
 
-    <B24Modal
-      v-model:open="showModal"
-      :title="modalTitle"
-      :description="modalMsg"
-    >
-      <template #footer="{ close }">
-        <B24Button color="air-primary" @click="close">Понятно</B24Button>
-      </template>
-    </B24Modal>
 
     <div class="sticky-header-fill sticky top-0 z-10 pb-2 bg-gray-50 border-b border-gray-200 flex items-center justify-between flex-wrap gap-2">
       <B24Button label="Назад"  color="air-secondary" @click="emit('back')" />
@@ -281,7 +261,7 @@ onMounted(async () => {
       <B24Button
         label="Далее"
         color="air-secondary"
-        :disabled="appearanceSaving || appearanceSaveFailed || !selectedRow || !appearanceFields?.colorValid"
+        :disabled="appearanceSaving || !selectedRow || !appearanceFields?.colorValid"
         @click="onContinue"
       />
     </div>
@@ -296,7 +276,8 @@ onMounted(async () => {
       <template #appearance>
         <FillingAppearanceFields
           v-if="selectedRow" ref="appearanceFields" full-width :model-id="calc.modelId.value"
-          :profnastil-id="selectedRow.id" :show-manufacturer="false" material-group="profnastil" side="yard" @change="saveAppearance"
+          :profnastil-id="selectedRow.id" :show-manufacturer="false" material-group="profnastil" side="yard" :color-selection="colorSelection"
+                  :disabled="appearanceSaving"
         />
       </template>
     </ProfnastilMaterialTable>
@@ -312,7 +293,7 @@ onMounted(async () => {
         type="button"
         class="rounded border border-red-400 bg-white px-3 py-1 disabled:opacity-50"
         :disabled="appearanceSaving"
-        @click="retryAppearanceSave"
+        @click="onContinue"
       >
         Повторить
       </button>

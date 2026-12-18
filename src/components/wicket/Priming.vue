@@ -3,10 +3,10 @@ import { ref } from 'vue'
 import Painting from './Painting.vue'
 
 const emit = defineEmits<{ (event: 'next'): void; (event: 'back'): void }>()
-const step = ref<{ validateBeforeLeave: () => Promise<boolean> } | null>(null)
+const step = ref<InstanceType<typeof Painting> | null>(null)
 
-async function validateBeforeLeave(): Promise<boolean> {
-  return await step.value?.validateBeforeLeave() ?? false
+function validateBeforeLeave(direction?: 'back' | 'forward'): boolean | Promise<boolean> {
+  return step.value?.validateBeforeLeave(direction) ?? false
 }
 
 defineExpose({ validateBeforeLeave })

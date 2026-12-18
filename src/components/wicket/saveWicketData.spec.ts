@@ -8,6 +8,12 @@ import { createRouter, createMemoryHistory } from 'vue-router'
 import { createPinia, setActivePinia } from 'pinia'
 import { useCalculation } from '../../composables/useCalculation'
 import FillSide from './type1/FillSide.vue'
+import T6FillSide from './type6/T6FillSide.vue'
+import T7FillSide from './type7/T7FillSide.vue'
+import T8FillSide from './type8/T8FillSide.vue'
+import T9FillSide from './type9/T9FillSide.vue'
+import T10FillSide from './type10/T10FillSide.vue'
+import T11FillSide from './type11/T11FillSide.vue'
 import IsTherelock from './IsTherelock.vue'
 import LockType from './LockType.vue'
 import Pen from './Pen.vue'
@@ -97,14 +103,17 @@ describe('saveWicketData — данные передаются на бэк', () 
   })
 
   it('FillSide передаёт fillSide и materialFacadeGlob', async () => {
-    mount(FillSide, {
+    const wrapper = mount(FillSide, {
       global: {
         plugins: [testRouter],
         stubs: ['B24Button'],
       },
     })
 
-    await new Promise(r => setTimeout(r, 100))
+    await flushPromises()
+    expect(saveWicketData).not.toHaveBeenCalled()
+    await wrapper.findAll('button').find(button => button.text() === 'Далее')!.trigger('click')
+    await flushPromises()
 
     expect(saveWicketData).toHaveBeenCalled()
     const payload = vi.mocked(saveWicketData).mock.calls[0][0]
@@ -119,18 +128,66 @@ describe('saveWicketData — данные передаются на бэк', () 
     })
   })
 
+  it.each([
+    ['6', 'louver', T6FillSide],
+    ['7', 'siding', T7FillSide],
+    ['8', 'sheet', T8FillSide],
+    ['9', 'profnastil', T9FillSide],
+    ['10', 'profnastil', T10FillSide],
+    ['11', 'profnastil', T11FillSide],
+  ] as const)('sends valid single-side filling for model %s only on Next', async (modelId, group, step) => {
+    sessionStorage.clear()
+    calc.modelId.value = modelId
+    calc.fillSide.value = 2
+    calc.materialFacadeGlob.value = group
+    calc.materialYardGlob.value = 'siding'
+    calc.idYard.value = 17
+    calc.manufacturerYardId.value = 4
+    calc.colorYardId.value = 9
+
+    const wrapper = mount(step, { global: { plugins: [testRouter], stubs: ['B24Button'] } })
+    await flushPromises()
+    expect(saveWicketData).not.toHaveBeenCalled()
+    await wrapper.get('input[name="fillingSideCount"][value="1"]').setValue(true)
+    await wrapper.get('input[name="providesMaterial"][value="customer"]').setValue(true)
+    const next = wrapper.findAll('button').find(button => button.text() === 'Далее')!
+    expect(next.attributes('disabled')).toBeDefined()
+    await wrapper.get('#customerFillingNote').setValue('  Материал привезёт заказчик  ')
+    expect(next.attributes('disabled')).toBeUndefined()
+    expect(calc.idYard.value).toBe(17)
+    expect(calc.providesMaterial.value).toBe('manufacturer')
+    expect(saveWicketData).not.toHaveBeenCalled()
+
+    await next.trigger('click')
+    await flushPromises()
+    expect(wrapper.emitted('next')).toHaveLength(1)
+    expect(saveWicketData).toHaveBeenCalledTimes(1)
+    expect(saveWicketData).toHaveBeenCalledWith(expect.objectContaining({
+      modelId, reachedStep: 'page2', fillSide: 1, materialFacadeGlob: group, materialYardGlob: null,
+      idYard: null, manufacturerYardId: null, colorYardId: null, providesMaterial: 'customer',
+      customerSidingNote: 'Материал привезёт заказчик',
+    }))
+    expect(calc.idYard.value).toBe('')
+    expect(calc.manufacturerYardId.value).toBeNull()
+    expect(calc.colorYardId.value).toBeNull()
+    wrapper.unmount()
+  })
+
   it('FillSide при "Две стороны" передаёт materialYardGlob', async () => {
     calc.fillSide.value = 2
     calc.materialYardGlob.value = 'profnastil'
 
-    mount(FillSide, {
+    const wrapper = mount(FillSide, {
       global: {
         plugins: [testRouter],
         stubs: ['B24Button'],
       },
     })
 
-    await new Promise(r => setTimeout(r, 100))
+    await flushPromises()
+    expect(saveWicketData).not.toHaveBeenCalled()
+    await wrapper.findAll('button').find(button => button.text() === 'Далее')!.trigger('click')
+    await flushPromises()
 
     const payload = vi.mocked(saveWicketData).mock.calls[0][0]
     expect(payload.materialYardGlob).toBe('profnastil')
@@ -157,6 +214,9 @@ describe('saveWicketData — данные передаются на бэк', () 
     vi.mocked(saveWicketData).mockClear()
 
     await wrapper.get('input[value="profnastil"]').setValue(true)
+    await flushPromises()
+    expect(saveWicketData).not.toHaveBeenCalled()
+    await wrapper.findAll('button').find(button => button.text() === 'Далее')!.trigger('click')
     await flushPromises()
 
     expect(calc.materialYardGlob.value).toBe('profnastil')
@@ -200,6 +260,9 @@ describe('saveWicketData — данные передаются на бэк', () 
 
     await wrapper.get('input[name="fillingSideCount"][value="1"]').setValue(true)
     await flushPromises()
+    expect(saveWicketData).not.toHaveBeenCalled()
+    await wrapper.findAll('button').find(button => button.text() === 'Далее')!.trigger('click')
+    await flushPromises()
 
     expect(calc.materialYardGlob.value).toBeNull()
     expect(calc.idYard.value).toBe('')
@@ -236,6 +299,9 @@ describe('saveWicketData — данные передаются на бэк', () 
     vi.mocked(saveWicketData).mockClear()
 
     await wrapper.get('input[value="siding"]').setValue(true)
+    await flushPromises()
+    expect(saveWicketData).not.toHaveBeenCalled()
+    await wrapper.findAll('button').find(button => button.text() === 'Далее')!.trigger('click')
     await flushPromises()
 
     expect({
@@ -333,6 +399,8 @@ describe('saveWicketData — данные передаются на бэк', () 
     expect(wrapper.find('input[name="providesLock"][value="customer"]:checked').exists()).toBe(true)
     expect(wrapper.find('input[name="lockInstaller"]').exists()).toBe(false)
     await wrapper.find('input[name="providesLock"][value="manufacturer"]').setValue()
+    expect(saveWicketData).not.toHaveBeenCalled()
+    await wrapper.vm.validateBeforeLeave()
     await new Promise(r => setTimeout(r, 100))
 
     expect(saveWicketAccessoryComposition).not.toHaveBeenCalled()
@@ -404,6 +472,7 @@ describe('saveWicketData — данные передаются на бэк', () 
     expect(lockType.find('input[name="wicket-lock-set"]:checked').exists()).toBe(false)
     expect(calc.lockSetId.value).toBeNull()
     await lockType.find('input[name="wicket-lock-set"][value="7"]').setValue(true)
+    await lockType.findAll('button').find(button => button.text() === 'Далее')!.trigger('click')
     await new Promise(r => setTimeout(r, 100))
 
     expect(saveWicketAccessoryComposition).not.toHaveBeenCalled()
@@ -435,6 +504,7 @@ describe('saveWicketData — данные передаются на бэк', () 
     vi.mocked(saveWicketAccessoryComposition).mockClear()
 
     await wrapper.find('input[name="lock-presence"][value="0"]').setValue()
+    await wrapper.findAll('button').find(button => button.text() === 'Далее')!.trigger('click')
     await new Promise(r => setTimeout(r, 100))
 
     expect(vi.mocked(saveWicketData).mock.calls[vi.mocked(saveWicketData).mock.calls.length - 1]?.[0]).toMatchObject({
@@ -451,7 +521,7 @@ describe('saveWicketData — данные передаются на бэк', () 
     }])
   })
 
-  it('IsTherelock откатывает локальные radio и не пересчитывает после rejected root save', async () => {
+  it('IsTherelock сохраняет локальный выбор и не пересчитывает после rejected root save', async () => {
     calc.lockSetId.value = 7
     calc.isThereLock.value = 1
     calc.isThereLockName.value = 'Есть'
@@ -471,7 +541,7 @@ describe('saveWicketData — данные передаются на бэк', () 
     await new Promise(r => setTimeout(r, 100))
 
     expect(calc.providesLock.value).toBe('manufacturer')
-    expect(wrapper.find('input[name="providesLock"][value="manufacturer"]:checked').exists()).toBe(true)
+    expect(wrapper.find('input[name="providesLock"][value="customer"]:checked').exists()).toBe(true)
     expect(calc.data.value.find(block => block.blockName === 'Замок')?.params).toContainEqual({
       paramCode: 'lockProvider', name: 'Замок предоставляет',
       value: 'Предоставляет изготовитель',
@@ -495,6 +565,7 @@ describe('saveWicketData — данные передаются на бэк', () 
     expect(saveWicketAccessoryComposition).not.toHaveBeenCalled()
     expect(saveWicketData).not.toHaveBeenCalled()
     await wrapper.find('input[name="wicket-lock-set"][value="7"]').setValue(true)
+    await wrapper.findAll('button').find(button => button.text() === 'Далее')!.trigger('click')
     await new Promise(r => setTimeout(r, 100))
 
     expect(saveWicketAccessoryComposition).not.toHaveBeenCalled()
@@ -581,6 +652,10 @@ describe('saveWicketData — данные передаются на бэк', () 
     await wrapper.find('input[value="lowerNet"]').setValue(true)
     await new Promise(r => setTimeout(r, 0))
 
+    expect(saveWicketData).not.toHaveBeenCalled()
+    await wrapper.get('input[name="provider-lower"][value=""]').setValue(true)
+    await wrapper.get('#heightLowerPartCustom').setValue('150')
+    expect(await wrapper.vm.validateBeforeLeave()).toBe(true)
     const saveCalls = vi.mocked(saveWicketData).mock.calls
     expect(saveCalls[saveCalls.length - 1]?.[0]).toMatchObject({
       shieldType: 'lowerNet',

@@ -56,6 +56,7 @@ function getNextButton(wrapper: VueWrapper) {
 
 describe('ShieldType top-only subtype', () => {
   beforeEach(() => {
+    sessionStorage.clear()
     setActivePinia(createPinia())
     const calc = useCalculation()
     calc.reset()
@@ -93,9 +94,9 @@ describe('ShieldType top-only subtype', () => {
     await wrapper.get('input[name="provider-lower"][value="executor"]').setValue(true)
     await flushPromises()
     expect(wrapper.find('#customerNetNote').exists()).toBe(false)
-    await vi.waitFor(() => {
-      expect(saveWicketData).toHaveBeenLastCalledWith(expect.objectContaining({ customerNetNote: null }))
-    })
+    await wrapper.findAll('.grille-net-card')[0]!.trigger('click')
+    expect(await validateBeforeLeave(wrapper)).toBe(true)
+    expect(saveWicketData).toHaveBeenLastCalledWith(expect.objectContaining({ customerNetNote: null }))
     wrapper.unmount()
   })
 
@@ -191,14 +192,10 @@ describe('ShieldType top-only subtype', () => {
     expect(calc[sizeField].value).toBe('275')
 
     await wrapper.get(`input[name="provider-${section}"][value="executor"]`).setValue(true)
-    expect(calc[sizeField].value).toBe('')
+    expect(calc[sizeField].value).toBe('275')
     expect(wrapper.find('.grille-net-card.card-selected').exists()).toBe(false)
     expect(await validateBeforeLeave(wrapper)).toBe(false)
-    await vi.waitFor(() => {
-      const payload = vi.mocked(saveWicketData).mock.lastCall?.[0]
-      expect(payload?.[providerField]).toBe('executor')
-      expect(String(payload?.[sizeField])).toBe('0')
-    })
+    expect(saveWicketData).not.toHaveBeenCalled()
 
     await wrapper.findAll('.grille-net-card')[1]!.trigger('click')
     expect(await validateBeforeLeave(wrapper)).toBe(true)
@@ -207,7 +204,7 @@ describe('ShieldType top-only subtype', () => {
     await wrapper.get(`input[name="provider-${section}"][value="customer"]`).setValue(true)
     const manualSize = wrapper.get<HTMLInputElement>(`#${sizeField}Custom`)
     expect(manualSize.element.value).toBe('')
-    expect(calc[sizeField].value).toBe('')
+    expect(calc[sizeField].value).toBe('300')
     expect(await validateBeforeLeave(wrapper)).toBe(false)
     await wrapper.get('#customerNetNote').setValue('Сетка заказчика')
     if (section !== 'side') {
@@ -324,6 +321,7 @@ describe('ShieldType top-only subtype', () => {
     await wrapper.find('input[value="hinge"]').setValue(true)
     await flushPromises()
     expect(calc.shieldType.value).toBe('sideNet')
+    expect(await validateBeforeLeave(wrapper)).toBe(true)
     expect(calc.grilleLocation.value).toBe('hinge')
     expect(calc.widthSidePart.value).toBe('150')
     expect(calc.assortmentSideGrilleNetId.value).toBe(31)
@@ -335,6 +333,7 @@ describe('ShieldType top-only subtype', () => {
     await wrapper.get('input[value="noNet"]').setValue(true)
     await flushPromises()
     expect(wrapper.get('img[alt="Сетка сбоку"]').attributes('src')).toContain('/w_v_1.4_z.png')
+    expect(await validateBeforeLeave(wrapper)).toBe(true)
     expect(saveWicketData).toHaveBeenLastCalledWith(expect.objectContaining({ grilleSideCode: null }))
     await wrapper.get('input[value="sideNet"]').setValue(true)
     await flushPromises()
@@ -347,6 +346,7 @@ describe('ShieldType top-only subtype', () => {
     calc.grilleLocation.value = ''
     const wrapper = mountShieldType()
     await flushPromises()
+    expect(await validateBeforeLeave(wrapper)).toBe(true)
     expect(saveWicketData).toHaveBeenLastCalledWith(expect.objectContaining({ grilleSideCode: null }))
     expect(vi.mocked(saveWicketData).mock.lastCall?.[0]).not.toHaveProperty('grilleLocation')
     wrapper.unmount()
@@ -367,6 +367,7 @@ describe('ShieldType top-only subtype', () => {
     expect(saveWicketData).not.toHaveBeenCalled()
     await wrapper.find('input[value="upperNet"]').setValue(true)
     await flushPromises()
+    expect(await validateBeforeLeave(wrapper)).toBe(true)
     expect(calc.shieldType.value).toBe('upperNet')
     expect(calc.heightTopPart.value).toBe('150')
     expect(calc.assortmentHeightUpperNetId.value).toBe(31)
@@ -436,6 +437,9 @@ describe('ShieldType top-only subtype', () => {
     const wrapper = mountShieldType()
     await flushPromises()
 
+    expect(saveWicketData).not.toHaveBeenCalled()
+    await wrapper.get('#customerNetNote').setValue('Сетка заказчика')
+    expect(await validateBeforeLeave(wrapper)).toBe(true)
     expect(vi.mocked(saveWicketData).mock.lastCall?.[0]).toMatchObject({
       netWidthProviderTop: 'customer',
       assortmentHeightUpperNetId: null,
@@ -510,6 +514,8 @@ describe('ShieldType top-only subtype', () => {
     expect(wrapper.text()).not.toContain('Высота сетки нижней части')
     expect(wrapper.text()).not.toContain('Ширина сетки боковой решётки')
     expect(wrapper.get('img[alt="Сетка сверху"]').attributes('src')).toMatch(/\/img\/wicket\/type1\/w_[gv]_1\.5\.png$/)
+    expect(saveWicketData).not.toHaveBeenCalled()
+    expect(await validateBeforeLeave(wrapper)).toBe(true)
     expect(vi.mocked(saveWicketData).mock.lastCall?.[0]).toMatchObject({
       shieldType: 'upperNet',
       heightTopPart: '150',
@@ -545,6 +551,8 @@ describe('ShieldType top-only subtype', () => {
     expect(wrapper.find('.grille-net-card.card-selected')?.text()).toContain('Сетка 150')
     expect(calc.heightTopPart.value).toBe('150')
     expect(wrapper.get('img[alt="Сетка сверху"]').attributes('src')).toMatch(/\/img\/wicket\/type1\/w_[gv]_1\.5\.png$/)
+    expect(saveWicketData).not.toHaveBeenCalled()
+    expect(await validateBeforeLeave(wrapper)).toBe(true)
     expect(vi.mocked(saveWicketData).mock.lastCall?.[0]).toMatchObject({
       shieldType: 'upperNet',
       heightTopPart: '150',

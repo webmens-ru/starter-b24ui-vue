@@ -11,6 +11,7 @@ vi.mock('../../../app/api/wicket', async importOriginal => ({
   saveWicketData: vi.fn(),
 }))
 beforeEach(() => {
+  sessionStorage.clear()
   setActivePinia(createPinia())
   const calc = useCalculation()
   calc.reset()
@@ -48,6 +49,7 @@ it('saves butt as zero without using the option caption', async () => {
   await flushPromises()
   await wrapper.get('[data-testid="laying-butt"]').setValue()
   await flushPromises()
+  expect(await wrapper.vm.validateBeforeLeave()).toBe(true)
   expect(useCalculation().gapName.value).toBe(0)
   expect(saveWicketData).toHaveBeenCalledWith(expect.objectContaining({ layingFacadeCode: 'butt', gapName: 0, numberOfSticks: 10 }))
 })
@@ -59,6 +61,7 @@ it('copies facade gap and saves the shifted server count for the equal-width yar
   await wrapper.get('[data-testid="laying-gap"]').setValue()
   await wrapper.get('[data-testid="type3-gap-select"]').setValue('17')
   await flushPromises()
+  expect(await wrapper.vm.validateBeforeLeave()).toBe(true)
   expect(calc.gapName.value).toBe(28)
   expect(calc.gapYardMm.value).toBe(28)
   expect(saveWicketData).toHaveBeenLastCalledWith(expect.objectContaining({ gapName: 28, layingYardCode: 'gap', gapYardMm: 28, numberOfSticksYard: 7 }))
@@ -70,6 +73,7 @@ it('clears a different-width yard when choosing a facade gap', async () => {
   await wrapper.get('[data-testid="laying-gap"]').setValue()
   await wrapper.get('[data-testid="type3-gap-select"]').setValue('17')
   await flushPromises()
+  expect(await wrapper.vm.validateBeforeLeave()).toBe(true)
   expect(calc.idYard.value).toBe('')
   expect(saveWicketData).toHaveBeenLastCalledWith(expect.objectContaining({ idYard: null, gapName: 28, layingYardCode: 'gap', gapYardMm: 28 }))
 })
@@ -79,6 +83,8 @@ it('blocks next after failed save and allows retry', async () => {
   vi.mocked(saveWicketData).mockRejectedValueOnce(new Error('network'))
   await wrapper.get('[data-testid="laying-butt"]').setValue()
   await flushPromises()
+  expect(saveWicketData).not.toHaveBeenCalled()
+  expect(await wrapper.vm.validateBeforeLeave()).toBe(false)
   expect(wrapper.text()).toContain('Не удалось сохранить')
   expect(wrapper.emitted('next')).toBeUndefined()
   await wrapper.findAll('button').find(button => button.text() === 'Далее')!.trigger('click')
@@ -105,7 +111,7 @@ it('blocks leaving an incomplete laying selection but allows the Back button', a
   expect(await wrapper.vm.validateBeforeLeave()).toBe(false)
   await wrapper.findAll('button').find(button => button.text() === 'Назад')!.trigger('click')
   expect(wrapper.emitted('back')).toHaveLength(1)
-  expect(await wrapper.vm.validateBeforeLeave()).toBe(true)
+  expect(await wrapper.vm.validateBeforeLeave('back')).toBe(true)
 })
 it('does not apply a late save to another opened calculation', async () => {
   let finish!: (value: never) => void
@@ -113,12 +119,15 @@ it('does not apply a late save to another opened calculation', async () => {
   const wrapper = page()
   await flushPromises()
   await wrapper.get('[data-testid="laying-butt"]').setValue()
+  const pending = wrapper.vm.validateBeforeLeave()
+  await flushPromises()
   wrapper.unmount()
   const calc = useCalculation()
   calc.reset()
   calc.orderId.value = 43
   calc.productRowId.value = 8
   finish(undefined as never)
+  await pending
   await flushPromises()
   expect(calc.gapName.value).toBeNull()
   expect(calc.layingFacadeCode.value).toBeNull()
@@ -132,6 +141,7 @@ it('changes both sides to butt and retains different-width yard material', async
   await flushPromises()
   await wrapper.get('[data-testid="laying-butt"]').setValue()
   await flushPromises()
+  expect(await wrapper.vm.validateBeforeLeave()).toBe(true)
   expect(calc.gapName.value).toBe(0)
   expect(calc.gapYardMm.value).toBe(0)
   expect(calc.layingYardCode.value).toBe('butt')
@@ -151,6 +161,7 @@ it('requires an explicit logical side for single butt trim and saves it', async 
   expect(await (wrapper.vm as unknown as { validateBeforeLeave: () => Promise<boolean> }).validateBeforeLeave()).toBe(false)
   await wrapper.get('[data-testid="butt-side-lock"]').setValue()
   await flushPromises()
+  expect(await wrapper.vm.validateBeforeLeave()).toBe(true)
   expect(saveWicketData).toHaveBeenCalledWith(expect.objectContaining({ facadeButtTrimCode: 'single', facadeButtTrimSide: 'lock' }))
   expect(calc.facadeButtTrim.value).toMatchObject({ mode: 'single', widthMm: 45 })
 })
@@ -175,6 +186,7 @@ it('uses top and bottom sides for horizontal filling', async () => {
   expect(wrapper.find('[data-testid="butt-side-lock"]').exists()).toBe(false)
   await wrapper.get('[data-testid="butt-side-top"]').setValue()
   await flushPromises()
+  expect(await wrapper.vm.validateBeforeLeave()).toBe(true)
   expect(saveWicketData).toHaveBeenCalledWith(expect.objectContaining({ facadeButtTrimSide: 'top' }))
 })
 
@@ -192,11 +204,12 @@ it('keeps historical butt quantity and null code until the step is selected agai
   expect(saveWicketData).not.toHaveBeenCalled()
   await wrapper.get('[data-testid="laying-butt"]').trigger('change')
   await flushPromises()
+  expect(await wrapper.vm.validateBeforeLeave()).toBe(true)
   expect(calc.facadeButtTrimCode.value).toBe('both')
   expect(calc.numberOfSticks.value).toBe(10)
 })
 
-it('preserves ready layers when restoring and saving unchanged laying, then hides both on a failed edit', async () => {
+it('preserves ready layers when restoring and saving unchanged laying, and on a rejected confirmation', async () => {
   const calc = useCalculation()
   calc.gapName.value = 28
   calc.layingFacadeCode.value = 'gap'
@@ -210,21 +223,26 @@ it('preserves ready layers when restoring and saving unchanged laying, then hide
   vi.mocked(saveWicketData).mockRejectedValueOnce(new Error('network'))
   await wrapper.get('[data-testid="laying-butt"]').setValue()
   await flushPromises()
-  expect(calc.fillingFacadeReady.value).toBe(false)
-  expect(calc.fillingYardReady.value).toBe(false)
+  expect(await wrapper.vm.validateBeforeLeave()).toBe(false)
+  expect(calc.fillingFacadeReady.value).toBe(true)
+  expect(calc.fillingYardReady.value).toBe(true)
 })
 
-it('stages new facade and inherited yard geometry before readiness acknowledgement', async () => {
+it('sends new geometry while retaining the confirmed fields until acknowledgement', async () => {
   const calc = useCalculation()
   const wrapper = page(); await flushPromises()
   let atAcknowledgement: unknown
-  vi.mocked(saveWicketData).mockImplementationOnce(async () => {
-    atAcknowledgement = [calc.gapName.value, calc.layingFacadeCode.value, calc.numberOfSticks.value]
+  vi.mocked(saveWicketData).mockImplementationOnce(async payload => {
+    atAcknowledgement = [payload.gapName, payload.layingFacadeCode, payload.numberOfSticks, calc.gapName.value]
     calc.beginCoverStripMutation()({ lockVersion: 3, fillingFacadeReady: true, fillingYardReady: false })
     return undefined as never
   })
   await wrapper.get('[data-testid="laying-butt"]').setValue(); await flushPromises()
-  expect(atAcknowledgement).toEqual([0, 'butt', 10])
+  expect(saveWicketData).not.toHaveBeenCalled()
+  const previousGap = calc.gapName.value
+  expect(await wrapper.vm.validateBeforeLeave()).toBe(true)
+  expect(atAcknowledgement).toEqual([0, 'butt', 10, previousGap])
+  expect(calc.gapName.value).toBe(0)
   expect(calc.fillingFacadeReady.value).toBe(true)
 })
 
@@ -245,6 +263,7 @@ it('clears orphan yard appearance before saving facade gap 71 with no yard mater
   await w.get('[data-testid="laying-gap"]').setValue()
   await w.get('[data-testid="type3-gap-select"]').setValue('2')
   await flushPromises()
+  expect(await w.vm.validateBeforeLeave()).toBe(true)
   expect(saveWicketData).toHaveBeenLastCalledWith(expect.objectContaining({ gapName: 71, numberOfSticks: 4, colorFacadeId: 84, colorYardId: null, manufacturerYardId: null, fenceEdgeYardId: null }))
   expect(c.colorYardId.value).toBeNull()
   expect(c.fenceEdgeYardId.value).toBeNull()
@@ -262,6 +281,7 @@ it('preserves appearance IDs for a compatible selected yard material', async () 
   await w.get('[data-testid="laying-gap"]').setValue()
   await w.get('[data-testid="type3-gap-select"]').setValue('17')
   await flushPromises()
+  expect(await w.vm.validateBeforeLeave()).toBe(true)
   expect(c.colorYardId.value).toBe(24)
   expect(c.manufacturerYardId.value).toBe(4)
   expect(c.fenceEdgeYardId.value).toBe(7)
@@ -278,6 +298,7 @@ it('copies the exact facade material and defaults its appearance for double-side
   await w.get('[data-testid="laying-gap"]').setValue()
   await w.get('[data-testid="type3-gap-select"]').setValue('17')
   await flushPromises()
+  expect(await w.vm.validateBeforeLeave()).toBe(true)
   expect(c.idYard.value).toBe(c.idFacade.value)
   expect(c.colorYardId.value).toBe(84)
   expect(c.data.value.find(block => block.blockCode === 'fillingYard')?.params.some(param => param.paramCode === 'material' && param.value === 'Новый материал фасада')).toBe(true)

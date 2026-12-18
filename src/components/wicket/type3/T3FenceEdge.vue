@@ -1,20 +1,22 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import ColorSelectMenu from '../shared/ColorSelectMenu.vue'
+import { useWicketStepDraft } from '../wicketStepDraft'
 import { useCalculation } from '../../../composables/useCalculation'
 import { saveWicketData } from '../../../app/api/wicket'
-const props = defineProps<{ side: 'facade' | 'yard'; embedded?: boolean; disabled?: boolean }>()
+const props = defineProps<{ side: 'facade' | 'yard'; embedded?: boolean; disabled?: boolean; material?: number | string }>()
 const emit = defineEmits<{ next: []; back: []; busy: [value: boolean] }>()
 const calc = useCalculation()
 const field = computed(() => props.side === 'yard' ? calc.fenceEdgeYardId : calc.fenceEdgeFacadeId)
-const materialId = computed(() => Number(props.side === 'yard' ? calc.idYard.value : calc.idFacade.value))
+const materialId = computed(() => Number(props.material ?? (props.side === 'yard' ? calc.idYard.value : calc.idFacade.value)))
 const options = computed(() => {
   const orientation = calc.raspolozheniyePolotna.value
   if (orientation !== 'horizontal' && orientation !== 'vertical') return []
   return calc.fenceEdgeOptions.value.filter(edge => (edge.materialIds ?? []).some(id => Number(id) === materialId.value)
     && Number(orientation === 'horizontal' ? edge.isHorizontal : edge.isVertical) === 1)
 })
-const selected = ref<number | null>(field.value.value == null ? null : Number(field.value.value))
+const confirmedMaterial = props.side === 'yard' ? calc.idYard.value : calc.idFacade.value
+const selected = ref<number | null>(materialId.value === Number(confirmedMaterial) && field.value.value != null ? Number(field.value.value) : null)
 const edgeValid = computed(() => (selected.value != null && selected.value === Number(field.value.value))
   || !options.value.length || options.value.some(option => Number(option.id) === selected.value))
 const unavailableSelection = computed(() => selected.value != null
@@ -29,14 +31,18 @@ const saving = ref(false)
 watch(saving, value => emit('busy', value), { flush: 'sync' })
 const error = ref('')
 let disposed = false
-let backRequested = false
 onBeforeUnmount(() => { disposed = true })
-onMounted(() => { if (!props.embedded) calc.setActivePage(props.side === 'yard' ? 'page2_yard_fence_edge' : 'page2_facade_fence_edge') })
+const page = props.side === 'yard' ? 'page2_yard_fence_edge' : 'page2_facade_fence_edge'
+const owner = calc.getCurrentProductRowContext()
+const draft = useWicketStepDraft(owner, `${page}:${materialId.value}`, { selected })
+onMounted(() => {
+  if (!props.embedded) calc.setActivePage(page)
+  draft.restore()
+})
 watch(() => [materialId.value, field.value.value], () => {
   selected.value = field.value.value == null ? null : Number(field.value.value)
   error.value = ''
 })
-const owner = calc.getCurrentProductRowContext()
 const current = () => !disposed && calc.orderId.value === owner.orderId && calc.productRowId.value === owner.productRowId && String(calc.modelId.value) === String(owner.modelId)
 async function persist(): Promise<boolean> {
   if (saving.value || props.disabled || !current()) return false
@@ -52,6 +58,7 @@ async function persist(): Promise<boolean> {
     await saveWicketData({ ...calc.getBaseSavePayload(), [props.side === 'yard' ? 'fenceEdgeYardId' : 'fenceEdgeFacadeId']: selected.value })
     if (!current()) return false
     field.value.value = selected.value
+    confirmDraft()
     return true
   } catch {
     if (current()) error.value = 'Не удалось сохранить край штакетника. Повторите попытку.'
@@ -60,17 +67,17 @@ async function persist(): Promise<boolean> {
     saving.value = false
   }
 }
-async function selectEdge(value: string | number | undefined): Promise<void> {
-  if (value === undefined) return
-  selected.value = Number(value)
-  await persist()
+function selectEdge(value: string | number | undefined): void {
+  if (value !== undefined) selected.value = Number(value)
 }
+function confirmDraft(): void { draft.confirmed(draft.snapshot()) }
 async function next(): Promise<void> { if (await persist()) emit('next') }
-function back(): void { backRequested = true; emit('back') }
-defineExpose({ validateBeforeLeave: () => {
-  if (backRequested) { backRequested = false; return true }
-  return persist()
-} })
+function back(): void { emit('back') }
+defineExpose({
+  selected, edgeValid, confirmDraft, hasChanges: draft.hasChanges,
+  validateBeforeLeave: (direction?: 'back' | 'forward') => direction === 'back'
+    || (direction === 'forward' ? !draft.hasChanges() : persist()),
+})
 </script>
 
 <template>

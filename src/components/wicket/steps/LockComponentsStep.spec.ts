@@ -21,6 +21,7 @@ vi.mock('../../../app/api/wicket', () => ({
 
 describe('LockComponentsStep', () => {
   beforeEach(() => {
+    sessionStorage.clear();
     setActivePinia(createPinia())
     vi.clearAllMocks()
   })
@@ -65,6 +66,8 @@ describe('LockComponentsStep', () => {
 
     const customerRadio = wrapper.find('input[type="radio"][name="installed"][value="customer"]')
     await customerRadio.setValue()
+    expect(api.saveWicketAccessoryComposition).not.toHaveBeenCalled()
+    await wrapper.findAll('button').find(button => button.text() === 'Далее')!.trigger('click')
     await new Promise(r => setTimeout(r, 100))
 
     expect(api.saveWicketAccessoryComposition).toHaveBeenCalled()
@@ -99,6 +102,8 @@ describe('LockComponentsStep', () => {
 
     vi.mocked(api.saveWicketAccessoryComposition).mockClear()
     await wrapper.find('input[name="provided"][value="manufacturer"]').setValue()
+    expect(api.saveWicketAccessoryComposition).not.toHaveBeenCalled()
+    await wrapper.findAll('button').find(button => button.text() === 'Далее')!.trigger('click')
     await new Promise(r => setTimeout(r, 100))
 
     const calls = vi.mocked(api.saveWicketAccessoryComposition).mock.calls

@@ -45,6 +45,7 @@ function getNextButton(wrapper: VueWrapper) {
 
 describe('StolbVariantOtkritiya navigation', () => {
   beforeEach(() => {
+    sessionStorage.clear()
     setActivePinia(createPinia())
     const calc = useCalculation()
     calc.reset()
@@ -126,23 +127,31 @@ describe('StolbVariantOtkritiya navigation', () => {
     wrapper.unmount()
   })
 
-  it('invalidates type3 post changes immediately and preserves laying until save acknowledgement', async () => {
+  it('preserves type3 laying until Next succeeds', async () => {
     const calc = useCalculation()
     calc.modelId.value = '3'
     calc.openingOptionId.value = 819
+    calc.stolbId.value = '985'
     calc.fillSide.value = 1
     calc.idFacade.value = 22
     calc.gapId.value = 17
+    vi.mocked(getAssortmentStolb).mockResolvedValueOnce({ assortmentPipe: [
+      { id: 985, name: 'Труба', profile: { sizeA: 60, sizeB: 40 }, profileProblem: null, disabled: false },
+    ] })
     const wrapper = mountPipeComponent()
     await flushPromises()
     expect(calc.fillingNeedsRecalculation.value).toBe(false)
     let finish!: () => void
     vi.mocked(saveWicketData).mockImplementationOnce(() => new Promise(resolve => { finish = () => resolve({ lockVersion: 1 }) }))
     await wrapper.get('input[type="radio"][value="1"]').setValue()
-    expect(calc.fillingNeedsRecalculation.value).toBe(true)
+    expect(calc.fillingNeedsRecalculation.value).toBe(false)
+    expect(saveWicketData).not.toHaveBeenCalled()
+    const saving = validateBeforeLeave(wrapper)
+    await flushPromises()
     expect(calc.gapId.value).toBe(17)
     expect(vi.mocked(saveWicketData).mock.lastCall?.[0]).toMatchObject({ gapId: null, yardTrimCode: null })
     finish()
+    expect(await saving).toBe(true)
     await flushPromises()
     expect(calc.gapId.value).toBeNull()
     expect(calc.idFacade.value).toBe(22)
@@ -176,8 +185,10 @@ describe('StolbVariantOtkritiya navigation', () => {
     expect(calc.fillingNeedsRecalculation.value).toBe(false)
     if (field === 'opening') await wrapper.get('input[type="radio"][value="920"]').setValue()
     else await wrapper.findAll('select')[field === 'post' ? 0 : field === 'placement' ? 1 : 2]!.setValue(field === 'post' ? '987' : field === 'placement' ? '1733' : '988')
-    expect(calc.fillingNeedsRecalculation.value).toBe(true)
+    expect(calc.fillingNeedsRecalculation.value).toBe(false)
     await flushPromises()
+    if (field === 'opening') await wrapper.findAll('select')[1]!.setValue('1733')
+    expect(await validateBeforeLeave(wrapper)).toBe(true)
     expect(vi.mocked(saveWicketData).mock.lastCall?.[0]).toMatchObject({ gapId: null, yardButtTrimSide: null, facadeButtTrimSide: null, layingFacadeCode: null, layingYardCode: null })
     expect(calc.gapId.value).toBeNull()
     wrapper.unmount()
@@ -198,7 +209,7 @@ describe('StolbVariantOtkritiya navigation', () => {
     vi.mocked(saveWicketData).mockRejectedValueOnce(new Error('offline'))
     await wrapper.get('input[type="radio"][value="0"]').setValue()
     await flushPromises()
-    expect(calc.fillingNeedsRecalculation.value).toBe(true)
+    expect(calc.fillingNeedsRecalculation.value).toBe(false)
     expect(calc.gapId.value).toBe(17)
     expect(calc.numberOfSticksYard.value).toBe(8)
     expect(wrapper.emitted('next')).toBeUndefined()
@@ -227,6 +238,7 @@ describe('StolbVariantOtkritiya navigation', () => {
     await flushPromises()
     expect(calc.fillingNeedsRecalculation.value).toBe(false)
     expect(calc.gapId.value).toBe(17)
+    expect(await validateBeforeLeave(wrapper)).toBe(true)
     expect(vi.mocked(saveWicketData).mock.lastCall?.[0]).not.toHaveProperty('gapId')
     wrapper.unmount()
   })
@@ -254,17 +266,17 @@ describe('StolbVariantOtkritiya navigation', () => {
     await flushPromises()
     await wrapper.findAll('select')[0]!.setValue('985')
     await flushPromises()
+    expect(await validateBeforeLeave(wrapper)).toBe(true)
     expect(calc.stolbId.value).toBe('985')
     expect(calc.stolbName.value).toBe('60/60 (не размеры)')
     expect(calc.postProfile.value).toEqual({ sizeA: 80, sizeB: 40 })
     expect(calc.postProfileProblem.value).toBeNull()
-    expect(await validateBeforeLeave(wrapper)).toBe(true)
     expect(vi.mocked(saveWicketData).mock.lastCall?.[0]).not.toHaveProperty('postProfile')
     await wrapper.get('input[type="radio"][value="0"]').setValue()
-    expect(calc.postProfile.value).toBeNull()
+    expect(calc.postProfile.value).toEqual({ sizeA: 80, sizeB: 40 })
   })
 
-  it('updates post identity and profile together even while an unrelated list blocks saving', async () => {
+  it('keeps confirmed post and jumper profiles while a dependent list is loading', async () => {
     const calc = useCalculation()
     calc.openingOptionId.value = 819
     calc.hasStolby.value = 1
@@ -282,9 +294,8 @@ describe('StolbVariantOtkritiya navigation', () => {
     const wrapper = mountPipeComponent()
     await flushPromises()
     await wrapper.findAll('select')[0]!.setValue('985')
-    expect(calc.stolbId.value).toBe('985')
-    expect(calc.stolbName.value).toBe('Новая труба')
-    expect(calc.postProfile.value).toEqual({ sizeA: 80, sizeB: 40 })
+    expect(calc.stolbId.value).toBe(111)
+    expect(calc.postProfile.value).toEqual({ sizeA: 60, sizeB: 60 })
     expect(calc.assortmentJumperId.value).toBe(984)
     expect(calc.peremichkaSortamentName.value).toBe('Сохранённая перемычка')
     expect(calc.jumperProfile.value).toEqual({ sizeA: 60, sizeB: 40 })
@@ -344,17 +355,17 @@ describe('StolbVariantOtkritiya navigation', () => {
     await flushPromises()
     await wrapper.findAll('select')[2]!.setValue('984')
     await flushPromises()
+    expect(await validateBeforeLeave(wrapper)).toBe(true)
     expect(calc.assortmentJumperId.value).toBe('984')
     expect(calc.peremichkaSortamentName.value).toBe('80/80')
     expect(calc.jumperProfile.value).toEqual({ sizeA: 50, sizeB: 25 })
-    expect(await validateBeforeLeave(wrapper)).toBe(true)
     expect(vi.mocked(saveWicketData).mock.lastCall?.[0]).not.toHaveProperty('jumperProfile')
     await wrapper.get('input[type="radio"][value="920"]').setValue()
-    expect(calc.jumperProfile.value).toBeNull()
-    expect(calc.assortmentJumperId.value).toBeNull()
+    expect(calc.jumperProfile.value).toEqual({ sizeA: 50, sizeB: 25 })
+    expect(calc.assortmentJumperId.value).toBe('984')
   })
 
-  it('permits a partial save with an invalid used profile but never recalculates', async () => {
+  it('does not save or recalculate with an invalid used profile', async () => {
     const calc = useCalculation()
     calc.openingOptionId.value = 819
     calc.hasStolby.value = 1
@@ -367,8 +378,7 @@ describe('StolbVariantOtkritiya navigation', () => {
     await flushPromises()
     await wrapper.get('input[type="radio"][value="920"]').setValue()
     await flushPromises()
-    expect(saveWicketData).toHaveBeenCalledOnce()
-    expect(vi.mocked(saveWicketData).mock.lastCall?.[0]).toMatchObject({ stolbId: '985', openingOptionId: 920 })
+    expect(saveWicketData).not.toHaveBeenCalled()
     expect(recalculate).not.toHaveBeenCalled()
     expect(calc.postProfile.value).toBeNull()
     expect(await validateBeforeLeave(wrapper)).toBe(false)
@@ -413,7 +423,7 @@ describe('StolbVariantOtkritiya navigation', () => {
     expect(recalculate).not.toHaveBeenCalled()
   })
 
-  it('clears a jumper profile immediately while a different placement list is loading', async () => {
+  it('preserves the confirmed jumper profile while a different placement list is loading', async () => {
     const calc = useCalculation()
     calc.openingOptionId.value = 819
     calc.peremichkaPolozheniyeId.value = '55'
@@ -431,12 +441,12 @@ describe('StolbVariantOtkritiya navigation', () => {
     let finish!: (value: Awaited<ReturnType<typeof getAssortmentJumper>>) => void
     vi.mocked(getAssortmentJumper).mockImplementationOnce(() => new Promise(resolve => { finish = resolve }))
     await wrapper.findAll('select')[1]!.setValue('66')
-    expect(calc.assortmentJumperId.value).toBeNull()
-    expect(calc.jumperProfile.value).toBeNull()
+    expect(calc.assortmentJumperId.value).toBe(984)
+    expect(calc.jumperProfile.value).toEqual({ sizeA: 50, sizeB: 25 })
     wrapper.unmount()
     finish({ assortmentJumper: [{ id: 984, name: 'Поздно', profile: { sizeA: 80, sizeB: 60 }, profileProblem: null, disabled: false }] })
     await flushPromises()
-    expect(calc.jumperProfile.value).toBeNull()
+    expect(calc.jumperProfile.value).toEqual({ sizeA: 50, sizeB: 25 })
   })
 
   it('rejects a missing opening option and shows the message below the opening options', async () => {
@@ -508,10 +518,13 @@ describe('StolbVariantOtkritiya navigation', () => {
   })
 
   it('selects duplicate captions by FK and properties, never by the caption', async () => {
-    const wrapper = mountComponent()
+    const wrapper = mountPipeComponent()
     await flushPromises()
     await wrapper.get('input[type="radio"][value="920"]').setValue()
     await flushPromises()
+    await wrapper.findAll('select')[1]!.setValue('1733')
+    expect(saveWicketData).not.toHaveBeenCalled()
+    expect(await validateBeforeLeave(wrapper)).toBe(true)
     const calc = useCalculation()
     expect(calc.openingOptionId.value).toBe(920)
     expect(calc.openingOrientation.value).toEqual({ opensOutward: false, hingeSide: 'left' })
@@ -604,10 +617,10 @@ describe('StolbVariantOtkritiya navigation', () => {
     await flushPromises()
     finishOld({ availablePolozheniyeJumper: [{ id: 66, name: 'Устаревшее положение', placement: 'behind', hasJumper: true }] })
     await flushPromises()
-    expect(saveWicketData).toHaveBeenCalledTimes(1)
-    expect(useCalculation().openingOptionId.value).toBe(920)
-    expect(useCalculation().peremichkaPolozheniyeId.value).toBe('')
-    expect(useCalculation().jumperPlacement.value).toBeNull()
+    expect(saveWicketData).not.toHaveBeenCalled()
+    expect(useCalculation().openingOptionId.value).toBeNull()
+    expect(useCalculation().peremichkaPolozheniyeId.value).toBe('1733')
+    expect(useCalculation().jumperPlacement.value).toBe('none')
   })
 
   it('does not overwrite another form after unmounting during catalog loading', async () => {
@@ -654,7 +667,7 @@ describe('StolbVariantOtkritiya navigation', () => {
     await flushPromises()
     await wrapper.get('input[type="radio"][value="1"]').setValue()
     await flushPromises()
-    expect(saveWicketData).toHaveBeenLastCalledWith(expect.objectContaining({ hasStolby: 1 }))
+    expect(saveWicketData).not.toHaveBeenCalled()
     await wrapper.get('input[type="radio"][value="0"]').setValue()
     await flushPromises()
     await wrapper.get('textarea#specialPostsNote').setValue('Крепление к стене')

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, onBeforeUnmount, ref } from 'vue'
+import { useWicketStepDraft } from '../wicketStepDraft'
 import { useCalculation } from '../../../composables/useCalculation'
 import { getLouverCatalog, getLouverLayout, saveWicketData, recalculate, type LouverMaterial, type LouverLayoutOption } from '../../../app/api/wicket'
 import LouverMaterialTable from '../shared/LouverMaterialTable.vue'
@@ -30,7 +31,6 @@ function invalidateDraft(): void {
  revision++
  persisted.value = false
  calc.invalidateFillingPreview('facade')
- calc.fillingNeedsRecalculation.value = true
  calc.louverDrawingPreview.value = null
  manualOption.value = null
  houseCode.value = null
@@ -84,6 +84,7 @@ const busy = ref(false)
 const persisted = ref(false)
 const legacyReadOnly = ref(false)
 const owner = calc.getCurrentProductRowContext()
+const draft = useWicketStepDraft(owner, `louver-${props.stage}`, { materialId, colorId, count, bottom, top, houseCode, edgeStep, edgeSide })
 let disposed = false
 const isCurrent = () => !disposed && calc.orderId.value === owner.orderId && calc.productRowId.value === owner.productRowId && String(calc.modelId.value) === String(owner.modelId)
 onBeforeUnmount(() => { if (isCurrent()) calc.louverDrawingPreview.value = null; disposed = true; revision++ })
@@ -102,14 +103,16 @@ function back(): void {
 }
 async function validateBeforeLeave(direction?: 'back' | 'forward'): Promise<boolean> {
  if (busy.value || !isCurrent()) return false
- if (direction === 'back' && house.value && props.stage === 'layout') return true
+ if (direction === 'back') return true
+ if (direction === 'forward') return valid.value && !draft.hasChanges()
  if (leavingBack) { leavingBack = false; return true }
  if (house.value && props.stage === 'layout') {
   if (valid.value) return true
   if (Object.values(manualFieldErrors.value).some(Boolean)) return false
   const candidate = matchingProposal.value ?? manualOption.value
   if (validatingManual.value || error.value || !candidate) return false
-  await accept(candidate)
+  accept(candidate)
+  await persist()
   return valid.value
  }
  if (!valid.value && material.value && colorId.value && (layout.value || house.value && props.stage === 'material')) await persist()
@@ -131,15 +134,21 @@ function houseProposalRows(item: LouverLayoutOption, installationStep: number) {
   ['Нижний отступ', `${item.bottomGap} мм`],
  ]
 }
-async function accept(item: LouverLayoutOption): Promise<void> {
+function accept(item: LouverLayoutOption): void {
  if (busy.value || !isCurrent()) return
+ revision++
  houseCode.value = item.houseOptionCode ?? null
  count.value = item.lamellaCount
  fillDraft(item)
  if (item.houseOptionCode?.startsWith('manual_')) manualOption.value = item
- await persist()
+ persisted.value = false
+ error.value = ''
 }
 async function next(): Promise<void> { if (await validateBeforeLeave()) emit('next') }
+async function retrySave(): Promise<void> {
+ error.value = ''
+ await next()
+}
 defineExpose({ validateBeforeLeave, canRecoverLouverLayout: () => house.value && props.stage === 'layout' && !draftEdited.value && !options.value.length && !error.value && !busy.value && isCurrent() })
 function selectMaterial(selected: LouverMaterial): void {
  if (busy.value || Number(materialId.value) === selected.id) return
@@ -151,7 +160,8 @@ const colorItems = computed(() => (material.value?.colors ?? []).map(color => ({
 function selectColor(value: string | number | undefined): void {
  if (busy.value) return
  colorId.value = value == null ? '' : Number(value)
- void persist()
+ persisted.value = false
+ error.value = ''
 }
 function message(e: unknown): string {
  const response = (e as { response?: { data?: { message?: string; error?: string } } })?.response?.data
@@ -186,13 +196,11 @@ async function refreshLayout(restore = false) {
    houseCode.value = saved ? saved.houseOptionCode ?? null : null
    count.value = saved ? saved.lamellaCount : ''
    persisted.value = !!saved && !!material.value.colors.some(item => item.id === Number(colorId.value))
-   calc.fillingNeedsRecalculation.value = !persisted.value
    return
   }
   count.value = restore && result.options.some(item => item.lamellaCount === Number(count.value)) ? Number(count.value) : (result.selectedCount ?? '')
   if (!layout.value) throw new Error('Нет допустимой раскладки жалюзи')
   if (restore) persisted.value = Number(calc.louverLamellaCount.value) === count.value && !!material.value.colors.some(item => item.id === Number(colorId.value))
-  else await persist(token)
  } catch (e) { if (isCurrent() && token === revision) error.value = message(e) }
  finally { if (isCurrent() && token === revision) busy.value = false }
 }
@@ -215,6 +223,7 @@ async function persist(token?: number) {
  if (!selected || (!chosen && !pendingHouse) || !color) return
  busy.value = true
  saveInFlight = true
+ const values = draft.snapshot()
  const bottomOffset = pendingHouse ? 2 : bottom.value
  const topOffset = pendingHouse ? 0 : top.value
  try {
@@ -222,6 +231,7 @@ async function persist(token?: number) {
    louverBottomGap: bottomOffset, louverTopGap: topOffset, louverLamellaCount: pendingHouse ? null : chosen!.lamellaCount, louverHouseOptionCode: house.value && !pendingHouse ? houseCode.value : null,
    fillSide: 1, fillingOrientationCode: 'horizontal', materialFacadeGlob: 'louver' })
   if (!isCurrent() || token !== revision) return
+  draft.confirmed(values)
   calc.fillingNeedsRecalculation.value = pendingHouse
   calc.louverMainStripWidth.value = selected.mainStripWidth ?? null
   calc.louverAdditionalStripWidth.value = selected.additionalStripWidth ?? null
@@ -291,6 +301,25 @@ onMounted(async () => {
    if (material.value) await refreshLayout(true)
    else error.value = 'Сохранённый материал недоступен для нового расчёта. Выберите материал и цвет.'
   }
+  draft.restore()
+  if (draft.hasChanges() && material.value) {
+   const restored = { count: count.value, houseCode: houseCode.value, edge: edgeStep.value, side: edgeSide.value }
+   await refreshLayout(false)
+   if (house.value && props.stage === 'layout') {
+    const proposal = options.value.find(item => item.houseOptionCode === restored.houseCode
+      && item.lamellaCount === restored.count && item.bottomGap === bottom.value && item.topGap === top.value
+      && (item.edgeStep ?? material.value?.installationStep) === restored.edge
+      && (item.edgeStepSide ?? 'bottom') === restored.side)
+    if (proposal) accept(proposal)
+    else {
+     edgeStep.value = restored.edge
+     edgeSide.value = restored.side
+     await previewManual()
+    }
+   } else if (options.value.some(item => item.lamellaCount === restored.count)) {
+    count.value = restored.count
+   }
+  }
  } catch (e) { if (isCurrent()) error.value = message(e) }
  finally { if (isCurrent()) busy.value = false }
 })
@@ -303,7 +332,7 @@ onMounted(async () => {
    <B24Button data-test="next" label="Далее" color="air-secondary" :disabled="house && stage === 'layout' ? busy || validatingManual || !!error || Object.values(manualFieldErrors).some(Boolean) || (!valid && !manualOption && !matchingProposal) : !ready" @click="next" />
   </div>
   <p v-if="error" role="alert" class="text-red-700">{{ error }}</p>
-  <B24Button v-if="error && colorId && (layout || house && stage === 'material')" data-test="retry-save" label="Повторить сохранение" :disabled="busy" @click="persist()" />
+  <B24Button v-if="error && colorId && (layout || house && stage === 'material')" data-test="retry-save" label="Повторить сохранение" :disabled="busy" @click="retrySave" />
   <B24Button v-if="error && house && stage === 'layout' && !options.length" data-test="retry-preview" label="Повторить расчёт раскладки" color="air-secondary" :disabled="busy" @click="refreshLayout(true)" />
   <div v-if="legacyReadOnly" class="border rounded p-3">
    <p>Сохранённое заполнение — {{ calc.materialFacade.value }} (ID {{ calc.idFacade.value }})</p>
@@ -367,7 +396,7 @@ onMounted(async () => {
     </div>
    </template>
    <label v-else-if="options.length" class="flex flex-col gap-1">Раскладка
-    <select data-test="layout" v-model.number="count" class="w-full rounded border border-gray-300 bg-white px-3 py-2" :disabled="busy" @change="persist()">
+    <select data-test="layout" v-model.number="count" class="w-full rounded border border-gray-300 bg-white px-3 py-2" :disabled="busy" @change="persisted = false; error = ''">
      <option v-for="item in options" :key="item.lamellaCount" :value="item.lamellaCount">{{ item.lamellaCount }} ламелей · {{ material.layoutCode === 'classic' ? 'шаг' : 'зазор' }} {{ Number((material.layoutCode === 'classic' ? material.installationStep : item.gap).toFixed(2)) }} мм{{ item.notRecommended ? ' (не рекомендуется)' : '' }}</option>
     </select>
    </label>

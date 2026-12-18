@@ -19,6 +19,7 @@ function mountPresence() {
 
 describe('root lock numeric presence', () => {
   beforeEach(() => {
+    sessionStorage.clear();
     setActivePinia(createPinia())
     vi.clearAllMocks()
     const calc = useCalculation()
@@ -122,6 +123,9 @@ describe('root lock numeric presence', () => {
     await wrapper.get('input[name="lock-presence"][value="0"]').setValue()
     await flushPromises()
     expect(wrapper.find('textarea#customerLockNote').exists()).toBe(false)
+    expect(wrapper.get('input[name="lock-presence"][value="0"]').element).toHaveProperty('checked', true)
+    await wrapper.findAll('button').find(button => button.text() === 'Далее')!.trigger('click')
+    await flushPromises()
     expect(calc.customerLockNote.value).toBe('')
     wrapper.unmount()
   })
@@ -159,6 +163,9 @@ describe('root lock numeric presence', () => {
     expect(recalculate).not.toHaveBeenCalled()
     await wrapper.get('input[name="lock-presence"][value="0"]').setValue()
     await flushPromises()
+    expect(wrapper.get('input[name="lock-presence"][value="0"]').element).toHaveProperty('checked', true)
+    await wrapper.findAll('button').find(button => button.text() === 'Далее')!.trigger('click')
+    await flushPromises()
     expect(calc.isThereLock.value).toBe(0)
     expect(calc.lockSetId.value).toBe(null)
     expect(saveWicketData).toHaveBeenLastCalledWith(expect.objectContaining({ lockSetId: null }))
@@ -175,12 +182,13 @@ describe('root lock numeric presence', () => {
     const wrapper = mountPresence()
     await flushPromises()
     await wrapper.get('input[name="lock-presence"][value="0"]').setValue()
+    await wrapper.findAll('button').find(button => button.text() === 'Далее')!.trigger('click')
     await flushPromises()
     expect(calc.isThereLock.value).toBe(1)
     expect(calc.lockSetId.value).toBe(819)
     expect(calc.providesLock.value).toBe('customer')
     expect(calc.lockInstaller.value).toBe('manufacturer')
-    expect(wrapper.get('input[name="lock-presence"][value="1"]').element).toHaveProperty('checked', true)
+    expect(wrapper.get('input[name="lock-presence"][value="0"]').element).toHaveProperty('checked', true)
     expect(recalculate).not.toHaveBeenCalled()
     wrapper.unmount()
   })

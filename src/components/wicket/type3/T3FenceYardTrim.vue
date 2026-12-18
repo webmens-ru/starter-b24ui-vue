@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { useWicketStepDraft } from '../wicketStepDraft'
 import { useCalculation } from '../../../composables/useCalculation'
 import { getFenceGapOptions, saveWicketData, recalculate } from '../../../app/api/wicket'
 import { applyYardSnapshot } from './fenceLayingState'
@@ -21,8 +22,8 @@ const loading = ref(true)
 const saving = ref(false)
 const error = ref('')
 let disposed = false
-let backRequested = false
 const owner = calc.getCurrentProductRowContext()
+const draft = useWicketStepDraft(owner, 'page2_yard_fence_trim', { choice, trimSide })
 const isCurrent = () => !disposed && calc.orderId.value === owner.orderId && calc.productRowId.value === owner.productRowId && String(calc.modelId.value) === String(owner.modelId)
 onBeforeUnmount(() => { disposed = true })
 async function load(): Promise<void> {
@@ -38,12 +39,12 @@ async function load(): Promise<void> {
     }
   } catch { error.value = 'Не удалось проверить подрезку. Повторите загрузку.' }
   finally { loading.value = false }
-  if (isCurrent() && !butt.value && !error.value && available.value && calc.yardTrimCode.value === null) await persist()
 }
 async function persist(): Promise<boolean> {
   if (loading.value || saving.value || (butt.value ? !buttValid.value : choice.value === null || (choice.value === 'edge' && !available.value))) return false
   saving.value = true
   error.value = ''
+  const values = draft.snapshot()
   const code = choice.value
   const previous = { yardTrimCode: calc.yardTrimCode.value, yardButtTrimCode: calc.yardButtTrimCode.value, yardButtTrimSide: calc.yardButtTrimSide.value, yardButtTrim: calc.yardButtTrim.value, numberOfSticksYard: calc.numberOfSticksYard.value, layingYardCode: calc.layingYardCode.value, gapYardMm: calc.gapYardMm.value }
   let staged = false
@@ -77,6 +78,7 @@ async function persist(): Promise<boolean> {
         // The choice is saved; navigation can retry pricing independently.
       }
     }
+    draft.confirmed(values)
     return true
   } catch {
     if (staged && isCurrent()) {
@@ -91,20 +93,24 @@ async function persist(): Promise<boolean> {
     error.value = 'Не удалось сохранить подрезку. Нажмите «Далее», чтобы повторить.'; return false }
   finally { saving.value = false }
 }
-async function select(code: 'none' | 'edge'): Promise<void> { if (choice.value !== code) calc.invalidateFillingPreview('yard'); choice.value = code; await persist() }
+function select(code: 'none' | 'edge'): void { choice.value = code }
 function selectTrimSide(side: FacadeButtTrimSide): void {
-  if (trimSide.value !== side) calc.invalidateFillingPreview('yard')
   trimSide.value = side
 }
-async function validateBeforeLeave(): Promise<boolean> {
+function validateBeforeLeave(direction?: 'back' | 'forward'): boolean | Promise<boolean> {
   if (saving.value || loading.value) return false
-  if (backRequested) { backRequested = false; return true }
+  if (direction === 'back') return true
+  if (direction === 'forward') return !draft.hasChanges() && !error.value
   return persist()
 }
-function back(): void { backRequested = true; emit('back') }
-async function next(): Promise<void> { if (await validateBeforeLeave()) emit('next') }
+function back(): void { emit('back') }
+async function next(): Promise<void> { if (await persist()) emit('next') }
 defineExpose({ validateBeforeLeave })
-onMounted(() => { calc.setActivePage('page2_yard_fence_trim'); void load() })
+onMounted(() => {
+  calc.setActivePage('page2_yard_fence_trim')
+  draft.restore()
+  void load()
+})
 </script>
 <template>
   <div class="flex flex-col gap-4">

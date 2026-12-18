@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import type { Ref } from 'vue'
 import ColorSelectMenu from './ColorSelectMenu.vue'
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import {
@@ -12,6 +13,7 @@ type FillingSide = 'facade' | 'yard'
 type SelectValue = string | number | null | undefined
 
 const props = withDefaults(defineProps<{
+  colorSelection?: { id: Ref<number | string | null>, name: Ref<string>, hex: Ref<string>, image: Ref<string> }
   modelId: string | number
   materialGroup: string
   sidingId?: string | number | null
@@ -40,13 +42,13 @@ const selectedManufacturerId = computed(() => (
     : calc.manufacturerYardId.value ?? undefined
 ))
 
-const selectedColorId = computed(() => (
+const selectedColorId = computed(() => props.colorSelection ? props.colorSelection.id.value ?? undefined : (
   props.side === 'facade'
     ? calc.colorFacadeId.value ?? undefined
     : calc.colorYardId.value ?? undefined
 ))
 
-const selectedColorName = computed(() => (
+const selectedColorName = computed(() => props.colorSelection ? props.colorSelection.name.value : (
   props.side === 'facade' ? calc.colorFacade.value : calc.colorYard.value
 ))
 const colorValid = computed(() => (
@@ -90,6 +92,18 @@ function setManufacturer(
 function setColor(
   selected: FillingAppearanceOptions['colors'][number] | undefined,
 ): boolean {
+  if (props.colorSelection) {
+    const { id, name, hex, image } = props.colorSelection
+    const changed = !sameValue(id.value, selected?.id)
+      || name.value !== (selected?.name ?? '')
+      || hex.value !== (selected?.hex ?? '')
+      || image.value !== (selected?.image ?? '')
+    id.value = selected?.id ?? null
+    name.value = selected?.name ?? ''
+    hex.value = selected?.hex ?? ''
+    image.value = selected?.image ?? ''
+    return changed
+  }
   if (props.side === 'facade') {
     const changed = !sameValue(calc.colorFacadeId.value, selected?.id)
       || calc.colorFacade.value !== (selected?.name ?? '')

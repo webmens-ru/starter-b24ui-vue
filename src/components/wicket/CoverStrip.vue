@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useWicketStepDraft } from './wicketStepDraft'
 import './shared/catalogTable.css'
 import ColorSelectMenu from './shared/ColorSelectMenu.vue'
 import { formatMaterialPrice } from './shared/materialPrice'
@@ -23,16 +24,20 @@ const loading = ref(true)
 const loadFailed = ref(false)
 const error = ref('')
 const submitted = ref(false)
-const rows = calc.coverStripDrafts
+const rows = ref<CoverStripDraft[]>(calc.coverStrips.value.map(row => ({ ...row, parameters: row.parameters.map(parameter => ({ ...parameter })) })))
 const editing = ref<number | null>(null)
+const originalRow = ref<CoverStripDraft | null>(null)
+const draft = useWicketStepDraft({ orderId: calc.orderId.value || calc.number.value || 0, productRowId: calc.productRowId.value, modelId: calc.modelId.value }, 'page_cover_strip', {
+  editing,
+  originalRow: computed({ get: () => JSON.stringify(originalRow.value), set: value => { originalRow.value = JSON.parse(value) } }),
+  rows: computed({ get: () => JSON.stringify(rows.value), set: value => { rows.value = JSON.parse(value) } }),
+})
 const pendingSaves = ref(0)
-let originalRow: CoverStripDraft | null = null
 const contextKey = () => `${calc.orderId.value}:${calc.productRowId.value}:${calc.modelId.value}`
 const initialContext = contextKey()
 let mounted = true
 const current = () => mounted && contextKey() === initialContext
 onUnmounted(() => {
-  if (current() && editing.value !== null) rows.value = clone(calc.coverStrips.value)
   mounted = false
 })
 const clone = (value: CoverStripSelection[]) => value.map(row => ({ ...row, parameters: row.parameters.map(p => ({ ...p })) }))
@@ -86,7 +91,7 @@ function syncSummary() {
   }
   calc.updateOrCreateBlock('coverStrips', coverStripSummaryParams(calc.coverStrips.value, calc.coverStripDescriptions.value), 'Нащельники')
 }
-function save(keepDraft = false): Promise<boolean> {
+function save(): Promise<boolean> {
   pendingSaves.value++
   const operation = queue.then(async () => {
     if (!current()) return false
@@ -107,6 +112,7 @@ function save(keepDraft = false): Promise<boolean> {
       persisted = clone(canonical)
       persistedDescriptions = [...labels]
       calc.coverStrips.value = clone(canonical)
+      calc.coverStripDrafts.value = clone(canonical)
       if (revision === attemptedRevision) { rows.value = clone(canonical); markAvailability() }
       calc.coverStripDescriptions.value = [...labels]
       syncSummary()
@@ -121,13 +127,11 @@ function save(keepDraft = false): Promise<boolean> {
       if (!current() || !applyResponse(undefined)) return false
       if (!saved) {
         calc.coverStrips.value = clone(persisted)
-        if (!keepDraft && revision === attemptedRevision) rows.value = clone(persisted)
         calc.coverStripDescriptions.value = [...persistedDescriptions]
         markAvailability()
         syncSummary()
         revision++
       }
-      if (saved && keepDraft) { editing.value = null; originalRow = null }
       error.value = saved ? 'Нащельники сохранены, но не удалось обновить цену. Повторите попытку.' : 'Не удалось сохранить нащельники. Повторите попытку.'
       return false
     }
@@ -139,38 +143,38 @@ function changed() {
   revision++
   error.value = ''
   markAvailability()
-  if (editing.value === null && !structuralValidation.value) void save()
 }
 function add() {
   if (rows.value.length >= 4 || editing.value !== null || pendingSaves.value) return
   editing.value = rows.value.length
-  originalRow = null
+  originalRow.value = null
   rows.value.push({ materialItemId: null, parameters: [] })
   changed()
 }
 function edit(index: number) {
   const row = rows.value[index]
   if (!row || editing.value !== null || pendingSaves.value) return
-  originalRow = { ...row, parameters: row.parameters.map(parameter => ({ ...parameter })) }
+  originalRow.value = { ...row, parameters: row.parameters.map(parameter => ({ ...parameter })) }
   editing.value = index
   error.value = ''
 }
 function cancelEdit() {
   const index = editing.value
   if (index === null || pendingSaves.value) return
-  if (originalRow) rows.value[index] = originalRow
+  if (originalRow.value) rows.value[index] = originalRow.value
   else rows.value.splice(index, 1)
   editing.value = null
-  originalRow = null
+  originalRow.value = null
   error.value = ''
   markAvailability()
 }
-async function saveEdit() {
+function saveEdit() {
   if (editing.value === null || pendingSaves.value) return
-  if (await save(true)) {
-    editing.value = null
-    originalRow = null
-  }
+  markAvailability()
+  error.value = structuralValidation.value ?? ''
+  if (error.value) return
+  editing.value = null
+  originalRow.value = null
 }
 function remove(index: number) {
   if (editing.value !== null || pendingSaves.value) return
@@ -235,16 +239,18 @@ async function validateAndSave(): Promise<boolean> {
   let attempted: number
   do { attempted = revision; if (!await save()) return false } while (attempted !== revision)
   error.value = validation.value
+  if (!error.value) draft.confirmed(draft.snapshot())
   return !error.value
 }
 const { validateBeforeLeave, next } = createStepLeaveAttempt(validateAndSave, () => emit('next'))
-defineExpose({ validateBeforeLeave })
+defineExpose({ validateBeforeLeave: (direction?: 'back' | 'forward') => direction === 'back' || (direction === 'forward' ? !draft.hasChanges() : validateBeforeLeave()) })
 onMounted(async () => {
   calc.setActivePage('page_cover_strip')
   try {
     const result = await getCoverStrips()
     if (!current()) return
     items.value = result.items.filter(item => coverStripParameters(item).length > 0 && coverStripParameters(item).every(def => def.values.length > 0))
+    draft.restore()
     markAvailability()
   } catch { if (current()) loadFailed.value = true } finally { if (current()) loading.value = false }
 })

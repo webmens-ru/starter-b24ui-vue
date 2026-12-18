@@ -10,6 +10,8 @@ vi.mock('../../app/api/wicket', () => ({
   recalculate: vi.fn(),
 }))
 
+beforeEach(() => sessionStorage.clear())
+
 function mountComponent() {
   return mount(RazmeryProyema)
 }
@@ -35,6 +37,25 @@ async function fillValidOpening(wrapper: ReturnType<typeof mountComponent>) {
 }
 
 describe('RazmeryProyema', () => {
+  it('keeps opening edits local until Next and restores them on remount', async () => {
+    const wrapper = mountComponent()
+    await flushPromises()
+    expect(saveWicketData).not.toHaveBeenCalled()
+    await fillValidOpening(wrapper)
+    await wrapper.get('#opening-note').setValue('Черновик проёма')
+    wrapper.unmount()
+
+    const reopened = mountComponent()
+    await flushPromises()
+    expect(reopened.get<HTMLTextAreaElement>('#opening-note').element.value).toBe('Черновик проёма')
+    expect(saveWicketData).not.toHaveBeenCalled()
+    await getNextButton(reopened).trigger('click')
+    await flushPromises()
+    expect(saveWicketData).toHaveBeenCalledTimes(1)
+    expect(reopened.emitted('next')).toHaveLength(1)
+    reopened.unmount()
+  })
+
   it('restores, saves and clears the opening note independently of geometry', async () => {
     const calc = useCalculation()
     calc.loadFromApi({ orderId: 42, productRowId: 7, modelId: '3', widthProyema: '1000',
@@ -157,7 +178,7 @@ describe('RazmeryProyema', () => {
   })
 })
 
-it('invalidates type3 opening immediately, keeps laying on failed save and clears only after retry acknowledgement', async () => {
+it('keeps confirmed type3 geometry and laying until the save succeeds', async () => {
   setActivePinia(createPinia())
   const calc = useCalculation()
   calc.reset()
@@ -175,10 +196,11 @@ it('invalidates type3 opening immediately, keeps laying on failed save and clear
   await flushPromises()
   expect(calc.fillingNeedsRecalculation.value).toBe(false)
   await wrapper.get('#width').setValue('1100')
-  expect(calc.fillingNeedsRecalculation.value).toBe(true)
+  expect(calc.fillingNeedsRecalculation.value).toBe(false)
   expect(calc.gapId.value).toBe(17)
   vi.mocked(saveWicketData).mockRejectedValueOnce(new Error('offline'))
   expect(await validateBeforeLeave(wrapper)).toBe(false)
+  expect(calc.widthProyema.value).toBe('1000')
   expect(calc.gapId.value).toBe(17)
   expect(await validateBeforeLeave(wrapper)).toBe(true)
   expect(vi.mocked(saveWicketData).mock.lastCall?.[0]).toMatchObject({ gapId: null, numberOfSticks: null, facadeButtTrimSide: null, yardButtTrimSide: null, yardTrimCode: null })

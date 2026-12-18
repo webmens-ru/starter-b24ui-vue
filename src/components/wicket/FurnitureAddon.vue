@@ -1,7 +1,8 @@
 <script setup lang="ts">
+import { useWicketStepDraft } from './wicketStepDraft'
 import { participantRoleLabel } from '../../app/participantRoles'
 import { isOptionPresence, optionPresenceLabel, optionPresenceOptions, parseOptionPresence, type OptionPresenceSelection } from '../../app/optionPresence'
-import { ref, computed, watch, onMounted } from 'vue'
+import { ref, computed, onMounted } from 'vue'
 import { useCalculation } from '../../composables/useCalculation'
 import { recalculate } from '../../app/api/wicket'
 import type { WicketAccessoryRole } from '../../app/api/wicket.types'
@@ -23,16 +24,17 @@ const role = computed<WicketAccessoryRole>(() => props.config.key === 'doorClose
 const presence = ref<OptionPresenceSelection>(isMulti.value ? 1 : parseOptionPresence(calc.addons.value[props.config.key].isThere))
 const presenceOptions = optionPresenceOptions('optional')
 const presenceError = ref('')
-const provided = computed<string>({
-  get: () => calc.addons.value[props.config.key].provided || 'manufacturer',
-  set: value => { calc.addons.value[props.config.key].provided = value },
-})
-const installed = computed<string>({
-  get: () => calc.addons.value[props.config.key].installed || 'manufacturer',
-  set: value => { calc.addons.value[props.config.key].installed = value },
-})
+const provided = ref<string>(calc.addons.value[props.config.key].provided || 'manufacturer')
+const installed = ref<string>(calc.addons.value[props.config.key].installed || 'manufacturer')
 const selectedId = ref<number | null>(calc.addons.value[props.config.key].itemId)
 const selectedIds = ref<number[]>([...calc.addons.value[props.config.key].itemIds])
+
+const pending = ref(false)
+const saveError = ref('')
+const draft = useWicketStepDraft({ orderId: calc.orderId.value || calc.number.value || 0, productRowId: calc.productRowId.value, modelId: calc.modelId.value }, props.config.page, {
+  provided, installed, presence, selectedId,
+  selectedIds: computed({ get: () => JSON.stringify(selectedIds.value), set: value => { selectedIds.value = JSON.parse(value) } }),
+})
 
 const showDetails = computed(() => isMulti.value || presence.value === 1)
 const showSelection = computed(() => true)
@@ -134,16 +136,16 @@ function buildBlock() {
   calc.updateOrCreateBlock(props.config.key, params, props.config.title)
 }
 
-async function save() {
-  if (!isOptionPresence(presence.value)) return
+async function save(): Promise<boolean> {
+  if (!isOptionPresence(presence.value)) return false
   presenceError.value = ''
   const previousSelections = calc.getAccessorySelections()
-  const hadCanonicalSelection = role.value === 'door_closer'
-    ? previousSelections.doorClosers.length > 0
-    : role.value === 'bumper'
-      ? previousSelections.bumpers.length > 0
-      : previousSelections.skud.length > 0
-  sync(); buildBlock()
+  const previous = role.value === 'door_closer' ? previousSelections.doorClosers
+    : role.value === 'bumper' ? previousSelections.bumpers : previousSelections.skud
+  const previousAddon = { ...calc.addons.value[props.config.key] }
+  const previousSummary = [...calc.data.value]
+  sync()
+  buildBlock()
   const st = calc.addons.value[props.config.key]
   let hasDesiredSelection = false
   try {
@@ -157,10 +159,19 @@ async function save() {
         installedByManufacturer: st.installed === 'manufacturer',
       })
     }
-    if (hasDesiredSelection || hadCanonicalSelection) {
+    if (st.provided !== previousAddon.provided) calc.setAccessoryGroupProvided(role.value, st.provided === 'manufacturer')
+    if (st.installed !== previousAddon.installed) calc.setAccessoryGroupInstalled(role.value, st.installed === 'manufacturer')
+    if (hasDesiredSelection || previous.length > 0) {
       await calc.saveAccessoryComposition()
     }
-  } catch (e) { console.warn('saveAccessoryComposition:', e) }
+  } catch (e) {
+    calc.addons.value[props.config.key] = previousAddon
+    calc.setAccessorySelections(role.value, previous)
+    calc.data.value = previousSummary
+    console.warn('saveAccessoryComposition:', e)
+    saveError.value = 'Не удалось сохранить выбор. Повторите попытку.'
+    return false
+  }
 
   if (calc.priceRetail.value) {
     try {
@@ -174,24 +185,12 @@ async function save() {
       calc.updatePriceBlock(result.priceDealer, result.priceRetail)
     } catch (e) { console.warn('recalculate:', e) }
   }
-}
-
-watch(selectedId, () => { if (!isMulti.value) void save() })
-watch(selectedIds, () => { if (isMulti.value) void save() }, { deep: true })
-watch(presence, () => save())
-
-function changeProvided(): void {
-  calc.setAccessoryGroupProvided(role.value, provided.value === 'manufacturer')
-  void save()
-}
-
-function changeInstalled(): void {
-  calc.setAccessoryGroupInstalled(role.value, installed.value === 'manufacturer')
-  void save()
+  return true
 }
 
 onMounted(async () => {
   calc.setActivePage(props.config.page)
+  draft.restore()
 })
 
 function validateBeforeLeave(): boolean {
@@ -200,12 +199,21 @@ function validateBeforeLeave(): boolean {
   return valid
 }
 
-function next(): void {
-  if (validateBeforeLeave()) emit('next')
+async function next(): Promise<void> {
+  if (pending.value || !validateBeforeLeave()) return
+  const values = draft.snapshot()
+  pending.value = true
+  saveError.value = ''
+  try {
+    if (!await save()) return
+    draft.confirmed(values)
+    if (!draft.hasChanges()) emit('next')
+  } finally {
+    pending.value = false
+  }
 }
 
-defineExpose({ validateBeforeLeave })
-
+defineExpose({ validateBeforeLeave: (direction?: 'back' | 'forward') => !pending.value && (direction === 'back' || !draft.hasChanges()) })
 </script>
 
 <template>
@@ -213,8 +221,9 @@ defineExpose({ validateBeforeLeave })
     <div class="sticky-header-fill sticky top-0 z-10 pb-2 bg-gray-50 border-b border-gray-200 flex items-center justify-between flex-wrap gap-2">
       <B24Button label="Назад" color="air-secondary" @click="emit('back')" />
       <span class="text-2xl font-bold flex-1 text-center">{{ config.title }}</span>
-      <B24Button label="Далее" :disabled="!isOptionPresence(presence)" color="air-secondary" @click="next" />
+      <B24Button label="Далее" :disabled="pending || !isOptionPresence(presence)" color="air-secondary" @click="next" />
     </div>
+    <p v-if="saveError" role="alert" class="text-sm text-red-600">{{ saveError }}</p>
 
     <div class="flex flex-col gap-6" style="padding-inline: 4px;">
       <div v-if="showIsThere" class="option-grid wicket-choice-group">
@@ -229,12 +238,12 @@ defineExpose({ validateBeforeLeave })
       <template v-if="showDetails">
         <div v-if="showProvided" class="option-grid wicket-choice-group">
           <label v-for="opt in providedOptions" :key="opt.value" class="lock-card">
-            <input v-model="provided" name="provided" type="radio" :value="opt.value" class="sr-only" @change="changeProvided" />
+            <input v-model="provided" name="provided" type="radio" :value="opt.value" class="sr-only"  />
             <div class="card-content"><span class="block text-sm font-semibold text-center">{{ opt.label }}</span></div></label>
         </div>
         <div class="option-grid wicket-choice-group">
           <label v-for="opt in installedOptions" :key="opt.value" class="lock-card">
-            <input v-model="installed" name="installed" type="radio" :value="opt.value" class="sr-only" @change="changeInstalled" />
+            <input v-model="installed" name="installed" type="radio" :value="opt.value" class="sr-only"  />
             <div class="card-content"><span class="block text-sm font-semibold text-center">{{ opt.label }}</span></div></label>
         </div>
 

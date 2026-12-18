@@ -1,10 +1,11 @@
 <script setup lang="ts">
-import { fillingSideCountLabel, hasInvalidFillingSideCountSelection, isFillingSideCount, fillingSideCountOptions } from '../../../app/fillingSideCounts'
+import { fillingSideCountLabel, isFillingSideCount, fillingSideCountOptions } from '../../../app/fillingSideCounts'
 import { hasInvalidFillingGroupSelection, fillingMaterialGroupLabel, fillingMaterialGroupOptions } from '../../../app/fillingMaterialGroups'
 import { participantRoleLabel } from '../../../app/participantRoles'
 import MaterialProvider from '../MaterialProvider.vue'
-import { saveNoFilling } from '../saveNoFilling'
-import { computed, onMounted, watch } from 'vue'
+import { useFillingSideDraft } from '../shared/useFillingSideDraft'
+import { acknowledgeGeometryLayingReset, clearedGeometryLaying } from '../geometryFillingReset'
+import { computed, onMounted } from 'vue'
 import { useCalculation } from '../../../composables/useCalculation'
 import { saveWicketData, recalculate } from '../../../app/api/wicket'
 
@@ -14,66 +15,95 @@ const emit = defineEmits<{
 }>()
 
 const calc = useCalculation()
+const form = useFillingSideDraft(calc)
+const { selection, invalid, saving, saveError } = form
 defineExpose({ validateBeforeLeave: (direction?: 'back' | 'forward') =>
-  !calc.fillingSaveBlocked.value && (direction === 'back' || !calc.customerFillingNoteMissing.value),
+  !saving.value && (direction === 'back' || (!invalid.value && !form.hasChanges())),
 })
 
 const fillSideOptions = fillingSideCountOptions()
-
 const materialOptions = computed(() => fillingMaterialGroupOptions(['siding', 'profnastil']))
-
-/** Калитка тип 1: первая сторона (фасад) — только сайдинг (см. бэкенд Type1). */
 const isType1 = computed(() => String(calc.modelId.value) === '1')
-
 const materialFacadeOptions = computed(() =>
   isType1.value ? fillingMaterialGroupOptions(['siding']) : materialOptions.value,
 )
 
-function clearFacadeSelection() {
-  calc.resetFacadeFilling()
-}
-
-function clearYardSelection() {
-  calc.resetYardFilling()
-}
-
 function onFillSideChange() {
-  if (calc.fillSide.value === 1) {
-    calc.materialYardGlob.value = null
-    clearYardSelection()
-  } else if (calc.materialYardGlob.value === null) {
-    calc.materialYardGlob.value = calc.materialFacadeGlob.value
-    clearYardSelection()
-  }
-  save()
+  selection.materialYardGlob.value = selection.fillSide.value === 2
+    ? selection.materialYardGlob.value ?? selection.materialFacadeGlob.value
+    : null
 }
 
-function onMaterialFacadeChange() {
-  clearFacadeSelection()
-  save()
-}
-
-/** Старые расчёты / API могли вернуть профлист на фасаде — для типа 1 недопустимо. */
-function coerceType1FacadeToSiding(): void {
-  if (!isType1.value || calc.materialFacadeGlob.value !== 'profnastil') {
-    return
-  }
-  calc.materialFacadeGlob.value = 'siding'
-  clearFacadeSelection()
-  // Двор (вторая сторона) для типа 1 по-прежнему может быть профлистом — не трогаем materialYardGlob.
-}
-
-watch(isType1, () => {
-  coerceType1FacadeToSiding()
-})
-
-function onMaterialYardChange() {
-  clearYardSelection()
-  save()
-}
 
 async function save() {
-  if (await saveNoFilling(calc)) return
+  const confirmed = {
+    fillSide: selection.fillSide.value,
+    providesMaterial: selection.providesMaterial.value,
+    raspolozheniyePolotna: selection.raspolozheniyePolotna.value,
+    materialFacadeGlob: selection.materialFacadeGlob.value,
+    materialYardGlob: selection.materialYardGlob.value,
+    customerFillingNote: selection.customerFillingNote.value,
+  }
+  const hasFilling = confirmed.fillSide !== 0
+  const resetFacade = !hasFilling || calc.materialFacadeGlob.value !== confirmed.materialFacadeGlob
+  const resetYard = !hasFilling || confirmed.fillSide !== 2 || calc.materialYardGlob.value !== confirmed.materialYardGlob
+  const geometryChanged = hasFilling && calc.raspolozheniyePolotna.value !== confirmed.raspolozheniyePolotna
+  const clearLaying = geometryChanged && String(calc.modelId.value) === '3'
+  if (hasFilling) {
+    await saveWicketData({
+      ...calc.getBaseSavePayload(),
+      customerSidingNote: confirmed.customerFillingNote.trim() || null,
+      ...(clearLaying ? clearedGeometryLaying : {}),
+      providesMaterial: confirmed.providesMaterial,
+      fillingOrientationCode: confirmed.raspolozheniyePolotna,
+      fillSide:                confirmed.fillSide,
+      materialFacadeGlob:     confirmed.materialFacadeGlob,
+      materialYardGlob:       confirmed.materialYardGlob,
+      ...(resetFacade ? { manufacturerFacadeId: null, colorFacadeId: null } : {}),
+      idFacade:                (resetFacade ? null : calc.idFacade.value || null),
+      materialSupplierFacade: (resetFacade ? null : calc.materialSupplierFacade.value || null),
+      materialFacade:          (resetFacade ? null : calc.materialFacade.value || null),
+      formFacade:              (resetFacade ? null : calc.formFacade.value || null),
+      thicknessFacade:         (resetFacade ? null : calc.thicknessFacade.value || null),
+      typeOfCoatingFacade:     (resetFacade ? null : calc.typeOfCoatingFacade.value || null),
+      colorFacade:             (resetFacade ? null : calc.colorFacade.value || null),
+      priceFacade:             null,
+      deliveryTimeFacade:     null,
+      inStockFacade:          null,
+      ...(resetYard ? { manufacturerYardId: null, colorYardId: null } : {}),
+      idYard:                  (resetYard ? null : calc.idYard.value || null),
+      materialSupplierYard:   (resetYard ? null : calc.materialSupplierYard.value || null),
+      materialYard:            (resetYard ? null : calc.materialYard.value || null),
+      formYard:                (resetYard ? null : calc.formYard.value || null),
+      thicknessYard:           (resetYard ? null : calc.thicknessYard.value || null),
+      typeOfCoatingYard:       (resetYard ? null : calc.typeOfCoatingYard.value || null),
+      colorYard:               (resetYard ? null : calc.colorYard.value || null),
+      priceYard:               null,
+      deliveryTimeYard:       null,
+      inStockYard:            null,
+    })
+  } else {
+    await saveWicketData({
+      ...calc.getBaseSavePayload(),
+      fillingSideCount: 0,
+      fillingOrientationCode: confirmed.raspolozheniyePolotna || null,
+      providesMaterial: confirmed.providesMaterial,
+      customerSidingNote: null,
+    })
+  }
+  if (!hasFilling) calc.clearFilling()
+  else {
+    if (resetFacade) calc.resetFacadeFilling()
+    if (resetYard) calc.resetYardFilling()
+  }
+  calc.fillSide.value = confirmed.fillSide
+  calc.providesMaterial.value = confirmed.providesMaterial
+  calc.raspolozheniyePolotna.value = confirmed.raspolozheniyePolotna
+  calc.materialFacadeGlob.value = hasFilling ? confirmed.materialFacadeGlob : null
+  calc.materialYardGlob.value = hasFilling ? confirmed.materialYardGlob : null
+  calc.customerFillingNote.value = hasFilling ? confirmed.customerFillingNote.trim() : ''
+  if (geometryChanged) calc.markFillingForRecalculation()
+  if (clearLaying) acknowledgeGeometryLayingReset(calc)
   const params = [
     { paramCode: 'fillingProvider', name: 'Материал заполнения', value: participantRoleLabel('provide', calc.providesMaterial.value) },
     { paramCode: 'sideCount', name: 'Сторона заполнения',          value: fillingSideCountLabel(calc.fillSide.value) },
@@ -82,36 +112,7 @@ async function save() {
   if (calc.fillSide.value === 2) {
     params.push({ paramCode: 'yardGroup', name: 'Материал заполнения (двор)', value: fillingMaterialGroupLabel(calc.materialYardGlob.value) })
   }
-  calc.updateOrCreateBlock('filling', params, 'Заполнение')
-
-  await saveWicketData({
-    ...calc.getBaseSavePayload(),
-    providesMaterial: calc.providesMaterial.value,
-    fillingOrientationCode: calc.raspolozheniyePolotna.value,
-    fillSide:                calc.fillSide.value,
-    materialFacadeGlob:     calc.materialFacadeGlob.value,
-    materialYardGlob:       calc.materialYardGlob.value,
-    idFacade:                calc.idFacade.value || null,
-    materialSupplierFacade: calc.materialSupplierFacade.value || null,
-    materialFacade:          calc.materialFacade.value || null,
-    formFacade:              calc.formFacade.value || null,
-    thicknessFacade:         calc.thicknessFacade.value || null,
-    typeOfCoatingFacade:     calc.typeOfCoatingFacade.value || null,
-    colorFacade:             calc.colorFacade.value || null,
-    priceFacade:             null,
-    deliveryTimeFacade:     null,
-    inStockFacade:          null,
-    idYard:                  calc.idYard.value || null,
-    materialSupplierYard:   calc.materialSupplierYard.value || null,
-    materialYard:            calc.materialYard.value || null,
-    formYard:                calc.formYard.value || null,
-    thicknessYard:           calc.thicknessYard.value || null,
-    typeOfCoatingYard:       calc.typeOfCoatingYard.value || null,
-    colorYard:               calc.colorYard.value || null,
-    priceYard:               null,
-    deliveryTimeYard:       null,
-    inStockYard:            null,
-  })
+  calc.updateOrCreateBlock('filling', hasFilling ? params : params.filter(param => param.paramCode === 'sideCount'), 'Заполнение')
 
   if (calc.priceRetail.value && isFillingSideCount(calc.fillSide.value)
     && !hasInvalidFillingGroupSelection(calc.materialFacadeGlob.value, calc.materialYardGlob.value)) {
@@ -130,16 +131,17 @@ async function save() {
   }
 }
 
-onMounted(async () => {
+onMounted(() => {
   calc.setActivePage('page2')
-  if (calc.fillSide.value === 0) { calc.clearFilling(); await save(); return }
-  if (hasInvalidFillingGroupSelection(calc.materialFacadeGlob.value, calc.materialYardGlob.value)
-    || hasInvalidFillingSideCountSelection(calc.fillSide.value)) return
-  if (calc.fillSide.value === null) calc.fillSide.value = 1
-  if (calc.materialFacadeGlob.value === null) calc.materialFacadeGlob.value = 'siding'
-  coerceType1FacadeToSiding()
-  await save()
+  if (selection.fillSide.value === null) selection.fillSide.value = 1
+  if (selection.fillSide.value !== 0) {
+    selection.materialFacadeGlob.value ??= 'siding'
+    if (isType1.value) selection.materialFacadeGlob.value = 'siding'
+    if (selection.fillSide.value === 2) selection.materialYardGlob.value ??= 'siding'
+  }
+  form.restore()
 })
+
 </script>
 
 <template>
@@ -147,15 +149,16 @@ onMounted(async () => {
 
     <!-- Заголовок + кнопки -->
     <div class="sticky-header-fill sticky top-0 z-10 pb-2 bg-gray-50 border-b border-gray-200 flex items-center justify-between flex-wrap gap-2">
-      <B24Button label="Назад"  color="air-secondary" @click="emit('back')" />
+      <B24Button label="Назад" :disabled="saving"  color="air-secondary" @click="emit('back')" />
       <span class="text-3xl font-bold flex-1 text-center">Заполнение</span>
-      <B24Button label="Далее" :disabled="calc.fillingSaveBlocked.value || calc.customerFillingNoteMissing.value || hasInvalidFillingGroupSelection(calc.materialFacadeGlob.value, calc.materialYardGlob.value) || hasInvalidFillingSideCountSelection(calc.fillSide.value)" color="air-secondary" @click="emit('next')" />
+      <B24Button label="Далее" :disabled="saving || invalid" color="air-secondary" @click="form.confirm(save, () => emit('next'))" />
     </div>
+    <p v-if="saveError" role="alert" class="text-sm text-red-600">{{ saveError }}</p>
 
-    <MaterialProvider :persist="save" default-facade-group="siding" />
+    <MaterialProvider :selection="selection" :saving="saving" default-facade-group="siding" />
 
     <!-- Группы карточек -->
-    <div v-if="calc.fillSide.value !== 0" class="flex flex-col gap-6 mt-4">
+    <div v-if="selection.fillSide.value !== 0" class="flex flex-col gap-6 mt-4">
 
       <!-- Сторона заполнения -->
       <div>
@@ -167,7 +170,7 @@ onMounted(async () => {
             class="lock-card"
           >
             <input
-              v-model="calc.fillSide.value"
+              v-model="selection.fillSide.value" :disabled="saving"
               name="fillingSideCount"
               type="radio"
               :value="opt.value"
@@ -191,11 +194,10 @@ onMounted(async () => {
             class="lock-card"
           >
             <input
-              v-model="calc.materialFacadeGlob.value"
+              v-model="selection.materialFacadeGlob.value" :disabled="saving"
               type="radio"
               :value="opt.value"
               class="sr-only"
-              @change="onMaterialFacadeChange"
             />
             <div class="card-content">
               <span class="block text-[14px] font-semibold text-center">{{ opt.label }}</span>
@@ -205,7 +207,7 @@ onMounted(async () => {
       </div>
 
       <!-- Материал заполнения (двор) — только при "Две стороны" -->
-      <div v-if="calc.fillSide.value === 2">
+      <div v-if="selection.fillSide.value === 2">
         <h2 class="text-center text-xl font-semibold mb-3 wicket-field-heading">Материал заполнения (двор)</h2>
         <div class="option-grid wicket-choice-group">
           <label
@@ -214,11 +216,10 @@ onMounted(async () => {
             class="lock-card"
           >
             <input
-              v-model="calc.materialYardGlob.value"
+              v-model="selection.materialYardGlob.value" :disabled="saving"
               type="radio"
               :value="opt.value"
               class="sr-only"
-              @change="onMaterialYardChange"
             />
             <div class="card-content">
               <span class="block text-[14px] font-semibold text-center">{{ opt.label }}</span>

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useMaterialStepConfirmation } from '../shared/useMaterialStepConfirmation'
 import { selectRequiredTableRow } from '../shared/requiredTableSelection'
 import MaterialSortHeader from '../shared/MaterialSortHeader.vue'
 import { loadMaterialTable, numericMaterialValue, useMaterialTableSort } from '../shared/materialTableSort'
@@ -66,11 +67,6 @@ watch(() => calc.idFacade.value, async (val) => {
   const saved = restoreFromCalc()
   if (saved && !selectedRow.value) {
     selectedRow.value = saved
-    try {
-      await save(saved)
-    } catch (e) {
-      console.warn('saveWicketData при восстановлении:', e)
-    }
   }
 }, { immediate: true })
 
@@ -87,7 +83,20 @@ function restoreFromCalc(): ProfnastilRow | null {
   }
 }
 
-async function save(row: ProfnastilRow) {
+async function save(row: ProfnastilRow): Promise<boolean> {
+  try {
+    await saveWicketData({
+      ...calc.getBaseSavePayload(),
+      idFacade:                row.id,
+      materialFacadeGlob:     calc.materialFacadeGlob.value,
+      materialFacade:          row.material,
+      thicknessFacade:         String(row.thickness),
+      typeOfCoatingFacade:   row.typeOfCoating,
+    })
+  } catch (e) {
+    console.warn('saveWicketData недоступен:', e)
+    return false
+  }
   calc.idFacade.value                = row.id
   calc.materialFacade.value          = row.material
   calc.formFacade.value              = ''
@@ -101,18 +110,7 @@ async function save(row: ProfnastilRow) {
     { paramCode: 'coating', name: 'Тип покрытия',            value: row.typeOfCoating },
   ], 'Заполнение (фасад)')
 
-  try {
-    await saveWicketData({
-      ...calc.getBaseSavePayload(),
-      idFacade:                row.id,
-      materialFacadeGlob:     calc.materialFacadeGlob.value,
-      materialFacade:          row.material,
-      thicknessFacade:         String(row.thickness),
-      typeOfCoatingFacade:   row.typeOfCoating,
-    })
-  } catch (e) {
-    console.warn('saveWicketData недоступен:', e)
-  }
+  return true
 }
 
 async function doRecalculate() {
@@ -131,12 +129,19 @@ async function doRecalculate() {
   }
 }
 
-async function selectRow(row: ProfnastilRow) {
-  selectedRow.value = row
-  await save(row)
-  await doRecalculate()
-}
-
+const confirmation = useMaterialStepConfirmation(
+  calc.getCurrentProductRowContext(), 'page2_facade_profnastil', selectedRow, rows,
+  async row => {
+    if (!await save(row)) return false
+    await doRecalculate()
+    return true
+  },
+  () => emit('next'),
+)
+const { select: selectRow, saving, saveError } = confirmation
+defineExpose({ validateBeforeLeave: (direction?: 'back' | 'forward') =>
+  direction === 'back' || (!saving.value && !confirmation.hasChanges() && selectedRow.value !== null),
+})
 
 function isSelected(row: ProfnastilRow) {
   return selectedRow.value?.id === row.id
@@ -147,12 +152,13 @@ function onContinue() {
     selectionAttempted.value = true
     return
   }
-  emit('next')
+  void confirmation.confirm()
 }
 
 onMounted(async () => {
   calc.setActivePage('page2_facade_profnastil')
   await loadTable()
+  confirmation.restore()
 })
 
 const columns = [
@@ -170,8 +176,9 @@ const { sortColumn, sortDirection, sortedRows, sortBy } = useMaterialTableSort((
     <div class="sticky-header-fill sticky top-0 z-10 pb-2 bg-gray-50 border-b border-gray-200 flex items-center justify-between flex-wrap gap-2">
       <B24Button label="Назад"  color="air-secondary" @click="emit('back')" />
       <span class="text-3xl font-bold flex-1 text-center">Заполнение (фасад)</span>
-      <B24Button label="Далее" :disabled="!selectedRow"  color="air-secondary" @click="onContinue" />
+      <B24Button label="Далее" :disabled="saving || !selectedRow"  color="air-secondary" @click="onContinue" />
     </div>
+    <p v-if="saveError" role="alert" class="text-sm text-red-600">{{ saveError }}</p>
 
     <div class="flex gap-2 flex-wrap bg-gray-50 py-2 px-1 rounded border border-gray-200">
       <MaterialFilterMenu

@@ -19,6 +19,7 @@ function page(side: 'facade' | 'yard', embedded = false) {
   } } } })
 }
 beforeEach(() => {
+  sessionStorage.clear()
   setActivePinia(createPinia())
   const c = useCalculation(); c.reset()
   c.orderId.value = 42; c.productRowId.value = 7; c.modelId.value = '3'; c.raspolozheniyePolotna.value = 'vertical'
@@ -46,6 +47,8 @@ it('keeps saved choice after failed persistence and filters horizontal options',
   expect(w.text()).not.toContain('Любое имя')
   vi.mocked(saveWicketData).mockRejectedValueOnce(new Error('network'))
   await w.get('select').setValue('8'); await flushPromises()
+  expect(saveWicketData).not.toHaveBeenCalled()
+  await w.findAll('button').find(b => b.text() === 'Далее')!.trigger('click'); await flushPromises()
   expect(c.fenceEdgeFacadeId.value).toBe(7)
   expect(w.emitted('next')).toBeUndefined()
   expect(w.get('[role="alert"]').text()).toContain('Не удалось')
@@ -53,8 +56,8 @@ it('keeps saved choice after failed persistence and filters horizontal options',
 it('allows returning without a choice and does not save a confirmed selection twice', async () => {
   const w = page('facade')
   await w.findAll('button').find(b => b.text() === 'Назад')!.trigger('click')
-  const step = w.vm as unknown as { validateBeforeLeave(): boolean | Promise<boolean> }
-  expect(await step.validateBeforeLeave()).toBe(true)
+  const step = w.vm as unknown as { validateBeforeLeave(direction?: 'back'): boolean | Promise<boolean> }
+  expect(await step.validateBeforeLeave('back')).toBe(true)
   expect(saveWicketData).not.toHaveBeenCalled()
   await w.get('select').setValue('7'); await flushPromises()
   expect(await step.validateBeforeLeave()).toBe(true)
