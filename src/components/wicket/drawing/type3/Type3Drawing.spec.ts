@@ -104,8 +104,16 @@ describe('Type3Drawing', () => {
     wrapper.unmount()
   })
 
-  it.each(['jumperPlacement', 'hasStolby'] as const)('shows an error instead of SVG when %s is unknown', field => {
-    useWicketFormStore()[field] = null
+  it('draws without a jumper when its position has not been selected', () => {
+    useWicketFormStore().jumperPlacement = null
+    const wrapper = mount(Type3Drawing)
+    expect(wrapper.find('svg').exists()).toBe(true)
+    expect(wrapper.find('[data-testid^="type3-jumper-"]').exists()).toBe(false)
+    wrapper.unmount()
+  })
+
+  it('shows an error instead of SVG when the presence of posts is unknown', () => {
+    useWicketFormStore().hasStolby = null
     const wrapper = mount(Type3Drawing)
     expect(wrapper.find('svg').exists()).toBe(false)
     expect(wrapper.get('[role="alert"]').text()).not.toBe('')

@@ -45,7 +45,7 @@ describe('numeric pipe drawing projections', () => {
   })
 
   it.each([
-    { hasStolby: null }, { jumperPlacement: null },
+    { hasStolby: null }, { jumperPlacement: 'unknown' },
     { hasStolby: 0 }, { jumperPlacement: 'none' },
   ])('rejects unknown flags or non-null unused profiles %j', flags => {
     expect(() => parseDrawingPipeProfiles({ ...source, ...flags }, 60)).toThrow()

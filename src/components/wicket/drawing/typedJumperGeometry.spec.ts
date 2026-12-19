@@ -29,7 +29,13 @@ describe.each([
     expect(() => build({ ...base, hasStolby })).toThrow()
   })
 
-  it.each([null, undefined, '', 'Над створкой', 2])('rejects unresolved placement %j without guessing from caption', jumperPlacement => {
+  it.each([null, undefined, ''])('draws without a jumper for an empty position %j', jumperPlacement => {
+    const geometry = build({ ...base, hasStolby: 0, postProfile: null, jumperPlacement, jumperProfile: { sizeA: 60, sizeB: 60 }, peremichkaPolozheniyeName: 'Над створкой' })
+    expect(geometry.extraRail.visible).toBe(false)
+    expect(geometry.gate.height).toBe(1950)
+  })
+
+  it.each(['Над створкой', 2])('rejects unresolved placement %j without guessing from caption', jumperPlacement => {
     expect(() => build({ ...base, jumperPlacement, peremichkaPolozheniyeName: 'Перемычка над створкой' })).toThrow()
   })
 

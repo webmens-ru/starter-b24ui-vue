@@ -1,6 +1,10 @@
 import { isJumperPlacement, parsePostsSelection, type JumperPlacement } from '../../../app/api/jumperProperties'
 
-/** Rendering accepts explicit configuration only, never display captions. */
+export function isUnselectedJumperPlacement(placement: unknown): boolean {
+  return placement == null || placement === ''
+}
+
+/** For preview only, an unselected position draws without a jumper. */
 export function parseDrawingJumperProperties(source: {
   hasStolby?: unknown
   jumperPlacement?: unknown
@@ -9,8 +13,9 @@ export function parseDrawingJumperProperties(source: {
 }): { hasPosts: boolean; placement: JumperPlacement } {
   const posts = parsePostsSelection(source.hasStolby, source.postsPresenceProblem)
   if (posts.hasStolby === null) throw new Error(posts.postsPresenceProblem!.message)
-  if (!isJumperPlacement(source.jumperPlacement) || source.jumperPlacementProblem != null) {
+  const placement = isUnselectedJumperPlacement(source.jumperPlacement) ? 'none' : source.jumperPlacement
+  if (!isJumperPlacement(placement) || source.jumperPlacementProblem != null) {
     throw new Error('Не настроены свойства выбранной перемычки.')
   }
-  return { hasPosts: posts.hasStolby === 1, placement: source.jumperPlacement }
+  return { hasPosts: posts.hasStolby === 1, placement }
 }

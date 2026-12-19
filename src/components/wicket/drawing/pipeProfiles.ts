@@ -1,7 +1,7 @@
 import type { JumperPlacement } from '../../../app/api/jumperProperties'
 import { parsePipeProfile, type PipeProfile } from '../../../app/api/pipeProfiles'
 import { isPositiveSafeInteger } from '../../../app/positiveDecimalId'
-import { parseDrawingJumperProperties } from './jumperProperties'
+import { isUnselectedJumperPlacement, parseDrawingJumperProperties } from './jumperProperties'
 
 export interface DrawingPipeSource {
   hasStolby?: unknown
@@ -45,7 +45,9 @@ export function parseDrawingPipeProfiles(source: DrawingPipeSource, frameSize: n
   if (!isPositiveSafeInteger(frameSize)) throw new Error('Некорректный размер рамы.')
   const { hasPosts, placement } = parseDrawingJumperProperties(source)
   const post = selectedProfile(source.postProfile, source.postProfileProblem, hasPosts)
-  const jumper = selectedProfile(source.jumperProfile, source.jumperProfileProblem, placement !== 'none')
+  const jumper = isUnselectedJumperPlacement(source.jumperPlacement)
+    ? null
+    : selectedProfile(source.jumperProfile, source.jumperProfileProblem, placement !== 'none')
   const [postWidth, postDepth] = orient(post, frameSize)
   const [jumperFaceSize] = orient(jumper, frameSize)
   let overheadJumperHeight = 0

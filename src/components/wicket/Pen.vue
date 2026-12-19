@@ -2,6 +2,7 @@
 import './shared/wicketOptionButton.css'
 import './shared/catalogTable.css'
 import { formatMaterialPrice } from './shared/materialPrice'
+import MaterialFilterMenu from './shared/MaterialFilterMenu.vue'
 import MaterialSortHeader from './shared/MaterialSortHeader.vue'
 import ColorSelectMenu from './shared/ColorSelectMenu.vue'
 import ColorSwatch from './shared/ColorSwatch.vue'
@@ -32,10 +33,13 @@ const sortColumns = [
   { code: 'marking', label: 'Наименование', value: (pen: PenItem) => pen.marking },
   { code: 'price', label: 'Цена', value: (pen: PenItem) => numericMaterialValue(pen.price) },
 ]
-const catalogSearch = reactive({ street: '', yard: '' })
-function filterPens(side: keyof typeof catalogSearch): PenItem[] {
-  const query = catalogSearch[side].trim().toLocaleLowerCase('ru')
-  return penItems.value.filter(pen => pen.marking.toLocaleLowerCase('ru').includes(query))
+const catalogFilter = reactive<{ street: string[]; yard: string[] }>({ street: [], yard: [] })
+const catalogFilterOptions = computed(() => penItems.value.map(pen => ({
+  id: String(pen.materialItemId), name: pen.marking,
+})))
+function filterPens(side: keyof typeof catalogFilter): PenItem[] {
+  const selectedIds = new Set(catalogFilter[side])
+  return selectedIds.size ? penItems.value.filter(pen => selectedIds.has(String(pen.materialItemId))) : penItems.value
 }
 const catalogSort = {
   street: useMaterialTableSort(() => filterPens('street'), sortColumns),
@@ -387,10 +391,8 @@ onMounted(async () => {
       <template v-for="(side, index) in sides" :key="side.code">
       <section v-if="isCurrentCatalogSide(side) && usesCatalog(side)" class="flex flex-col gap-3">
         <h2 v-if="!catalogSide" class="text-center text-lg font-semibold wicket-field-heading">{{ side.label }}</h2>
-        <input v-model="catalogSearch[side.code]" type="search"
-          :aria-label="side.code === 'street' ? 'Поиск ручки с улицы' : 'Поиск ручки со двора'"
-          placeholder="Поиск по наименованию"
-          class="w-full rounded-md border border-gray-300 bg-white px-3 py-2" />
+        <MaterialFilterMenu v-model="catalogFilter[side.code]" label="Наименование"
+          search-placeholder="Поиск по наименованию" :options="catalogFilterOptions" />
         <p v-if="submitted && catalogChoiceError(side)" role="alert" class="text-sm text-red-600">{{ catalogChoiceError(side) }}</p>
         <div class="catalog-table-container" tabindex="0" role="region" :aria-label="side.label">
           <table class="catalog-table pen-table">

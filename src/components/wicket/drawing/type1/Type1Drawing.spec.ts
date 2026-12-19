@@ -155,13 +155,13 @@ describe('Type1Drawing', () => {
     } finally { wrapper.unmount(); c.idFacade.value = id; c.fillingProfileFacade.value = profile }
   })
 
-  it('shows an error instead of SVG when jumper properties are missing', () => {
+  it('draws without a jumper when its position has not been selected', () => {
     const previous = c.jumperPlacement.value
     c.jumperPlacement.value = null
     try {
       const wrapper = mount(Type1Drawing)
-      expect(wrapper.find('svg').exists()).toBe(false)
-      expect(wrapper.get('[role="alert"]').text()).not.toBe('')
+      expect(wrapper.find('svg').exists()).toBe(true)
+      expect(wrapper.find('[data-testid^="type1"][data-testid*="jumper-"]').exists()).toBe(false)
       wrapper.unmount()
     } finally { c.jumperPlacement.value = previous }
   })

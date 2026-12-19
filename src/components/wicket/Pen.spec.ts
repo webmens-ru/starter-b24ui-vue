@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { getAdditionalPens, saveWicketData, recalculate } from '../../app/api/wicket'
 import { useCalculation } from '../../composables/useCalculation'
 import Pen from './Pen.vue'
+import MaterialFilterMenu from './shared/MaterialFilterMenu.vue'
 import ColorSelectMenu from './shared/ColorSelectMenu.vue'
 
 vi.mock('../../app/api/wicket', async (importOriginal) => {
@@ -204,7 +205,7 @@ describe('independent additional pens', () => {
     wrapper.unmount()
   })
 
-  it('filters handle names independently and keeps the selected item when clearing the search', async () => {
+  it('filters handle names independently through the dropdown without changing the selected handle', async () => {
     const wrapper = mountPen()
     await flushPromises()
     const street = wrapper.get('section:has(input[name="street-pen"])')
@@ -212,14 +213,16 @@ describe('independent additional pens', () => {
     expect(street.get('h2').classes()).toContain('text-center')
     expect(yard.get('h2').classes()).toContain('text-center')
     await street.get('input[value="7"]').setValue(true)
-    const search = street.get('input[type="search"]')
-    await search.setValue('  OTHER ')
+    const filter = street.getComponent(MaterialFilterMenu)
+    expect(filter.props('searchPlaceholder')).toBe('Поиск по наименованию')
+    expect(filter.props('options')).toEqual([{ id: '7', name: 'Renamed' }, { id: '8', name: 'Other' }])
+    filter.vm.$emit('update:modelValue', ['8'])
+    await flushPromises()
     expect(street.find('input[value="7"]').exists()).toBe(false)
     expect(street.find('input[value="8"]').exists()).toBe(true)
     expect(yard.find('input[value="7"]').exists()).toBe(true)
-    await search.setValue('нет совпадений')
-    expect(street.text()).toContain('Ручки не найдены')
-    await search.setValue('')
+    filter.vm.$emit('update:modelValue', [])
+    await flushPromises()
     expect(street.get('input[value="7"]').element).toHaveProperty('checked', true)
   })
 
@@ -297,7 +300,7 @@ describe('independent additional pens', () => {
     await wrapper.get('input[name="street-pen"][value="7"]').setValue(true)
     await wrapper.get('input[name="yard-pen"][value="8"]').setValue(true)
     await flushPromises()
-    expect(wrapper.findAllComponents(SelectStub)).toHaveLength(0)
+    expect(wrapper.findAllComponents(ColorSelectMenu)).toHaveLength(0)
     expect(await validateBeforeLeave(wrapper)).toBe(true)
     expect(saveWicketData).toHaveBeenLastCalledWith(expect.objectContaining({
       additionalPenSidesConfigured: 1, additionalPenStreetMaterialItemId: 7, additionalPenStreetColorId: null,
@@ -387,7 +390,7 @@ describe('independent additional pens', () => {
     await flushPromises()
     expect(wrapper.get('input[name="street-pen"][value="7"]').element).toHaveProperty('checked', true)
     expect(wrapper.get('input[name="yard-pen"][value="8"]').element).toHaveProperty('checked', true)
-    expect(wrapper.findAllComponents(SelectStub)).toHaveLength(0)
+    expect(wrapper.findAllComponents(ColorSelectMenu)).toHaveLength(0)
     expect(wrapper.text()).toContain('Окрашивается в цвет каркаса')
     expect(saveWicketData).not.toHaveBeenCalled()
     expect(await validateBeforeLeave(wrapper)).toBe(true)
