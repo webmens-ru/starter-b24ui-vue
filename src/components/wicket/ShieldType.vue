@@ -198,7 +198,13 @@ function onHeightUpperNetSelect(net: GrilleNetItem) {
   errHeightUpperNet.value = false
 }
 
+function clearMeshNote() {
+  customerNetNote.value = ''
+  customerNetNoteInvalid.value = false
+}
+
 function onProviderTopChange() {
+  clearMeshNote()
   heightTopPart.value = ''
   assortmentHeightUpperNetId.value = null
   errHeightTop.value = false
@@ -206,6 +212,7 @@ function onProviderTopChange() {
 }
 
 function onProviderLowerChange() {
+  clearMeshNote()
   heightLowerPart.value = ''
   assortmentHeightLowerNetId.value = null
   errHeightLower.value = false
@@ -213,6 +220,7 @@ function onProviderLowerChange() {
 }
 
 function onProviderSideChange() {
+  clearMeshNote()
   widthSidePart.value = ''
   assortmentSideGrilleNetId.value = null
   errWidthSide.value = false

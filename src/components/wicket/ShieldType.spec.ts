@@ -100,6 +100,27 @@ describe('ShieldType top-only subtype', () => {
     wrapper.unmount()
   })
 
+  it.each([
+    ['upperNet', 'top'],
+    ['lowerNet', 'lower'],
+    ['sideNet', 'side'],
+  ] as const)('clears the note when switching the mesh option on %s', async (subtype, section) => {
+    useCalculation().shieldType.value = subtype
+    const wrapper = mountShieldType()
+    await flushPromises()
+    const select = (value: string) => wrapper.get(`input[name="provider-${section}"][value="${value}"]`).setValue(true)
+
+    await select('customer')
+    await wrapper.get('#customerNetNote').setValue('Примечание заказчика')
+    await select('customExecutor')
+    expect(wrapper.get<HTMLTextAreaElement>('#customerNetNote').element.value).toBe('')
+    await wrapper.get('#customerNetNote').setValue('Изготовить по образцу')
+    await select('executor')
+    await select('customExecutor')
+    expect(wrapper.get<HTMLTextAreaElement>('#customerNetNote').element.value).toBe('')
+    expect(saveWicketData).not.toHaveBeenCalled()
+  })
+
   it('requires a size and note for a nonstandard manufacturer mesh and restores its mode', async () => {
     const calc = useCalculation()
     calc.shieldType.value = 'lowerNet'
