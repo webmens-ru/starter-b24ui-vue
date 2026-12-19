@@ -387,11 +387,25 @@ async function recoverLouverLayout(target: unknown): Promise<void> {
   await runGuardedNavigation(() => switchTo(target === 'material' ? 'page2_facade_zhalyuzi' : 'page7'))
 }
 
+function isCoverStripAdvance(page: string): boolean {
+  return activePage.value === 'page_cover_strip' && page === 'page_additional_materials'
+    && getNextPage(activePage.value) === page
+}
+
+function isMenuPageAccessible(page: string): boolean {
+  if (isCoverStripAdvance(page)) {
+    return activeStepRef.value?.isCoverStripDraftValid?.() === true
+      && props.route.canNavigate?.(activePage.value, page, sectionState.value) !== false
+  }
+  return isPageAccessible(page)
+}
+
 async function onMenuSelect(item: WicketMenuItem): Promise<void> {
-  if (!isPageAccessible(item.page) || props.route.canNavigate?.(activePage.value, item.page, sectionState.value) === false) {
+  if (!isMenuPageAccessible(item.page) || props.route.canNavigate?.(activePage.value, item.page, sectionState.value) === false) {
     showWarningModal.value = true
     return
   }
+  const confirmCoverStrip = isCoverStripAdvance(item.page)
   const isReturnToPenConfiguration = penCatalogSide.value !== undefined && item.page === 'page10'
   const isEarlierSection = props.route.sections.findIndex(section => section.pages.includes(item.page))
     < props.route.sections.findIndex(section => section.pages.includes(activePage.value))
@@ -401,7 +415,8 @@ async function onMenuSelect(item: WicketMenuItem): Promise<void> {
       return
     }
     switchTo(item.page)
-  }, isReturnToPenConfiguration || isEarlierSection ? 'back' : 'forward')
+    if (confirmCoverStrip && activePage.value === item.page) void refreshNavigationPrice()
+  }, confirmCoverStrip ? undefined : isReturnToPenConfiguration || isEarlierSection ? 'back' : 'forward')
   if (mounted) menuOpen.value = false
 }
 
@@ -597,7 +612,7 @@ async function goBack(): Promise<void> {
             :menu-items="menuItems"
             :active-page="activeMenuPage"
             :visited-pages="visitedPages"
-            :is-page-accessible="isPageAccessible"
+            :is-page-accessible="isMenuPageAccessible"
             :incomplete-pages="incompletePages"
             :filling-needs-recalculation="requiresFillingRecalculation"
             :collapsed="isMobile || menuCollapsed"
@@ -629,7 +644,7 @@ async function goBack(): Promise<void> {
               :menu-items="menuItems"
               :active-page="activeMenuPage"
               :visited-pages="visitedPages"
-              :is-page-accessible="isPageAccessible"
+              :is-page-accessible="isMenuPageAccessible"
               :incomplete-pages="incompletePages"
               :filling-needs-recalculation="requiresFillingRecalculation"
               :collapsed="false"

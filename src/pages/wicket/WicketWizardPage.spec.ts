@@ -105,7 +105,7 @@ const GuardedStep = markRaw(defineComponent({
 }))
 
 const MenuStub = defineComponent({
-  props: { incompletePages: Array },
+  props: { incompletePages: Array, isPageAccessible: Function },
   emits: ['select'],
   template: '<button data-testid="menu-page2" @click="$emit(\'select\', { page: \'page2\' })">page2</button>',
 })
@@ -290,6 +290,44 @@ describe('WicketWizardPage guarded navigation', () => {
     await flushPromises()
     expect(wrapper.findComponent(MenuStub).props('incompletePages')).not.toContain('page_cover_strip')
     expect(mocks.recalculate).not.toHaveBeenCalled()
+    wrapper.unmount()
+  })
+
+  it('saves the cover strip step before opening unvisited additional materials from the menu', async () => {
+    const draft = reactive({ valid: false })
+    const saveDraft = vi.fn().mockResolvedValueOnce(false).mockResolvedValueOnce(true)
+    const CoverStep = markRaw(defineComponent({
+      setup(_, { expose }) {
+        expose({ isCoverStripDraftValid: () => draft.valid, validateBeforeLeave: saveDraft })
+        return () => h('div')
+      },
+    }))
+    const route = {
+      ...twoPageRoute,
+      next: (from: string) => from === 'page7' ? 'page_cover_strip'
+        : from === 'page_cover_strip' ? 'page_additional_materials' : null,
+    }
+    const wrapper = mountNavigationPage(route)
+    await flushPromises()
+    await wrapper.setProps({
+      stepComponents: { page7: GuardedStep, page_cover_strip: CoverStep, page_additional_materials: EmptyStep },
+    })
+    await wrapper.get('[data-testid="next"]').trigger('click')
+    await flushPromises()
+
+    const menu = wrapper.findComponent(MenuStub)
+    const destination = 'page_additional_materials'
+    expect(menu.props('isPageAccessible')?.(destination)).toBe(false)
+    draft.valid = true
+    expect(menu.props('isPageAccessible')?.(destination)).toBe(true)
+    menu.vm.$emit('select', { page: destination })
+    await flushPromises()
+    expect(useCalculation().activePage.value).toBe('page_cover_strip')
+
+    menu.vm.$emit('select', { page: destination })
+    await flushPromises()
+    expect(saveDraft.mock.calls).toEqual([[undefined], [undefined]])
+    expect(useCalculation().activePage.value).toBe(destination)
     wrapper.unmount()
   })
 
