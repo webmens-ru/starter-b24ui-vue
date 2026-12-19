@@ -258,11 +258,20 @@ const sectionPriceErrors = computed(() => {
 })
 const priceAllowed = computed(() => !loadPending.value && sectionPriceErrors.value.length === 0)
 
-const incompletePages = computed(() =>
-  Array.from(sectionValidations.value.entries())
-    .filter(([, v]) => !v.valid)
-    .map(([page]) => page),
-)
+const incompletePages = computed(() => {
+  const incomplete = new Set(
+    Array.from(sectionValidations.value.entries())
+      .filter(([, validation]) => !validation.valid)
+      .map(([page]) => page),
+  )
+  if (activePage.value === 'page_cover_strip') {
+    // The sidebar reflects current edits while pricing still uses confirmed data.
+    const draftValid = activeStepRef.value?.isCoverStripDraftValid?.()
+    if (draftValid === true) incomplete.delete('page_cover_strip')
+    if (draftValid === false) incomplete.add('page_cover_strip')
+  }
+  return [...incomplete]
+})
 
 const requiresFillingRecalculation = computed(() => ['3', '6'].includes(String(calc.modelId.value))
   && calc.providesMaterial.value !== 'customer' && calc.fillingNeedsRecalculation.value)

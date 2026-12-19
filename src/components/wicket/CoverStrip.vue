@@ -238,7 +238,10 @@ async function validateAndSave(): Promise<boolean> {
   return !error.value
 }
 const { validateBeforeLeave, next } = createStepLeaveAttempt(validateAndSave, () => emit('next'))
-defineExpose({ validateBeforeLeave: (direction?: 'back' | 'forward') => direction === 'back' || (direction === 'forward' ? !draft.hasChanges() : validateBeforeLeave()) })
+defineExpose({
+  isCoverStripDraftValid: () => loading.value || loadFailed.value ? undefined : !validation.value,
+  validateBeforeLeave: (direction?: 'back' | 'forward') => direction === 'back' || (direction === 'forward' ? !draft.hasChanges() : validateBeforeLeave()),
+})
 onMounted(async () => {
   calc.setActivePage('page_cover_strip')
   try {

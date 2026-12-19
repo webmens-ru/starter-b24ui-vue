@@ -105,6 +105,7 @@ const GuardedStep = markRaw(defineComponent({
 }))
 
 const MenuStub = defineComponent({
+  props: { incompletePages: Array },
   emits: ['select'],
   template: '<button data-testid="menu-page2" @click="$emit(\'select\', { page: \'page2\' })">page2</button>',
 })
@@ -263,6 +264,33 @@ describe('WicketWizardPage guarded navigation', () => {
     await flushPromises()
     expect(calc.activePage.value).toBe('page2')
     expect(guard).toHaveBeenCalledTimes(2)
+  })
+
+  it('clears the cover strip menu warning as soon as the active step is valid without recalculating', async () => {
+    const draft = reactive({ valid: false })
+    const CoverStep = markRaw(defineComponent({
+      setup(_, { expose }) {
+        expose({ isCoverStripDraftValid: () => draft.valid })
+        return () => h('div')
+      },
+    }))
+    const route = {
+      ...twoPageRoute,
+      validations: () => new Map([['page_cover_strip', { valid: false, errors: ['Подтвердите нащельник'] }]]),
+      next: (from: string) => from === 'page7' ? 'page_cover_strip' : null,
+    }
+    const wrapper = mountNavigationPage(route)
+    await flushPromises()
+    await wrapper.setProps({ stepComponents: { page7: GuardedStep, page_cover_strip: CoverStep } })
+    await wrapper.get('[data-testid="next"]').trigger('click')
+    await flushPromises()
+
+    expect(wrapper.findComponent(MenuStub).props('incompletePages')).toContain('page_cover_strip')
+    draft.valid = true
+    await flushPromises()
+    expect(wrapper.findComponent(MenuStub).props('incompletePages')).not.toContain('page_cover_strip')
+    expect(mocks.recalculate).not.toHaveBeenCalled()
+    wrapper.unmount()
   })
 
   it('blocks a previously visited calculation menu after the active save returns pending cover colors', async () => {
