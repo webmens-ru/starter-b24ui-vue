@@ -46,7 +46,7 @@ let persistedDescriptions = [...calc.coverStripDescriptions.value]
 let revision = 0
 let queue: Promise<boolean> = Promise.resolve(true)
 const itemFor = (id: number | null) => items.value.find(item => item.materialItemId === id)
-const materialOptions = computed(() => items.value.map(item => ({ id: item.materialItemId, label: `${materialLabel(item)} — ${formatMaterialPrice(item.price)}/шт.` })))
+const materialOptions = computed(() => items.value.map(item => ({ id: item.materialItemId, label: `${item.name} — ${formatMaterialPrice(item.price)}/шт.` })))
 function markAvailability() {
   for (const row of rows.value) row.unavailable = !isCoverStripAvailable(row, items.value)
 }
@@ -58,11 +58,6 @@ const frameDescription = computed(() => {
   if (frame?.mode === 'custom') return frame.note ? `Индивидуальный цвет: ${frame.note}` : 'Индивидуальный цвет'
   return 'Цвет каркаса не задан'
 })
-function materialLabel(item: CoverStripCatalogItem): string {
-  const size = [item.attributes.width, item.attributes.secondWidth, item.attributes.height]
-    .filter(value => typeof value === 'number' && value > 0).join('×')
-  return size ? `${item.name}; ${size} мм` : item.name
-}
 function colorDescription(row: CoverStripDraft): string {
   const item = itemFor(row.materialItemId)
   if (!item) return '—'
@@ -75,13 +70,13 @@ function descriptions(): string[] {
   return rows.value.map((row, index) => {
     const item = itemFor(row.materialItemId)
     if (!item) return calc.coverStripDescriptions.value[index] ?? `Нащельник #${row.materialItemId}`
-    return [materialLabel(item), ...coverStripParameters(item).map(def => def.values.find(v => row.parameters.some(p => p.attributeId === def.attributeId && p.colorId === v.id))?.label ?? '')].filter(Boolean).join('; ')
+    return [item.name, ...coverStripParameters(item).map(def => def.values.find(v => row.parameters.some(p => p.attributeId === def.attributeId && p.colorId === v.id))?.label ?? '')].filter(Boolean).join('; ')
   })
 }
 const materialNames = computed(() => rows.value.map((row, index) => {
   if (row.materialItemId === null) return 'Материал не выбран'
   const item = itemFor(row.materialItemId)
-  return item ? materialLabel(item) : calc.coverStripDescriptions.value[index] ?? `Нащельник #${row.materialItemId}`
+  return item ? item.name : calc.coverStripDescriptions.value[index] ?? `Нащельник #${row.materialItemId}`
 }))
 const total = computed(() => rows.value.reduce((sum, row) => sum + (Number(itemFor(row.materialItemId)?.price) || 0), 0))
 function syncSummary() {

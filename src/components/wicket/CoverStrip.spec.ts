@@ -176,7 +176,7 @@ it('restores unsaved additions on remount and uses stable IDs after catalog capt
   await click(second, 'Далее')
   expect(useCalculation().coverStrips.value).toEqual([])
 })
-it('distinguishes same-named materials using typed ready dimensions before selection', async () => {
+it('shows catalog names without adding dimensions and saves the selected material ID', async () => {
   vi.mocked(getCoverStrips).mockResolvedValueOnce({ items: [
     { ...item(10), name: 'Одинаковое название', attributes: { width: 40, height: 2000 } },
     { ...item(11), name: 'Одинаковое название', attributes: { width: 25, secondWidth: 25, height: 2500 } },
@@ -184,11 +184,12 @@ it('distinguishes same-named materials using typed ready dimensions before selec
   const wrapper = await setup()
   await click(wrapper, 'Добавить нащельник')
   const options = wrapper.find('[data-material]').findAll('option')
-  expect(options.find(option => option.attributes('value') === '10')?.text().replace(/\s/g, ' ')).toBe('Одинаковое название; 40×2000 мм — 10,00 ₽/шт.')
-  expect(options.find(option => option.attributes('value') === '11')?.text().replace(/\s/g, ' ')).toBe('Одинаковое название; 25×25×2500 мм — 10,00 ₽/шт.')
+  expect(options.find(option => option.attributes('value') === '10')?.text().replace(/\s/g, ' ')).toBe('Одинаковое название — 10,00 ₽/шт.')
+  expect(options.find(option => option.attributes('value') === '11')?.text().replace(/\s/g, ' ')).toBe('Одинаковое название — 10,00 ₽/шт.')
   await wrapper.find('[data-material]').setValue('11')
   await wrapper.find('[data-color]').setValue('3')
   await click(wrapper, 'Сохранить')
+  expect(wrapper.get('[data-cover-strip-row] td').text()).toBe('Одинаковое название')
   await flushPromises()
   await click(wrapper, 'Далее')
   expect(vi.mocked(saveWicketData).mock.lastCall?.[0].coverStrips).toEqual([{ materialItemId: 11, parameters: [{ attributeId: 5, colorId: 3 }] }])
