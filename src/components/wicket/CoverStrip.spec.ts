@@ -32,11 +32,11 @@ it('starts with an empty table and limits additions to four rows', async () => {
   }
   expect(wrapper.findAll('[data-cover-strip-row]')).toHaveLength(4)
   expect(wrapper.findAll('button').find(button => button.text() === 'Добавить нащельник')?.attributes('disabled')).toBeDefined()
-  expect(saveWicketData).not.toHaveBeenCalled()
+  expect(saveWicketData).toHaveBeenCalledTimes(4)
   await click(wrapper, 'Далее')
   expect(useCalculation().coverStrips.value).toHaveLength(4)
 })
-it('saves and cancels in the edited row without autosaving', async () => {
+it('saves the row on the server and cancels later edits without saving', async () => {
   const wrapper = await setup()
   await click(wrapper, 'Добавить нащельник')
   await wrapper.get('[data-material]').setValue('11')
@@ -54,8 +54,6 @@ it('saves and cancels in the edited row without autosaving', async () => {
   expect(row.get('[data-color]').isVisible()).toBe(true)
   await row.get('[data-note]').setValue('Черновик')
   await click(wrapper, 'Отмена')
-  expect(saveWicketData).not.toHaveBeenCalled()
-  await click(wrapper, 'Далее')
   expect(saveWicketData).toHaveBeenCalledTimes(1)
   expect(useCalculation().coverStrips.value[0]?.note).toBeUndefined()
   expect(row.text()).not.toContain('Черновик')
@@ -100,6 +98,20 @@ it('edits independent one-line notes on identical pieces and clears only the edi
   await flushPromises()
   await click(wrapper, 'Далее')
   expect(vi.mocked(saveWicketData).mock.lastCall?.[0].coverStrips?.map(row => row.note)).toEqual(['Над проёмом', null])
+})
+
+it('keeps the editor open after an explicit save fails and retries the same row', async () => {
+  vi.mocked(saveWicketData).mockRejectedValueOnce(new Error('offline'))
+  const wrapper = await setup()
+  await click(wrapper, 'Добавить нащельник')
+  await wrapper.get('[data-material]').setValue('11')
+  await click(wrapper, 'Сохранить')
+  expect(wrapper.text()).toContain('Не удалось сохранить нащельники')
+  expect(wrapper.get('[data-material]').isVisible()).toBe(true)
+  expect(useCalculation().coverStrips.value).toEqual([])
+  await click(wrapper, 'Сохранить')
+  expect(useCalculation().coverStrips.value[0]?.materialItemId).toBe(11)
+  expect(wrapper.findAll('button').some(button => button.text() === 'Сохранить')).toBe(false)
 })
 
 it('retains the draft and confirmed list when saving fails', async () => {

@@ -75,6 +75,7 @@ function addMaterial(submission: StandaloneMaterialSubmission, name?: string): v
   const key = globalThis.crypto?.randomUUID?.() ?? `wicket-${Date.now()}-${Math.random().toString(16).slice(2)}`
   setEdits([...edits.value, { kind: 'add', submission, key, name: name ?? `Материал №${submission.materialItemId}` }])
   adding.value = false
+  void persistEdits(edits.value.length - 1)
 }
 
 function updateQuantity(row: ProductRowSummary, quantity: number, materialNote?: string): void {
@@ -83,6 +84,7 @@ function updateQuantity(row: ProductRowSummary, quantity: number, materialNote?:
     kind: 'update', rowId: row.id, lockVersion: row.lockVersion, name: row.name,
     quantity, ...(materialNote === undefined ? {} : { note: materialNote }),
   }])
+  void persistEdits(edits.value.length - 1)
 }
 
 function remove(row: ProductRowSummary): void {
@@ -99,16 +101,18 @@ function hasUnconfirmedChanges(): boolean {
   return edits.value.length > 0 || adding.value || editing.value
 }
 
-async function confirmForCalculation(): Promise<boolean> {
+async function persistEdits(index?: number): Promise<boolean> {
   const productRowId = context.productRowId
-  if (busy.value || loading.value || adding.value || editing.value || !mounted || productRowId == null) return false
+  if (busy.value || loading.value || (index === undefined && (adding.value || editing.value)) || !mounted || productRowId == null) return false
   if (!edits.value.length) return true
   busy.value = true
   error.value = ''
   try {
     while (edits.value.length && mounted) {
-      const [edit, ...remaining] = edits.value
+      const position = index ?? 0
+      const edit = edits.value[position]
       if (!edit) break
+      const remaining = edits.value.filter((_, offset) => offset !== position)
       await runWicketProductRowLockMutation(context, async version => {
         if (edit.kind === 'add') {
           const { materialItemId, quantity, materialNote } = edit.submission
@@ -133,6 +137,7 @@ async function confirmForCalculation(): Promise<boolean> {
       })
       // Remove only the acknowledged operation so a retry never repeats completed work.
       setEdits(remaining)
+      if (index !== undefined) break
     }
     if (!mounted) return false
     await load()
@@ -140,7 +145,7 @@ async function confirmForCalculation(): Promise<boolean> {
   } catch {
     if (mounted) {
       await load()
-      error.value = 'Не удалось сохранить изменение материалов. Повторите расчёт.'
+      error.value = 'Не удалось сохранить изменение материалов. Повторите сохранение.'
     }
     return false
   } finally {
@@ -151,7 +156,7 @@ async function confirmForCalculation(): Promise<boolean> {
 function validateBeforeLeave(direction?: 'back' | 'forward'): boolean {
   return !busy.value && (direction !== 'forward' || !hasUnconfirmedChanges())
 }
-defineExpose({ validateBeforeLeave, hasUnconfirmedChanges, confirmForCalculation })
+defineExpose({ validateBeforeLeave, hasUnconfirmedChanges, confirmForCalculation: () => persistEdits() })
 
 onMounted(() => {
   draft.restore()
@@ -178,7 +183,11 @@ onUnmounted(() => { mounted = false })
         <span>{{ edit.kind === 'delete' ? 'Удалить' : edit.kind === 'update' ? 'Изменить' : 'Добавить' }}
           {{ edit.name }}<template v-if="edit.kind !== 'delete'"> · {{ edit.kind === 'add' ? edit.submission.quantity : edit.quantity }} шт.</template>
         </span>
-        <B24Button label="Отменить" color="air-secondary" :disabled="busy" @click="discardEdit(index)" />
+        <div class="flex gap-2">
+          <B24Button v-if="edit.kind !== 'delete'" label="Повторить сохранение" color="air-primary"
+            :disabled="busy || loading || adding || editing" @click="persistEdits(index)" />
+          <B24Button label="Отменить" color="air-secondary" :disabled="busy" @click="discardEdit(index)" />
+        </div>
       </li>
     </ul>
     <div v-if="parent" class="catalog-table-container additional-materials-table">

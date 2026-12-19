@@ -45,7 +45,6 @@ it('adds, updates and removes materials of the current wicket using the order ro
 
   vi.mocked(listProductRows)
     .mockResolvedValueOnce(list([parent, other]))
-    .mockResolvedValueOnce(list([parent, other]))
     .mockResolvedValueOnce(list([parent, material, other]))
     .mockResolvedValueOnce(list([parent, changed, other]))
     .mockResolvedValueOnce(list([parent, other]))
@@ -59,9 +58,9 @@ it('adds, updates and removes materials of the current wicket using the order ro
     End: true,
     B24Button: { props: ['label'], emits: ['click'], template: '<button @click="$emit(\'click\')">{{ label }}</button>' },
   } } })
-  let wrapper = mountMaterials()
+  const wrapper = mountMaterials()
   await flushPromises()
-  let table = wrapper.getComponent(WicketMaterialsTable)
+  const table = wrapper.getComponent(WicketMaterialsTable)
   expect(table.props('materials')).toEqual([])
   expect(table.get('table thead').text()).toContain('Материал')
   expect(table.get('table tbody').text()).toContain('Материалы ещё не добавлены.')
@@ -72,18 +71,8 @@ it('adds, updates and removes materials of the current wicket using the order ro
     materialItemId: 15, quantity: 1, installationRole: null, customerOwned: false, parameters: [], materialNote: 'Установить со двора',
   }, 'Петля')
   await flushPromises()
-  expect(wrapper.get('[aria-label="Изменения материалов к расчёту"]').text()).toContain('Добавить Петля')
-  expect(createWicketMaterial).not.toHaveBeenCalled()
-  expect(wrapper.vm.validateBeforeLeave('back')).toBe(true)
-  expect(wrapper.vm.validateBeforeLeave('forward')).toBe(false)
-  wrapper.unmount()
-  wrapper = mountMaterials()
-  await flushPromises()
-  table = wrapper.getComponent(WicketMaterialsTable)
-  expect(wrapper.get('[aria-label="Изменения материалов к расчёту"]').text()).toContain('Добавить Петля')
-  expect(createWicketMaterial).not.toHaveBeenCalled()
-  expect(await wrapper.vm.confirmForCalculation()).toBe(true)
   expect(wrapper.find('[aria-label="Изменения материалов к расчёту"]').exists()).toBe(false)
+  expect(wrapper.vm.validateBeforeLeave('forward')).toBe(true)
   expect(createWicketMaterial).toHaveBeenCalledWith(expect.objectContaining({
     orderId: 42, productRowId: 7, lockVersion: 3, materialItemId: 15, materialNote: 'Установить со двора',
   }))
@@ -131,8 +120,6 @@ it('adds, updates and removes materials of the current wicket using the order ro
   await form.get('textarea').setValue('Смазать перед монтажом')
   await form.trigger('submit')
   await flushPromises()
-  expect(updateProductRow).not.toHaveBeenCalled()
-  expect(await wrapper.vm.confirmForCalculation()).toBe(true)
   expect(updateProductRow).toHaveBeenCalledWith({ orderId: 42, productRowId: 8, lockVersion: 1, quantity: 2, materialNote: 'Смазать перед монтажом' })
   expect(wrapper.text()).toContain('240,00 ₽')
   table.vm.$emit('delete', changed)
@@ -146,7 +133,7 @@ it('adds, updates and removes materials of the current wicket using the order ro
   wrapper.unmount()
 })
 
-it('retries only unacknowledged material additions before calculation', async () => {
+it('retries only the failed material addition after saving a form', async () => {
   vi.clearAllMocks()
   sessionStorage.clear()
   setActivePinia(createPinia())
@@ -177,14 +164,14 @@ it('retries only unacknowledged material additions before calculation', async ()
     wrapper.getComponent(AddMaterialProductRow).vm.$emit('submit', {
       materialItemId, quantity: 1, installationRole: null, customerOwned: false, parameters: [],
     }, name)
-    await nextTick()
+    await flushPromises()
   }
-  expect(createWicketMaterial).not.toHaveBeenCalled()
-  expect(await wrapper.vm.confirmForCalculation()).toBe(false)
+  expect(createWicketMaterial).toHaveBeenCalledTimes(2)
   const drafts = wrapper.get('[aria-label="Изменения материалов к расчёту"]')
   expect(drafts.text()).not.toContain('Петля')
   expect(drafts.text()).toContain('Ручка')
-  expect(await wrapper.vm.confirmForCalculation()).toBe(true)
+  await wrapper.findAll('button').find(button => button.text() === 'Повторить сохранение')!.trigger('click')
+  await flushPromises()
   const requests = vi.mocked(createWicketMaterial).mock.calls.map(([payload]) => payload)
   expect(requests.map(request => request.materialItemId)).toEqual([15, 16, 16])
   expect(requests.map(request => request.lockVersion)).toEqual([1, 2, 2])

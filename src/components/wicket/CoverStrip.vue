@@ -86,7 +86,7 @@ function syncSummary() {
   }
   calc.updateOrCreateBlock('coverStrips', coverStripSummaryParams(calc.coverStrips.value, calc.coverStripDescriptions.value), 'Нащельники')
 }
-function save(): Promise<boolean> {
+function save(refreshPrice = true): Promise<boolean> {
   pendingSaves.value++
   const operation = queue.then(async () => {
     if (!current()) return false
@@ -111,7 +111,7 @@ function save(): Promise<boolean> {
       if (revision === attemptedRevision) { rows.value = clone(canonical); markAvailability() }
       calc.coverStripDescriptions.value = [...labels]
       syncSummary()
-      if (calc.priceRetail.value && !canonical.some(row => row.requiresColorConfirmation)) {
+      if (refreshPrice && calc.priceRetail.value && !canonical.some(row => row.requiresColorConfirmation)) {
         const result = await recalculate({ ...calc.getCurrentProductRowContext() })
         if (!current() || !applyResponse(undefined)) return false
         calc.updatePriceBlock(result.priceDealer, result.priceRetail)
@@ -163,13 +163,14 @@ function cancelEdit() {
   error.value = ''
   markAvailability()
 }
-function saveEdit() {
+async function saveEdit() {
   if (editing.value === null || pendingSaves.value) return
   markAvailability()
   error.value = structuralValidation.value ?? ''
-  if (error.value) return
+  if (error.value || !await save(false) || !current()) return
   editing.value = null
   originalRow.value = null
+  draft.confirmed(draft.snapshot())
 }
 function remove(index: number) {
   if (editing.value !== null || pendingSaves.value) return
@@ -224,6 +225,7 @@ function confirmColor(index: number) {
   changed()
 }
 async function validateAndSave(): Promise<boolean> {
+  if (pendingSaves.value) return false
   submitted.value = true
   if (editing.value !== null) {
     error.value = 'Сохраните изменения или нажмите «Отмена».'
@@ -240,7 +242,7 @@ async function validateAndSave(): Promise<boolean> {
 const { validateBeforeLeave, next } = createStepLeaveAttempt(validateAndSave, () => emit('next'))
 defineExpose({
   isCoverStripDraftValid: () => loading.value || loadFailed.value ? undefined : !validation.value,
-  validateBeforeLeave: (direction?: 'back' | 'forward') => direction === 'back' || (direction === 'forward' ? !draft.hasChanges() : validateBeforeLeave()),
+  validateBeforeLeave: (direction?: 'back' | 'forward') => !pendingSaves.value && (direction === 'back' || (direction === 'forward' ? !draft.hasChanges() : validateBeforeLeave())),
 })
 onMounted(async () => {
   calc.setActivePage('page_cover_strip')
