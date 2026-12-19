@@ -286,7 +286,7 @@ onMounted(async () => {
                 <td class="whitespace-pre-wrap break-words">{{ row.note || '—' }}</td>
                 <td class="text-right whitespace-nowrap">{{ formatMaterialPrice(itemFor(row.materialItemId)?.price) }}</td>
               </template>
-              <td v-show="showsEditor(row, index)" :colspan="editing === index ? 5 : 4">
+              <td v-show="showsEditor(row, index)" class="cover-strip-editor" :colspan="editing === index ? 5 : 4">
                 <div class="flex flex-col gap-4">
                   <p v-if="row.unavailable" role="alert">{{ calc.coverStripDescriptions.value[index] ?? `Нащельник #${row.materialItemId}` }}. Сохранённый материал или цвет недоступен. Замените выбор.</p>
                   <div v-if="row.requiresColorConfirmation" role="status" class="flex flex-col items-start gap-2 rounded-lg bg-amber-50 p-3 text-sm text-amber-900">
@@ -297,7 +297,7 @@ onMounted(async () => {
                     <div class="flex min-w-0 flex-col gap-2">
                       <label :for="`cover-strip-material-${index}`" class="font-semibold wicket-field-heading">Материал</label>
                       <B24SelectMenu :b24ui="selectMenuUi" :content="{ align: 'start' }"
-                        :id="`cover-strip-material-${index}`" class="w-full" data-material :disabled="editing !== null && (editing !== index || pendingSaves > 0)"
+                        :id="`cover-strip-material-${index}`" class="w-full bg-white" data-material :disabled="editing !== null && (editing !== index || pendingSaves > 0)"
                         :model-value="row.materialItemId ?? undefined" :items="materialOptions" value-key="id"
                         placeholder="Выберите материал" @update:model-value="materialChanged(index, $event)"
                       />
@@ -306,7 +306,7 @@ onMounted(async () => {
                     <div v-for="definition in itemFor(row.materialItemId)?.orderParameters.filter(def => def.code === 'color' && def.dataType === 'color') ?? []" :key="definition.attributeId" class="flex flex-col gap-2">
                       <label :for="`cover-strip-color-${index}-${definition.attributeId}`" class="font-semibold wicket-field-heading">{{ definition.name }}</label>
                       <ColorSelectMenu
-                        :id="`cover-strip-color-${index}-${definition.attributeId}`" class="w-full" data-color :disabled="editing !== null && (editing !== index || pendingSaves > 0)"
+                        :id="`cover-strip-color-${index}-${definition.attributeId}`" class="w-full bg-white" data-color :disabled="editing !== null && (editing !== index || pendingSaves > 0)"
                         :model-value="row.parameters.find(p => p.attributeId === definition.attributeId)?.colorId ?? undefined"
                         :items="definition.values" value-key="id" placeholder="Выберите цвет"
                         @update:model-value="colorChanged(index, definition.attributeId, $event)"
@@ -349,6 +349,10 @@ onMounted(async () => {
 </template>
 
 <style scoped>
+.cover-strip-editor {
+  background-color: #edf0f2;
+}
+
 .cover-strip-fields {
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
 }
