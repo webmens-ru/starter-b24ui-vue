@@ -59,6 +59,11 @@ const providerOptions = [
   { value: '', label: 'Оставляем незаполненным' },
 ]
 
+function validSideNetWidth(value: string | number): boolean {
+  const width = Number(value)
+  return Number.isInteger(width) && width > 0 && width <= MAX_SIDE_NET_WIDTH
+}
+
 const grilleLocationOptions = grilleSideOptions()
 
 // Локальные refs для переключателя (надёжная реактивность в шаблоне)
@@ -100,6 +105,7 @@ const widthSidePart   = ref<string>('')
 
 const MIN_NET_HEIGHT = 50
 const MAX_NET_HEIGHT = 500
+const MAX_SIDE_NET_WIDTH = 500
 const netHeightRange = `${MIN_NET_HEIGHT}–${MAX_NET_HEIGHT} мм`
 
 function validNetHeight(value: string | number): boolean {
@@ -111,6 +117,7 @@ const grilleLocation   = ref<GrilleSideSelection>(null)
 
 const netItems = ref<GrilleNetItem[]>([])
 const horizontalNetItems = computed(() => netItems.value.filter(net => validNetHeight(net.sizeA)))
+const sideNetItems = computed(() => netItems.value.filter(net => validSideNetWidth(net.sizeA)))
 const netsLoading = ref(false)
 const netsLoadFailed = ref(false)
 const assortmentSideGrilleNetId = ref<number | null>(null)
@@ -431,7 +438,7 @@ async function save(): Promise<boolean> {
 // ─── Валидация ───────────────────────────────────────────────────────────────
 const invalidTopDimension = computed(() => showHeightTop.value && !validNetHeight(heightTopPart.value))
 const invalidLowerDimension = computed(() => showHeightLower.value && !validNetHeight(heightLowerPart.value))
-const invalidSideDimension = computed(() => showSidePart.value && !(Number(widthSidePart.value) > 0))
+const invalidSideDimension = computed(() => showSidePart.value && !validSideNetWidth(widthSidePart.value))
 const missingCustomerNetNote = computed(() => showCustomerNetNote.value && !customerNetNote.value.trim())
 const stepValid = computed(() => isFrameSubtypeCode(shieldType.value)
   && (!showSidePart.value || isGrilleSide(grilleLocation.value))
@@ -771,14 +778,16 @@ onMounted(async () => {
               v-model="widthSidePart"
               type="number"
               min="1"
+              :max="MAX_SIDE_NET_WIDTH"
+              step="1"
               class="w-full px-3 py-2 border rounded border-gray-300 bg-white"
-              :class="errWidthSide ? 'border-red-500' : ''"
-              placeholder="Введите произвольное значение"
-              :aria-invalid="errWidthSide || !String(widthSidePart ?? '').trim()"
-              :aria-describedby="errWidthSide ? 'widthSidePartCustom-error' : undefined"
+              :class="invalidSideDimension ? 'border-red-500' : ''"
+              :placeholder="`1–${MAX_SIDE_NET_WIDTH} мм`"
+              :aria-invalid="invalidSideDimension"
+              :aria-describedby="invalidSideDimension ? 'widthSidePartCustom-error' : undefined"
               @input="errWidthSide = false"
             />
-            <p v-if="errWidthSide" id="widthSidePartCustom-error" role="alert" class="text-sm text-red-700">Введите значение больше 0 мм</p>
+            <p v-if="invalidSideDimension" id="widthSidePartCustom-error" role="alert" class="text-sm text-red-700">Введите целое число от 1 до {{ MAX_SIDE_NET_WIDTH }} мм</p>
           </div>
           <div
             v-if="isExecutorSide"
@@ -788,7 +797,7 @@ onMounted(async () => {
             <p class="font-semibold text-sm mb-2 wicket-field-heading">Выберите сетку боковой части</p>
             <div class="net-cards-row">
               <div
-                v-for="net in netItems"
+                v-for="net in sideNetItems"
                 :key="net.id"
                 role="button"
                 tabindex="0"
