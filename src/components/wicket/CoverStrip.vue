@@ -286,7 +286,7 @@ onMounted(async () => {
                 <td>
                   <span v-if="row.note" class="cover-strip-note" data-note-preview :title="row.note">
                     <span aria-hidden="true" class="invisible whitespace-nowrap">{{ Array.from(row.note).slice(0, 10).join('') }}{{ Array.from(row.note).length > 10 ? '…' : '' }}</span>
-                    <span class="truncate min-w-0">{{ row.note }}</span>
+                    <span class="w-0 min-w-full truncate">{{ row.note }}</span>
                   </span>
                   <span v-else>—</span>
                 </td>
