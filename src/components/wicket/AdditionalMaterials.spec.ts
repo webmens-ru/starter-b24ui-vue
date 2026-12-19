@@ -124,8 +124,6 @@ it('adds, updates and removes materials of the current wicket using the order ro
   expect(wrapper.text()).toContain('240,00 ₽')
   table.vm.$emit('delete', changed)
   await flushPromises()
-  expect(deleteProductRow).not.toHaveBeenCalled()
-  expect(await wrapper.vm.confirmForCalculation()).toBe(true)
   expect(deleteProductRow).toHaveBeenCalledWith({ orderId: 42, productRowId: 8, lockVersion: 2 })
   expect(requireWicketProductRowLockVersion(context)).toBe(6)
   expect(table.props('materials')).toEqual([])

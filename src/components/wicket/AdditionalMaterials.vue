@@ -90,6 +90,7 @@ function updateQuantity(row: ProductRowSummary, quantity: number, materialNote?:
 function remove(row: ProductRowSummary): void {
   if (busy.value || hasStagedRowEdit(row.id)) return
   setEdits([...edits.value, { kind: 'delete', rowId: row.id, lockVersion: row.lockVersion, name: row.name }])
+  void persistEdits(edits.value.length - 1)
 }
 
 function discardEdit(index: number): void {
@@ -184,7 +185,7 @@ onUnmounted(() => { mounted = false })
           {{ edit.name }}<template v-if="edit.kind !== 'delete'"> · {{ edit.kind === 'add' ? edit.submission.quantity : edit.quantity }} шт.</template>
         </span>
         <div class="flex gap-2">
-          <B24Button v-if="edit.kind !== 'delete'" label="Повторить сохранение" color="air-primary"
+          <B24Button label="Повторить сохранение" color="air-primary"
             :disabled="busy || loading || adding || editing" @click="persistEdits(index)" />
           <B24Button label="Отменить" color="air-secondary" :disabled="busy" @click="discardEdit(index)" />
         </div>
