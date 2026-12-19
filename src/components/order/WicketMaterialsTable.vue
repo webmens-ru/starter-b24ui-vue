@@ -132,13 +132,13 @@ function saveMaterialQuantity(material: ProductRowSummary): void {
               <span class="wicket-field-heading font-semibold">Количество</span>
               <input v-model.number="materialQuantity" type="number" min="1" step="1" required
                 :aria-label="`Количество материала ${material.id}`" :disabled="materialDisabled"
-                class="w-full rounded border border-gray-300 bg-white px-3 py-2" />
+                class="w-full rounded border border-gray-300 bg-white px-3 py-2 text-black" />
             </label>
             <label class="flex flex-col gap-1">
               <span class="wicket-field-heading font-semibold">Примечание</span>
               <textarea v-model="materialNote" rows="1" maxlength="1000" :disabled="materialDisabled"
                 placeholder="Укажите особенности материала или его установки"
-                class="w-full resize-y rounded border border-gray-300 bg-white px-3 py-2" />
+                class="w-full resize-y rounded border border-gray-300 bg-white px-3 py-2 text-black" />
             </label>
             <div class="flex flex-wrap justify-center gap-2">
               <B24Button label="Сохранить" type="submit" color="air-primary" size="sm" :disabled="materialDisabled || !quantityValid" />
