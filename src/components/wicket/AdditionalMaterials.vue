@@ -62,7 +62,12 @@ async function load(): Promise<void> {
     const response = await listProductRows(context.orderId)
     if (!mounted) return
     result.value = response
-    if (!parent.value) error.value = 'Позиция калитки недоступна.'
+    if (!parent.value) {
+      error.value = 'Позиция калитки недоступна.'
+      return
+    }
+    const activeIds = new Set(children.value.map(row => row.id))
+    setEdits(edits.value.filter(edit => edit.kind !== 'delete' || activeIds.has(edit.rowId)))
   } catch {
     if (mounted) error.value = 'Не удалось загрузить материалы калитки.'
   } finally {
@@ -93,6 +98,21 @@ function remove(row: ProductRowSummary): void {
   void persistEdits(edits.value.length - 1)
 }
 
+function retryEdit(index: number): void {
+  if (busy.value || loading.value || adding.value || editing.value) return
+  const edit = edits.value[index]
+  if (!edit) return
+  if (edit.kind === 'delete') {
+    const row = children.value.find(row => row.id === edit.rowId)
+    if (!row?.allowedActions.includes('product_row.delete')) {
+      error.value = 'Материал больше недоступен для удаления. Обновите список.'
+      return
+    }
+    setEdits(edits.value.map((queued, position) => position === index ? { ...edit, lockVersion: row.lockVersion } : queued))
+  }
+  void persistEdits(index)
+}
+
 function discardEdit(index: number): void {
   if (busy.value) return
   setEdits(edits.value.filter((_, position) => position !== index))
@@ -107,12 +127,14 @@ async function persistEdits(index?: number): Promise<boolean> {
   if (busy.value || loading.value || (index === undefined && (adding.value || editing.value)) || !mounted || productRowId == null) return false
   if (!edits.value.length) return true
   busy.value = true
+  let deleting = false
   error.value = ''
   try {
     while (edits.value.length && mounted) {
       const position = index ?? 0
       const edit = edits.value[position]
       if (!edit) break
+      deleting = edit.kind === 'delete'
       const remaining = edits.value.filter((_, offset) => offset !== position)
       await runWicketProductRowLockMutation(context, async version => {
         if (edit.kind === 'add') {
@@ -135,7 +157,7 @@ async function persistEdits(index?: number): Promise<boolean> {
         // Each acknowledged material mutation advances its parent version once.
         rememberWicketProductRowLockVersion(context, version + 1)
         notifyWicketProductRowLockVersionAdvanced(context, version, version + 1)
-      })
+      }, { silent: deleting })
       // Remove only the acknowledged operation so a retry never repeats completed work.
       setEdits(remaining)
       if (index !== undefined) break
@@ -146,7 +168,10 @@ async function persistEdits(index?: number): Promise<boolean> {
   } catch {
     if (mounted) {
       await load()
-      error.value = 'Не удалось сохранить изменение материалов. Повторите сохранение.'
+      if (!error.value && (!deleting || edits.value.some(edit => edit.kind === 'delete'))) {
+        error.value = deleting ? 'Не удалось удалить материал. Повторите удаление.'
+          : 'Не удалось сохранить изменение материалов. Повторите сохранение.'
+      }
     }
     return false
   } finally {
@@ -185,8 +210,8 @@ onUnmounted(() => { mounted = false })
           {{ edit.name }}<template v-if="edit.kind !== 'delete'"> · {{ edit.kind === 'add' ? edit.submission.quantity : edit.quantity }} шт.</template>
         </span>
         <div class="flex gap-2">
-          <B24Button label="Повторить сохранение" color="air-primary"
-            :disabled="busy || loading || adding || editing" @click="persistEdits(index)" />
+          <B24Button :label="edit.kind === 'delete' ? 'Повторить удаление' : 'Повторить сохранение'" color="air-primary"
+            :disabled="busy || loading || adding || editing" @click="retryEdit(index)" />
           <B24Button label="Отменить" color="air-secondary" :disabled="busy" @click="discardEdit(index)" />
         </div>
       </li>
