@@ -116,12 +116,25 @@
   border-color: #ef4444;
 }
 
+#app {
+  --wicket-field-font-size: 15px;
+}
+
 /* Captions immediately above wizard inputs and choice groups. */
 #app .wicket-field-heading {
   display: block;
   margin-block: 0 4px;
-  font-size: 15px;
+  font-size: var(--wicket-field-font-size);
   font-weight: 600;
+}
+
+/* Wizard validation messages, including inline errors without an alert role. */
+#app .wicket-step :is(
+  [role="alert"],
+  :is(p, span, div, li, small):is(.text-red-500, .text-red-600, .text-red-700, .text-red-800)
+) {
+  font-size: var(--wicket-field-font-size);
+  font-weight: 400;
 }
 
 #app :has(> .wicket-field-heading) {
