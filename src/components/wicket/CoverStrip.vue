@@ -283,7 +283,13 @@ onMounted(async () => {
               <template v-if="!showsEditor(row, index)">
                 <td>{{ materialNames[index] }}</td>
                 <td>{{ colorDescription(row) }}</td>
-                <td class="whitespace-pre-wrap break-words">{{ row.note || '—' }}</td>
+                <td>
+                  <span v-if="row.note" class="cover-strip-note" data-note-preview :title="row.note">
+                    <span aria-hidden="true" class="invisible whitespace-nowrap">{{ Array.from(row.note).slice(0, 10).join('') }}{{ Array.from(row.note).length > 10 ? '…' : '' }}</span>
+                    <span class="truncate min-w-0">{{ row.note }}</span>
+                  </span>
+                  <span v-else>—</span>
+                </td>
                 <td class="text-right whitespace-nowrap">{{ formatMaterialPrice(itemFor(row.materialItemId)?.price) }}</td>
               </template>
               <td v-show="showsEditor(row, index)" class="cover-strip-editor" :colspan="editing === index ? 5 : 4">
@@ -351,6 +357,15 @@ onMounted(async () => {
 <style scoped>
 .cover-strip-editor {
   background-color: #edf0f2;
+}
+
+.cover-strip-note {
+  display: grid;
+  grid-template-columns: minmax(min-content, min(24vw, 22rem));
+}
+
+.cover-strip-note > span {
+  grid-area: 1 / 1;
 }
 
 .cover-strip-fields {

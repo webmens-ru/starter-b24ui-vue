@@ -85,6 +85,7 @@ it('edits independent one-line notes on identical pieces and clears only the edi
   ] }] })
   expect(calc.coverStripDescriptions.value).toEqual(['Первый', 'Второй'])
   const wrapper = await setup()
+  expect(wrapper.get('[data-note-preview]').attributes('title')).toBe('Слева')
   const notes = wrapper.findAll<HTMLTextAreaElement>('textarea[data-note]')
   expect(notes.map(note => note.attributes('rows'))).toEqual(['1', '1'])
   expect(notes.map(note => note.element.value)).toEqual(['Слева', 'Справа'])
