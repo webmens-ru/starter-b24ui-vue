@@ -60,7 +60,7 @@ async function loadTable() {
   }
 }
 
-const { nameSearch, matchesName, matchingRows, filteredPagination, goToPage } = useLamelNameSearch(rows, pagination)
+const { selectedNameIds, nameOptions, matchesName, matchingRows, filteredPagination, goToPage } = useLamelNameSearch(rows, pagination)
 
 watch(filters, () => {
   loadTable()
@@ -258,8 +258,8 @@ const displayedRows = computed(() => {
     <p v-if="selectionError" role="alert" class="text-red-600">{{ selectionError }}</p>
 
     <div class="flex gap-2 flex-wrap bg-gray-50 py-2 px-1 rounded border border-gray-200">
-      <input v-model="nameSearch" type="search" aria-label="Наименование" placeholder="Наименование"
-        class="min-w-48 flex-1 rounded-md border border-gray-200 bg-white px-3 text-sm focus:outline-none focus:ring-1 focus:ring-blue-500" />
+      <MaterialFilterMenu v-model="selectedNameIds" label="Наименование"
+        search-placeholder="Поиск по наименованию" :options="nameOptions" />
       <MaterialFilterMenu
         label="Тип покрытия"
         :url="lamelFilterDataUrl"
