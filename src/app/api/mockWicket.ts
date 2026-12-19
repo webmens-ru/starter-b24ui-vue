@@ -667,16 +667,17 @@ interface MockCoverState {
   paintId: number | null
   paintColorId: number | null
   colorShieldNote: string
+  openingHeight: number
   descriptor: CoverStripFrameColor
   pieces: CoverStripSelection[]
   lockVersion: number
 }
 const mockCoverStates = new Map<string, MockCoverState>()
-async function mockFrameDescriptor(paintId: number | null, colorId: number | null, note: string): Promise<CoverStripFrameColor> {
+async function mockFrameDescriptor(paintId: number | null, colorId: number | null, note: string, openingHeight: number): Promise<CoverStripFrameColor> {
   const paint = MOCK_COLOR_SHIELD.find(paint => paint.id === paintId)
   const mode = paint ? paint.isFixedColor && colorId ? 'fixed' : paint.isFixedColor ? 'unset' : 'custom' : 'unset'
   const identity = mode === 'fixed' ? ['fixed', colorId] : mode === 'custom' ? ['custom', paintId, note.trim()] : ['unset']
-  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(JSON.stringify(identity)))
+  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(JSON.stringify([identity, openingHeight])))
   const token = Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, '0')).join('')
   return { token, paintId, colorId: mode === 'fixed' ? colorId : null, mode,
     colorName: mode === 'fixed' ? paint?.colors.find(color => color.id === colorId)?.name ?? null : null,
@@ -686,7 +687,7 @@ async function getMockCoverState(orderId: unknown, productRowId: unknown): Promi
   const key = `${orderId}:${productRowId}`
   let state = mockCoverStates.get(key)
   if (!state) {
-    state = { paintId: 1, paintColorId: 91, colorShieldNote: '', descriptor: await mockFrameDescriptor(1, 91, ''), pieces: [], lockVersion: 1 }
+    state = { paintId: 1, paintColorId: 91, colorShieldNote: '', openingHeight: 2000, descriptor: await mockFrameDescriptor(1, 91, '', 2000), pieces: [], lockVersion: 1 }
     mockCoverStates.set(key, state)
   }
   return state
@@ -696,7 +697,8 @@ export async function mockSaveWicketData(payload: Record<string, unknown>): Prom
   const paintId = payload.paintId === undefined ? state.paintId : payload.paintId as number | null
   const colorId = payload.paintColorId === undefined ? state.paintColorId : payload.paintColorId as number | null
   const note = payload.colorShieldNote === undefined ? state.colorShieldNote : String(payload.colorShieldNote ?? '')
-  const descriptor = await mockFrameDescriptor(paintId, colorId, note)
+  const openingHeight = payload.heightProyema === undefined ? state.openingHeight : Number(payload.heightProyema)
+  const descriptor = await mockFrameDescriptor(paintId, colorId, note, openingHeight)
   const oldPieces = state.pieces
   const pieces = payload.coverStrips === undefined ? oldPieces : parseCoverStripSelections(payload.coverStrips).map(row => {
     // Explicit tokens always preserve the identity of duplicate pieces.
@@ -704,7 +706,7 @@ export async function mockSaveWicketData(payload: Record<string, unknown>): Prom
     return { ...row, frameColorToken: row.frameColorToken ?? old?.frameColorToken ?? descriptor.token }
   })
   state.pieces = pieces.map(row => ({ ...row, requiresColorConfirmation: row.frameColorToken !== descriptor.token }))
-  Object.assign(state, { paintId, paintColorId: colorId, colorShieldNote: note, descriptor, lockVersion: state.lockVersion + 1 })
+  Object.assign(state, { paintId, paintColorId: colorId, colorShieldNote: note, openingHeight, descriptor, lockVersion: state.lockVersion + 1 })
   return { lockVersion: state.lockVersion, coverStripFrameColor: { ...descriptor }, coverStrips: parseCoverStripSelections(state.pieces) }
 }
 

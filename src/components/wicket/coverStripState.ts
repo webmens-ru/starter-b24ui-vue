@@ -12,7 +12,7 @@ export interface CoverStripDraft {
 }
 const positiveId = (value: unknown): value is number => typeof value === 'number' && Number.isSafeInteger(value) && value > 0
 export function coverStripError(rows: readonly CoverStripDraft[]): string {
-  return coverStripStructureError(rows) || (rows.some(row => row.requiresColorConfirmation) ? 'Проверьте цвет каждого нащельника после изменения цвета каркаса.' : '')
+  return coverStripStructureError(rows) || (rows.some(row => row.requiresColorConfirmation) ? 'Проверьте каждый нащельник после изменения высоты проёма или цвета каркаса.' : '')
 }
 export function coverStripStructureError(rows: readonly CoverStripDraft[]): string {
   if (rows.length > 4) return 'Можно выбрать не более четырёх нащельников.'
@@ -39,7 +39,7 @@ export function parseCoverStripSelections(value: unknown): CoverStripSelection[]
   if (!Array.isArray(value)) throw new TypeError('Проверьте выбранные нащельники.')
   const rows = value.map(row => {
     if (row === null || typeof row !== 'object' || !Array.isArray(row.parameters)) throw new TypeError('Проверьте выбранные нащельники.')
-    if (row.frameColorToken !== undefined && row.frameColorToken !== null && (typeof row.frameColorToken !== 'string' || !/^[a-f0-9]{64}$/.test(row.frameColorToken))) throw new TypeError('Проверьте подтверждение цвета нащельника.')
+    if (row.frameColorToken !== undefined && row.frameColorToken !== null && (typeof row.frameColorToken !== 'string' || !/^(?:v2:)?[a-f0-9]{64}$/.test(row.frameColorToken))) throw new TypeError('Проверьте подтверждение цвета нащельника.')
     if (row.requiresColorConfirmation !== undefined && typeof row.requiresColorConfirmation !== 'boolean') throw new TypeError('Проверьте подтверждение цвета нащельника.')
     return { ...(row.note === undefined ? {} : { note: row.note }), ...(row.frameColorToken === undefined ? {} : { frameColorToken: row.frameColorToken }), ...(row.requiresColorConfirmation === undefined ? {} : { requiresColorConfirmation: row.requiresColorConfirmation }), materialItemId: row.materialItemId, parameters: row.parameters.map((p: unknown) => {
       if (p === null || typeof p !== 'object') throw new TypeError('Проверьте цвет нащельника.')

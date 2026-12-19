@@ -246,6 +246,10 @@ onMounted(async () => {
     if (!current()) return
     items.value = result.items.filter(item => coverStripParameters(item).length > 0 && coverStripParameters(item).every(def => def.values.length > 0))
     draft.restore()
+    const token = calc.coverStripFrameColor.value?.token
+    for (const row of [...rows.value, originalRow.value]) {
+      if (row?.frameColorToken && token && row.frameColorToken !== token) row.requiresColorConfirmation = true
+    }
     markAvailability()
   } catch { if (current()) loadFailed.value = true } finally { if (current()) loading.value = false }
 })
@@ -296,8 +300,8 @@ onMounted(async () => {
                 <div class="flex flex-col gap-4">
                   <p v-if="row.unavailable" role="alert">{{ calc.coverStripDescriptions.value[index] ?? `Нащельник #${row.materialItemId}` }}. Сохранённый материал или цвет недоступен. Замените выбор.</p>
                   <div v-if="row.requiresColorConfirmation" role="status" class="flex flex-col items-start gap-2 rounded-lg bg-amber-50 p-3 text-sm text-amber-900">
-                    <p>Цвет каркаса изменился. Выберите другой цвет нащельника или подтвердите прежний.</p>
-                    <B24Button label="Оставить прежний цвет" color="air-secondary" size="sm" :disabled="pendingSaves > 0 || (editing !== null && editing !== index) || row.unavailable || !calc.coverStripFrameColor.value" @click="confirmColor(index)" />
+                    <p>Изменились высота проёма или цвет каркаса. Проверьте параметры нащельника.</p>
+                    <B24Button label="Подтвердить нащельник" color="air-secondary" size="sm" :disabled="pendingSaves > 0 || (editing !== null && editing !== index) || row.unavailable || !calc.coverStripFrameColor.value" @click="confirmColor(index)" />
                   </div>
                   <div class="cover-strip-fields grid gap-4">
                     <div class="flex min-w-0 flex-col gap-2">
