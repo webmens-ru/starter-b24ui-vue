@@ -111,7 +111,7 @@ function saveMaterialQuantity(material: ProductRowSummary): void {
     </thead>
     <tbody>
       <tr v-if="$slots.addMaterial">
-        <td :colspan="presentation === 'wizard' ? 6 : 5"><slot name="addMaterial" /></td>
+        <td :colspan="presentation === 'wizard' ? 6 : 5" :class="{ 'material-editor': presentation === 'wizard' }"><slot name="addMaterial" /></td>
       </tr>
       <tr v-if="!displayedRows.length && (materials.length || !$slots.addMaterial)"><td :colspan="presentation === 'wizard' ? 6 : 5" class="px-2 py-3 text-center text-sm text-gray-500">{{ materials.length ? 'Материалы не найдены' : 'Материалы ещё не добавлены.' }}</td></tr>
       <tr
@@ -122,22 +122,20 @@ function saveMaterialQuantity(material: ProductRowSummary): void {
         class="[overflow-wrap:anywhere]"
         :class="presentation === 'wizard' ? 'catalog-table-hoverable align-middle' : 'border-t border-gray-100 align-top'"
       >
-        <td v-if="presentation === 'wizard' && editingMaterialId === material.id" colspan="6">
-          <form class="grid gap-4 py-1" @submit.prevent="saveMaterialQuantity(material)">
-            <div class="grid gap-4 sm:grid-cols-2">
-              <div class="min-w-0">
-                <p class="font-semibold">{{ material.name }}</p>
-                <p v-if="material.materialTypeName" class="text-sm text-gray-600">{{ material.materialTypeName }}</p>
-              </div>
-              <label class="flex flex-col gap-2">
-                <span class="font-semibold">Количество</span>
-                <input v-model.number="materialQuantity" type="number" min="1" step="1" required
-                  :aria-label="`Количество материала ${material.id}`" :disabled="materialDisabled"
-                  class="w-28 rounded border border-gray-300 bg-white px-3 py-2" />
-              </label>
+        <td v-if="presentation === 'wizard' && editingMaterialId === material.id" colspan="6" class="material-editor">
+          <form class="grid min-w-0 gap-4 py-1" @submit.prevent="saveMaterialQuantity(material)">
+            <div class="min-w-0">
+              <p class="font-semibold">{{ material.name }}</p>
+              <p v-if="material.materialTypeName" class="text-sm text-gray-600">{{ material.materialTypeName }}</p>
             </div>
-            <label class="flex flex-col gap-2">
-              <span class="font-semibold">Примечание</span>
+            <label class="flex flex-col gap-1">
+              <span class="wicket-field-heading font-semibold">Количество</span>
+              <input v-model.number="materialQuantity" type="number" min="1" step="1" required
+                :aria-label="`Количество материала ${material.id}`" :disabled="materialDisabled"
+                class="w-full rounded border border-gray-300 bg-white px-3 py-2" />
+            </label>
+            <label class="flex flex-col gap-1">
+              <span class="wicket-field-heading font-semibold">Примечание</span>
               <textarea v-model="materialNote" rows="1" maxlength="1000" :disabled="materialDisabled"
                 placeholder="Укажите особенности материала или его установки"
                 class="w-full resize-y rounded border border-gray-300 bg-white px-3 py-2" />
@@ -213,6 +211,8 @@ function saveMaterialQuantity(material: ProductRowSummary): void {
 </template>
 
 <style scoped>
+.material-editor { background-color: #edf0f2; }
+
 .catalog-table thead th:first-child { border-top-left-radius: 12px; }
 .catalog-table thead th:last-child { border-top-right-radius: 12px; }
 .catalog-table tbody th { background: transparent; font-size: inherit; }

@@ -152,7 +152,7 @@ onMounted(() => { void loadTypes() })
     <p v-if="errorMessage" role="alert" class="mt-3 text-sm text-red-700">{{ errorMessage }}</p>
     <div class="grid gap-3" :class="{ 'mt-4': !inline }">
       <label class="text-sm text-gray-700">Тип материала
-        <select v-model="selectedTypeCode" aria-label="Тип материала" :disabled="disabled || loadingTypes" class="mt-1 block w-full rounded border border-gray-300 px-3 py-2">
+        <select v-model="selectedTypeCode" aria-label="Тип материала" :disabled="disabled || loadingTypes" class="mt-1 block w-full rounded border border-gray-300 px-3 py-2" :class="{ 'bg-white': inline }">
           <option value="">Выберите тип</option>
           <option v-for="type in activeTypes" :key="type.id" :value="type.code">{{ type.name }}</option>
         </select>
@@ -171,7 +171,7 @@ onMounted(() => { void loadTypes() })
           :content="{ align: 'start' }"
           :b24ui="{
             root: 'w-full',
-            base: 'w-full',
+            base: inline ? 'w-full bg-white' : 'w-full',
             content: 'z-[1100] w-[var(--reka-combobox-trigger-width)]',
             viewport: 'w-full',
           }"
@@ -204,18 +204,19 @@ onMounted(() => { void loadTypes() })
           :items="parameter.required ? parameter.values : [{ id: 0, label: 'Не выбрано' }, ...parameter.values]"
           :data-material-parameter="parameter.attributeId"
           :aria-label="parameter.name"
+          :class="{ 'w-full bg-white': inline }"
           :disabled="disabled"
           placeholder="Выберите цвет"
           :search-input="{ placeholder: 'Поиск по цвету' }"
           @update:model-value="parameterValues[parameter.attributeId] = Number($event) || null"
         />
-        <select v-else :id="`material-parameter-${parameter.attributeId}`" v-model.number="parameterValues[parameter.attributeId]" :data-material-parameter="parameter.attributeId" :aria-label="parameter.name" :disabled="disabled" class="mt-1 block w-full rounded border border-gray-300 px-3 py-2">
+        <select v-else :id="`material-parameter-${parameter.attributeId}`" v-model.number="parameterValues[parameter.attributeId]" :data-material-parameter="parameter.attributeId" :aria-label="parameter.name" :disabled="disabled" class="mt-1 block w-full rounded border border-gray-300 px-3 py-2" :class="{ 'bg-white': inline }">
           <option :value="null">{{ parameter.required ? 'Выберите значение' : 'Не выбрано' }}</option>
           <option v-for="value in parameter.values" :key="value.id" :value="value.id">{{ value.label }}</option>
         </select>
       </div>
       <label class="text-sm text-gray-700">Количество
-        <input v-model.number="quantity" type="number" min="1" step="1" aria-label="Количество материала" :disabled="disabled" class="mt-1 block w-28 rounded border border-gray-300 px-3 py-2">
+        <input v-model.number="quantity" type="number" min="1" step="1" aria-label="Количество материала" :disabled="disabled" class="mt-1 block rounded border border-gray-300 px-3 py-2" :class="inline ? 'w-full bg-white' : 'w-28'">
       </label>
       <label v-if="wicketModelId !== undefined" class="block text-sm text-gray-700">
         Примечание
