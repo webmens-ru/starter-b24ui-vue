@@ -16,7 +16,7 @@ const selectedHex = computed(() => validColorHex(props.items.find(item => String
     :model-value="modelValue"
     :items="items"
     value-key="id"
-    :b24ui="{ ...colorMenuUi, base: selectedHex ? 'ps-10' : undefined }"
+    :b24ui="{ ...colorMenuUi, root: 'w-full min-w-0', base: selectedHex ? 'ps-10' : undefined }"
     :content="{ align: 'start' }"
     class="w-full"
     @update:model-value="emit('update:modelValue', $event)"

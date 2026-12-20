@@ -85,12 +85,12 @@ function saveMaterialQuantity(material: ProductRowSummary): void {
   </div>
   <table :aria-label="`Материалы товарной позиции ${productRowId}`" class="w-full table-fixed text-left [overflow-wrap:anywhere]" :class="presentation === 'wizard' ? 'catalog-table' : 'materials-table text-sm'">
     <colgroup>
-      <col :class="presentation === 'wizard' ? 'w-[28%]' : 'w-[40%]'">
+      <col :class="presentation === 'wizard' ? 'w-auto' : 'w-auto'">
       <col v-if="presentation === 'wizard'" class="w-[12%]">
       <col class="w-[12%]">
       <col class="w-[20%]">
       <col class="w-[20%]">
-      <col class="w-[8%] min-w-12">
+      <col class="w-[max(8%,6rem)]">
     </colgroup>
     <thead :class="presentation !== 'wizard' && 'bg-gray-50 text-gray-600'">
       <tr>
@@ -106,7 +106,7 @@ function saveMaterialQuantity(material: ProductRowSummary): void {
           <th scope="col" class="px-2 py-2 text-right">Цена за единицу</th>
           <th scope="col" class="px-2 py-2 text-right">Сумма</th>
         </template>
-        <th scope="col" class="px-2 py-2 text-right">Действия</th>
+        <th scope="col" class="whitespace-nowrap px-2 py-2 text-right">Действия</th>
       </tr>
     </thead>
     <tbody>
@@ -222,10 +222,6 @@ function saveMaterialQuantity(material: ProductRowSummary): void {
   .materials-table td {
     padding-inline: .25rem;
     font-size: .75rem;
-  }
-
-  .materials-table col:last-child {
-    width: 3rem;
   }
 
 }
