@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import ColorSelectMenu from './shared/ColorSelectMenu.vue'
 import './shared/catalogTable.css'
+import MaterialFilterMenu from './shared/MaterialFilterMenu.vue'
 import MaterialSortHeader from './shared/MaterialSortHeader.vue'
 import { numericMaterialValue, useMaterialTableSort } from './shared/materialTableSort'
 import PaintCatalogTable from './shared/PaintCatalogTable.vue'
@@ -80,17 +81,26 @@ const primers = computed(() => {
   return [...new Map(compatible.map(item => [item.id, item])).values()]
 })
 const paintItems = computed(() => paints.value.filter(item => category.value == null || item.paintCategoryId === category.value))
-const paintSearch = ref('')
+const paintNameFilter = ref<string[]>([])
+const paintTypeFilter = ref<string[]>([])
+const paintNameOptions = computed(() => paintItems.value.map(item => ({ id: String(item.id), name: item.name })))
+const paintTypeKey = (item: PaintItem): string => String(item.paintTypeId ?? 'none')
+const paintTypeOptions = computed(() => [...new Map(paintItems.value.map(item => [
+  paintTypeKey(item), { id: paintTypeKey(item), name: paintTypeLabel(item) },
+])).values()])
 function paintTypeLabel(item: PaintItem): string {
   return item.paintTypeName ?? 'Без типа'
 }
 const paintColumns = [
+  { code: 'name', label: 'Наименование', value: (item: PaintItem) => item.name },
   { code: 'type', label: 'Тип краски', value: paintTypeLabel },
   { code: 'price', label: 'Цена за м²', value: (item: PaintItem) => numericMaterialValue(item.priceM2) },
 ]
 const { sortedRows: sortedPaints, sortColumn: paintSortColumn, sortDirection: paintSortDirection, sortBy: sortPaints } = useMaterialTableSort(() => {
-  const query = paintSearch.value.trim().toLocaleLowerCase('ru')
-  return paintItems.value.filter(item => paintTypeLabel(item).toLocaleLowerCase('ru').includes(query))
+  const names = new Set(paintNameFilter.value)
+  const types = new Set(paintTypeFilter.value)
+  return paintItems.value.filter(item =>
+    (!names.size || names.has(String(item.id))) && (!types.size || types.has(paintTypeKey(item))))
 }, paintColumns)
 const colorItems = computed(() => (selectedPaint.value?.colors ?? []).map(item => ({ id: String(item.id), label: item.label ?? item.name, hex: item.hex })))
 const primerSearch = ref('')
@@ -104,10 +114,14 @@ const { sortedRows: sortedPrimers, sortColumn, sortDirection, sortBy } = useMate
 }, primerColumns)
 const unchangedUnavailable = computed(() => calc.paintSelectionUnavailable.value && calc.paintSelection.value?.isPaintAvailable === true && draftPaintId.value === calc.paintId.value && draftColorId.value === calc.paintColorId.value)
 function numberId(value: string | number | null): number | null { return value == null || value === '' ? null : Number(value) }
+function resetPaintFilters(): void {
+  paintNameFilter.value = []
+  paintTypeFilter.value = []
+}
 function onCategoryChange(id: number): void {
   if (saving.value || category.value === id) return
   category.value = id
-  paintSearch.value = ''
+  resetPaintFilters()
   error.value = ''
   if (selectedPaint.value?.paintCategoryId !== id && !(tableMode.value && selectedPaint.value?.isFixedColor && !selectedPaint.value.isCustomerSupplied)) {
     draftPaintId.value = null
@@ -193,7 +207,7 @@ async function saveSelection(): Promise<boolean> {
   const acceptsNote = paint != null && (!paint.isFixedColor || paint.requiresColorNote)
   const editNote = !customerPainting.value && acceptsNote
   if (editNote && paint?.requiresColorNote && !draftNote.value.trim()) {
-    if (!tableMode.value && !sortedPaints.value.some(item => item.id === paint.id)) paintSearch.value = ''
+    if (!tableMode.value && !sortedPaints.value.some(item => item.id === paint.id)) resetPaintFilters()
     return false
   }
   const saveCustomerPaint = !preserve && customerPaint.value
@@ -321,8 +335,12 @@ onMounted(async () => {
         </template>
       </PaintCatalogTable>
       <div v-else-if="paintItems.length" class="flex flex-col gap-2">
-        <input v-model="paintSearch" type="search" aria-label="Поиск по типу краски"
-          placeholder="Поиск по типу краски" class="w-full rounded-md border border-gray-300 bg-white px-3 py-2" />
+        <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <MaterialFilterMenu v-model="paintNameFilter" label="Наименование" search-placeholder="Поиск по наименованию"
+            :options="paintNameOptions" :disabled="saving" />
+          <MaterialFilterMenu v-model="paintTypeFilter" label="Тип краски" search-placeholder="Поиск по типу краски"
+            :options="paintTypeOptions" :disabled="saving" />
+        </div>
         <div class="catalog-table-container filling-table-scroll" tabindex="0" role="region" aria-label="Доступные краски">
           <table class="catalog-table" data-testid="paint-product">
             <thead class="sticky top-0 z-[9]">
@@ -338,21 +356,22 @@ onMounted(async () => {
                 <tr class="catalog-table-hoverable"
                   :class="{ selected: draftPaintId === item.id }">
                   <td class="catalog-table-choice">
-                    <input type="checkbox" :value="item.id" :aria-label="paintTypeLabel(item)" :data-paint-product-checkbox="item.id"
+                    <input type="checkbox" :value="item.id" :aria-label="item.name" :data-paint-product-checkbox="item.id"
                       :checked="draftPaintId === item.id" :disabled="loading || saving" @click="onPaintChange(item.id, $event)" />
                   </td>
-                  <td class="font-semibold">{{ paintTypeLabel(item) }}</td>
+                  <td class="font-semibold">{{ item.name }}</td>
+                  <td>{{ paintTypeLabel(item) }}</td>
                   <td class="text-right whitespace-nowrap">{{ formatMaterialPrice(item.priceM2) }}</td>
                 </tr>
                 <tr v-if="draftPaintId === item.id && (individual || requiresNote)" class="bg-gray-50">
-                  <td colspan="3">
+                  <td :colspan="paintColumns.length + 1">
                     <PaintNoteField v-model="draftNote" :disabled="saving" :required="requiresNote"
                       :submitted="submitted" />
                   </td>
                 </tr>
               </template>
               <tr v-if="!sortedPaints.length">
-                <td colspan="3" class="text-center text-gray-600">Краски не найдены</td>
+                <td :colspan="paintColumns.length + 1" class="text-center text-gray-600">Краски не найдены</td>
               </tr>
             </tbody>
           </table>
