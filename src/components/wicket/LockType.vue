@@ -2,6 +2,7 @@
 import { useWicketStepDraft } from './wicketStepDraft'
 import { formatMaterialPrice } from './shared/materialPrice'
 import { ref, computed, onMounted } from 'vue'
+import MaterialFilterMenu from './shared/MaterialFilterMenu.vue'
 import MaterialSortHeader from './shared/MaterialSortHeader.vue'
 import { numericMaterialValue, useMaterialTableSort } from './shared/materialTableSort'
 import './shared/catalogTable.css'
@@ -23,7 +24,7 @@ const lockItems = ref<LockSetListItem[]>([])
 const loading = ref(true)
 const saving = ref(false)
 const selectionError = ref('')
-const search = ref('')
+const filteredLockIds = ref<string[]>([])
 /** Выбранный комплект замка (id из get-list) */
 const selectedLockId = ref<number | null>(null)
 const expandedLockId = ref<number | null>(null)
@@ -33,9 +34,13 @@ const lockPhotos = computed(() => new Map(lockItems.value.map(lock => [
   [...new Set([...(lock.imageUrls ?? []), ...(lock.components ?? []).flatMap(component => component.imageUrls ?? [])])],
 ])))
 const showPrices = computed(() => lockItems.value.some(lock => lock.price !== undefined))
+const lockFilterOptions = computed(() => lockItems.value.map(lock => ({
+  id: String(lock.id),
+  name: lock.marking,
+})))
 const filteredLocks = computed(() => {
-  const query = search.value.trim().toLocaleLowerCase('ru')
-  return lockItems.value.filter(lock => lock.marking.toLocaleLowerCase('ru').includes(query))
+  const selectedIds = new Set(filteredLockIds.value)
+  return selectedIds.size ? lockItems.value.filter(lock => selectedIds.has(String(lock.id))) : lockItems.value
 })
 const { sortDirection, sortedRows, sortBy } = useMaterialTableSort(() => filteredLocks.value, [
   { code: 'price', label: 'Цена комплекта', value: lock => numericMaterialValue(lock.price) },
@@ -196,9 +201,8 @@ onMounted(async () => {
     <div v-if="loading" role="status" class="py-4 text-center text-sm text-gray-600">Загрузка комплектов…</div>
     <p v-else-if="!lockItems.length" class="py-4 text-center text-sm text-gray-600">Нет доступных комплектов замка.</p>
     <template v-else>
-      <input v-model="search" type="search" aria-label="Поиск по названию комплекта"
-        placeholder="Поиск по названию комплекта"
-        class="w-full rounded-md border border-gray-300 bg-white px-3 py-2" />
+      <MaterialFilterMenu v-model="filteredLockIds" label="Наименование"
+        search-placeholder="Поиск по наименованию комплекта" :options="lockFilterOptions" />
       <div class="catalog-table-container">
         <table class="catalog-table">
           <thead>

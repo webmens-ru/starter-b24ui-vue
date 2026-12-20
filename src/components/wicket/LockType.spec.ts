@@ -141,17 +141,20 @@ describe('LockType', () => {
     calc.lockSetId.value = 7
     const wrapper = mountLockType()
     await flushPromises()
-    const search = wrapper.get('input[type="search"]')
+    const filter = wrapper.getComponent({ name: 'MaterialFilterMenu' })
+    expect(filter.props('options')).toEqual([
+      { id: '7', name: expect.stringContaining('чёрный') },
+      { id: '8', name: expect.stringContaining('белый') },
+    ])
 
-    await search.setValue('  БЕЛЫЙ ')
+    filter.vm.$emit('update:modelValue', ['8'])
+    await wrapper.vm.$nextTick()
     expect(wrapper.findAll('tbody tr[data-lock-id]').map(row => row.attributes('data-lock-id'))).toEqual(['8'])
     expect(calc.lockSetId.value).toBe(7)
-    expect(wrapper.text()).not.toContain('Корпус чёрный')
     expect(apiMocks.saveWicketData).not.toHaveBeenCalled()
 
-    await search.setValue('Ответная планка')
-    expect(wrapper.text()).toContain('Комплекты не найдены')
-    await search.setValue('')
+    filter.vm.$emit('update:modelValue', [])
+    await wrapper.vm.$nextTick()
     expect(wrapper.findAll('tbody tr[data-lock-id]')).toHaveLength(2)
     expect(wrapper.get<HTMLInputElement>('input[value="7"]').element.checked).toBe(true)
   })
