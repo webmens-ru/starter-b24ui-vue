@@ -45,9 +45,15 @@ export function parseDrawingPipeProfiles(source: DrawingPipeSource, frameSize: n
   if (!isPositiveSafeInteger(frameSize)) throw new Error('Некорректный размер рамы.')
   const { hasPosts, placement } = parseDrawingJumperProperties(source)
   const post = selectedProfile(source.postProfile, source.postProfileProblem, hasPosts)
-  const jumper = isUnselectedJumperPlacement(source.jumperPlacement)
-    ? null
-    : selectedProfile(source.jumperProfile, source.jumperProfileProblem, placement !== 'none')
+  let jumper: PipeProfile | null = null
+  if (!isUnselectedJumperPlacement(source.jumperPlacement)) {
+    const problem = source.jumperProfileProblem
+    const missingSelection = problem !== null && typeof problem === 'object'
+      && 'code' in problem && problem.code === 'missing'
+    jumper = placement !== 'none' && source.jumperProfile == null && missingSelection
+      ? { sizeA: frameSize, sizeB: frameSize }
+      : selectedProfile(source.jumperProfile, problem, placement !== 'none')
+  }
   const [postWidth, postDepth] = orient(post, frameSize)
   const [jumperFaceSize] = orient(jumper, frameSize)
   let overheadJumperHeight = 0

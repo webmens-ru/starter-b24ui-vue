@@ -28,6 +28,15 @@ describe('numeric pipe drawing projections', () => {
     expect(parseDrawingPipeProfiles({ ...source, jumperPlacement: 'above', jumperProfile: { sizeA, sizeB } }, 60).overheadJumperHeight).toBe(height)
   })
 
+  it.each([40, 50, 60])('previews an unselected jumper with the %s mm frame profile', frameSize => {
+    for (const jumperPlacement of ['above', 'behind']) {
+      const draft = { ...source, jumperPlacement, jumperProfile: null,
+        jumperProfileProblem: { code: 'missing', message: 'Выберите трубу' } }
+      const explicit = { ...draft, jumperProfile: { sizeA: frameSize, sizeB: frameSize }, jumperProfileProblem: null }
+      expect(parseDrawingPipeProfiles(draft, frameSize)).toEqual(parseDrawingPipeProfiles(explicit, frameSize))
+    }
+  })
+
   it('rejects an incompatible overhead section instead of displaying a guessed height', () => {
     expect(() => parseDrawingPipeProfiles({ ...source, jumperPlacement: 'above', jumperProfile: { sizeA: 80, sizeB: 40 } }, 60)).toThrow()
   })
