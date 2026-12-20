@@ -11,9 +11,12 @@ describe('explicit grille side boundary', () => {
   it('separates codes and labels and rejects explicit invalid active drawing state', () => {
     expect(grilleSideOptions()).toEqual([{ value: 'hinge', label: 'Возле петель' }, { value: 'lock', label: 'Возле замка' }])
     expect(grilleSideLabel('lock')).toBe('Возле замка')
-    expect(parseDrawingGrilleSide(undefined, true)).toBe('hinge')
+    for (const raw of [undefined, null, '']) {
+      expect(isGrilleSide(raw)).toBe(false)
+      expect(parseDrawingGrilleSide(raw, true)).toBe('lock')
+    }
     expect(parseDrawingGrilleSide('lock', true)).toBe('lock')
-    for (const raw of [null, '', 'Возле замка', 'LOCK', ' lock ', [], 1]) {
+    for (const raw of ['Возле замка', 'LOCK', ' lock ', [], 1]) {
       expect(isGrilleSide(raw)).toBe(false)
       expect(() => parseDrawingGrilleSide(raw, true)).toThrow('grilleSideCode')
       expect(parseDrawingGrilleSide(raw, false)).toBe('hinge')

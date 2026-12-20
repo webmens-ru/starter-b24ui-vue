@@ -15,11 +15,14 @@ describe('current drawing side uses semantic properties', () => {
       const lock = calculate({ ...values, grilleLocation: 'lock' })
       expect(hinge.netArea.width).toBe(150)
       expect(lock.netArea.width).toBe(150)
+      for (const grilleLocation of [undefined, null, '']) {
+        expect(calculate({ ...values, grilleLocation }).netArea).toEqual(lock.netArea)
+      }
       if (hingeSide === 'left') expect(lock.netArea.x).toBeGreaterThan(hinge.netArea.x)
       else expect(lock.netArea.x).toBeLessThan(hinge.netArea.x)
     }
   })
-  it.each(['', null, 'Возле замка', 'нестандартно замк', ' lock ', true])('rejects explicit invalid active side %s', value => {
+  it.each(['Возле замка', 'нестандартно замк', ' lock ', true])('rejects explicit invalid active side %s', value => {
     for (const calculate of [computeType1Geometry, computeType2Geometry]) {
       expect(() => calculate({ ...base, grilleLocation: value })).toThrow('grilleSideCode')
       expect(() => calculate({ ...base, shieldType: 'noNet', grilleLocation: value })).not.toThrow()

@@ -13,9 +13,10 @@ export function grilleSideOptions(): { value: GrilleSide; label: string }[] {
   return (['hinge', 'lock'] as const).map(value => ({ value, label: grilleSideLabel(value) }))
 }
 
-/** Only active side nets require a side. Omitted low-level input keeps the old default. */
+/** Preview an unresolved side net at the lock without selecting a side in the wizard. */
 export function parseDrawingGrilleSide(value: unknown, active: boolean): GrilleSide {
-  if (!active || value === undefined) return 'hinge'
+  if (!active) return 'hinge'
+  if (value == null || value === '') return 'lock'
   if (!isGrilleSide(value)) throw new Error('Выберите расположение решётки: grilleSideCode')
   return value
 }
