@@ -273,7 +273,10 @@ onMounted(async () => {
     <template v-else>
       <div class="flex flex-wrap items-center justify-between gap-3">
         <B24Button label="Добавить нащельник" color="air-primary" :disabled="rows.length >= 4 || editing !== null || pendingSaves > 0" @click="add" />
-        <p data-frame-color class="text-lg text-black">Текущий цвет каркаса — {{ frameDescription }}</p>
+        <div class="ml-auto space-y-1 text-right text-lg font-semibold text-black">
+          <p data-frame-color>Текущий цвет каркаса — {{ frameDescription }}</p>
+          <p>Высота проёма — {{ Number(calc.heightProyema.value) > 0 ? `${calc.heightProyema.value} мм` : '—' }}</p>
+        </div>
       </div>
       <div class="catalog-table-container">
         <table class="catalog-table">
