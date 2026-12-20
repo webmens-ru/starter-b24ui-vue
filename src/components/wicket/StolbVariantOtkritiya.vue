@@ -109,7 +109,7 @@ const jumperError = ref('')
 const sortamentLoading = ref(false)
 const sortamentError = ref('')
 const jumperProblem = computed(() => {
-  if (jumperLoading.value) return 'Положения перемычки загружаются.'
+  if (jumperLoading.value) return ''
   if (jumperError.value) return jumperError.value
   if (selectedJumper.value?.placement === 'behind' && !selectedOpening.value?.opensOutward) return 'Перемычка за створкой доступна только при открывании наружу.'
   if (!peremichkaPolozheniyeId.value || selectedJumper.value) return ''
@@ -349,7 +349,8 @@ function buildBlock() {
 }
 
 function selectionProblem(): string {
-  return openingProblem.value || (openingOptionId.value === null ? '' : jumperProblem.value)
+  const jumperIssue = jumperLoading.value ? 'Положения перемычки загружаются.' : jumperProblem.value
+  return openingProblem.value || (openingOptionId.value === null ? '' : jumperIssue)
     || (postsChoice.value === 1 ? (stolbLoading.value ? 'Загружаем варианты труб для столбов.' : stolbError.value) : '')
     || (showSortament.value ? (sortamentLoading.value ? 'Загружаем варианты труб для перемычки.' : sortamentError.value) : '')
     || (correctedPostsPresence.value ? '' : calc.postsPresenceProblem.value?.message) || ''
