@@ -748,7 +748,6 @@ onMounted(async () => {
 
       <!-- Ширина боковой решётки (Тип_4) -->
       <div v-if="showSidePart" class="flex flex-col gap-3">
-        <span class="font-semibold text-sm wicket-field-heading">Ширина сетки боковой решётки</span>
         <div class="provider-cards-grid wicket-choice-group">
           <label
             v-for="opt in providerOptions"
