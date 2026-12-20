@@ -161,6 +161,7 @@ useWicketDrawingPreview(() => {
   const opening = selectedOpening.value
   const jumper = selectedJumper.value
   const sameJumper = peremichkaPolozheniyeId.value === String(calc.peremichkaPolozheniyeId.value ?? '')
+  const jumperPlacement = jumper?.placement ?? (sameJumper ? calc.jumperPlacement.value : null)
   const post = postsChoice.value === 1
     ? stolbLoading.value && stolbId.value === String(calc.stolbId.value)
       ? { profile: calc.postProfile.value, profileProblem: calc.postProfileProblem.value }
@@ -177,12 +178,12 @@ useWicketDrawingPreview(() => {
     postsPresenceProblem: correctedPostsPresence.value ? null : calc.postsPresenceProblem.value,
     openingOrientation: opening ? parseOpeningOrientation(opening) :
       openingOptionId.value === calc.openingOptionId.value ? calc.openingOrientation.value : null,
-    jumperPlacement: jumper?.placement ?? (sameJumper ? calc.jumperPlacement.value : null),
+    jumperPlacement,
     jumperPlacementProblem: !jumper && sameJumper ? calc.jumperPlacementProblem.value : null,
     postProfile: post.profile,
     postProfileProblem: post.profileProblem,
-    jumperProfile: jumperPipe.profile,
-    jumperProfileProblem: jumperPipe.profileProblem,
+    jumperProfile: jumperPlacement === 'none' ? null : jumperPipe.profile,
+    jumperProfileProblem: jumperPlacement === 'none' ? null : jumperPipe.profileProblem,
   }
 })
 

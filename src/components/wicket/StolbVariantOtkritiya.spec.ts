@@ -1,3 +1,5 @@
+import { defineComponent, h } from 'vue'
+import { provideWicketDrawingPreview, useWicketDrawingCalculation } from './drawing/wicketDrawingPreview'
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -27,13 +29,14 @@ function mountComponent() {
   })
 }
 
-function mountPipeComponent() {
-  const select = {
-    props: ['modelValue', 'items'], emits: ['update:modelValue'],
-    template: `<select :value="modelValue" @change="$emit('update:modelValue', $event.target.value)">
+const select = {
+  props: ['modelValue', 'items'], emits: ['update:modelValue'],
+  template: `<select :value="modelValue" @change="$emit('update:modelValue', $event.target.value)">
       <option value=""></option><option v-for="item in items" :key="item.id" :value="item.id" :disabled="item.disabled">{{ item.label }}</option>
     </select>`,
-  }
+}
+
+function mountPipeComponent() {
   return mount(StolbVariantOtkritiya, { global: { stubs: { SelectMenu: select, B24SelectMenu: select } } })
 }
 
@@ -274,6 +277,36 @@ describe('StolbVariantOtkritiya navigation', () => {
     expect(vi.mocked(saveWicketData).mock.lastCall?.[0]).not.toHaveProperty('postProfile')
     await wrapper.get('input[type="radio"][value="0"]').setValue()
     expect(calc.postProfile.value).toEqual({ sizeA: 80, sizeB: 40 })
+  })
+
+  it('omits the confirmed jumper profile from a draft without a jumper', async () => {
+    const calc = useCalculation()
+    calc.openingOptionId.value = 819
+    calc.peremichkaPolozheniyeId.value = '55'
+    calc.jumperPlacement.value = 'above'
+    vi.mocked(getPolozhenieJumper).mockResolvedValueOnce({ availablePolozheniyeJumper: [
+      { id: 55, name: 'Верхняя', placement: 'above', hasJumper: true },
+      { id: 1733, name: 'Без перемычки', placement: 'none', hasJumper: false },
+    ] })
+    const preview = defineComponent({
+      setup() {
+        const drawing = useWicketDrawingCalculation()
+        return () => h('output', JSON.stringify([drawing.jumperPlacement.value, drawing.jumperProfile.value]))
+      },
+    })
+    const wrapper = mount(defineComponent({
+      setup() {
+        provideWicketDrawingPreview()
+        return () => [h(StolbVariantOtkritiya), h(preview)]
+      },
+    }), { global: { stubs: { B24Button: true, B24Modal: true, SelectMenu: select, B24SelectMenu: select } } })
+    await flushPromises()
+    calc.jumperProfile.value = { sizeA: 60, sizeB: 40 }
+    await wrapper.get('select:has(option[value="1733"])').setValue('1733')
+    await flushPromises()
+    expect(wrapper.get('output').text()).toBe('["none",null]')
+    expect(calc.jumperProfile.value).toEqual({ sizeA: 60, sizeB: 40 })
+    expect(saveWicketData).not.toHaveBeenCalled()
   })
 
   it('keeps confirmed post and jumper profiles while a dependent list is loading', async () => {
