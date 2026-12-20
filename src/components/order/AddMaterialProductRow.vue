@@ -151,14 +151,14 @@ onMounted(() => { void loadTypes() })
     </div>
     <p v-if="errorMessage" role="alert" class="mt-3 text-sm text-red-700">{{ errorMessage }}</p>
     <div class="grid gap-3" :class="{ 'mt-4': !inline }">
-      <label class="text-sm text-gray-700">Тип материала
+      <label class="text-sm text-gray-700"><span :class="{ 'text-black': inline }">Тип материала</span>
         <select v-model="selectedTypeCode" aria-label="Тип материала" :disabled="disabled || loadingTypes" class="mt-1 block w-full rounded border border-gray-300 px-3 py-2" :class="{ 'bg-white': inline, 'text-black': inline && !!selectedTypeCode }">
           <option value="">Выберите тип</option>
           <option v-for="type in activeTypes" :key="type.id" :value="type.code">{{ type.name }}</option>
         </select>
       </label>
       <div class="min-w-0 space-y-1">
-        <label for="additional-material-select" class="block text-sm text-gray-700">Материал</label>
+        <label for="additional-material-select" class="block text-sm" :class="inline ? 'text-black' : 'text-gray-700'">Материал</label>
         <B24SelectMenu
           id="additional-material-select"
           :key="selectedTypeCode"
@@ -194,7 +194,7 @@ onMounted(() => { void loadTypes() })
         Для обязательного свойства «{{ parameter.name }}» нет доступных значений. Материал нельзя добавить.
       </p>
       <div v-for="parameter in visibleParameters" :key="parameter.attributeId" class="space-y-1 text-sm text-gray-700">
-        <label :for="`material-parameter-${parameter.attributeId}`" class="block">
+        <label :for="`material-parameter-${parameter.attributeId}`" class="block" :class="{ 'text-black': inline }">
           {{ parameter.name }}
         </label>
         <ColorSelectMenu
@@ -215,11 +215,11 @@ onMounted(() => { void loadTypes() })
           <option v-for="value in parameter.values" :key="value.id" :value="value.id">{{ value.label }}</option>
         </select>
       </div>
-      <label class="text-sm text-gray-700">Количество
+      <label class="text-sm text-gray-700"><span :class="{ 'text-black': inline }">Количество</span>
         <input v-model.number="quantity" type="number" min="1" step="1" aria-label="Количество материала" :disabled="disabled" class="mt-1 block rounded border border-gray-300 px-3 py-2" :class="inline ? 'w-full bg-white text-black' : 'w-28'">
       </label>
       <label v-if="wicketModelId !== undefined" class="block text-sm text-gray-700">
-        Примечание
+        <span :class="{ 'text-black': inline }">Примечание</span>
         <textarea v-model="materialNote" rows="1" maxlength="1000" :disabled="disabled"
           placeholder="Укажите особенности материала или его установки"
           class="mt-1 block w-full resize-y rounded border border-gray-300 bg-white px-3 py-2" :class="{ 'text-black': inline }" />
