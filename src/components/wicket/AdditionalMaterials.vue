@@ -223,9 +223,9 @@ onUnmounted(() => { mounted = false })
             :disabled="!canAdd" @submit="addMaterial" @close="adding = false" />
         </template>
       </WicketMaterialsTable>
-      <div v-if="retailTotal !== null" class="px-4 py-3 text-right">
-        <p class="font-semibold">Сумма дополнительных материалов <strong class="whitespace-nowrap">{{ retailTotal }}</strong></p>
-      </div>
+      <p v-if="retailTotal !== null" class="px-4 py-3 text-right">
+        Сумма дополнительных материалов <strong class="whitespace-nowrap">{{ retailTotal }}</strong>
+      </p>
     </div>
   </div>
 </template>
