@@ -1,3 +1,4 @@
+import MaterialFilterMenu from './shared/MaterialFilterMenu.vue'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { mount, flushPromises } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
@@ -445,7 +446,7 @@ describe('separate paint and color', () => {
   const leaving = w.vm.validateBeforeLeave()
   await flushPromises()
   expect(w.get<HTMLInputElement>('[data-paint-checkbox="2:91"]').element.disabled).toBe(true)
-  expect(w.get<HTMLInputElement>('[data-testid="paint-color-filter"]').element.disabled).toBe(true)
+  expect(w.getComponent(PaintCatalogTable).getComponent(MaterialFilterMenu).props('disabled')).toBe(true)
   expect(w.get<HTMLFieldSetElement>('fieldset').element.disabled).toBe(true)
   expect(w.findAll('button').find(button => button.text() === 'Далее')?.attributes('disabled')).toBeDefined()
   // Even synthetic emissions from a disabled child must not start an overlapping write.

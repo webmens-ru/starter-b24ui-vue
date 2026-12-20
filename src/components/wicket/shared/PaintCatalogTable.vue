@@ -2,15 +2,24 @@
 import './catalogTable.css'
 import { computed, nextTick, ref } from 'vue'
 import type { PaintItem } from '../../../app/api/wicket.types'
+import MaterialFilterMenu from './MaterialFilterMenu.vue'
 import { formatMaterialPrice } from './materialPrice'
 const props = defineProps<{ paints: PaintItem[]; paintId: number | null; colorId: number | null; disabled?: boolean }>()
 const emit = defineEmits<{ select: [paintId: number, colorId: number] }>()
 const typeFilter = ref('all')
-const colorFilter = ref('')
-const colorQuery = computed(() => colorFilter.value.trim().toLocaleLowerCase('ru'))
+const colorFilter = ref<string[]>([])
+const colorItems = computed(() => [...new Map(props.paints.flatMap(paint => paint.colors.map(color => [
+  String(color.id), { id: String(color.id), name: color.label ?? color.name },
+] as const))).values()])
 const types = computed(() => [...new Map(props.paints.map(paint => [String(paint.paintTypeId ?? 'none'), { id: String(paint.paintTypeId ?? 'none'), label: paint.paintTypeName ?? 'Без типа' }])).values()])
 const typeItems = computed(() => [{ id: 'all', label: 'Все типы' }, ...types.value])
-const rows = computed(() => props.paints.flatMap(paint => paint.colors.map(color => ({ paint, color }))).filter(({paint, color}) => (typeFilter.value === 'all' || String(paint.paintTypeId ?? 'none') === typeFilter.value) && (!colorQuery.value || (color.label ?? color.name).toLocaleLowerCase('ru').includes(colorQuery.value))))
+const rows = computed(() => {
+  const colorIds = new Set(colorFilter.value)
+  return props.paints.flatMap(paint => paint.colors.map(color => ({ paint, color })))
+    .filter(({ paint, color }) =>
+      (typeFilter.value === 'all' || String(paint.paintTypeId ?? 'none') === typeFilter.value)
+      && (colorIds.size === 0 || colorIds.has(String(color.id))))
+})
 type SortColumn = 'type' | 'color' | 'price'
 const sortColumn = ref<SortColumn | null>(null)
 const sortDirection = ref<'ascending' | 'descending'>('ascending')
@@ -56,9 +65,11 @@ function select(paintId: number, colorId: number): void {
 <template>
   <div class="flex flex-col gap-3">
     <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-      <label class="flex flex-col gap-2"><span class="font-semibold wicket-field-heading">Цвет</span>
-        <input v-model="colorFilter" type="search" data-testid="paint-color-filter" placeholder="Часть названия или RAL-кода" class="w-full h-[34px] rounded-md border border-gray-200 bg-white px-3 text-base placeholder:text-gray-400 focus:outline-none focus:ring-1 focus:ring-blue-500" :disabled="disabled" />
-      </label>
+      <div class="flex flex-col gap-2">
+        <span class="font-semibold wicket-field-heading">Цвет</span>
+        <MaterialFilterMenu v-model="colorFilter" label="Все цвета" :options="colorItems"
+          search-placeholder="Поиск по названию или RAL-коду" :disabled="disabled" />
+      </div>
       <label class="flex flex-col gap-2"><span class="font-semibold wicket-field-heading">Тип краски</span>
         <B24SelectMenu v-model="typeFilter" data-testid="paint-type-filter" :items="typeItems" value-key="id" :search-input="{ placeholder: 'Поиск типа краски' }" class="w-full" :disabled="disabled" />
       </label>
