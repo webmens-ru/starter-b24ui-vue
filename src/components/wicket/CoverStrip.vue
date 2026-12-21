@@ -280,27 +280,25 @@ onMounted(async () => {
             <tr>
               <th scope="col">Наименование</th>
               <th scope="col">Цвет</th>
-              <th scope="col">Примечание</th>
               <th scope="col" class="text-right">Цена за шт.</th>
               <th scope="col" class="text-right">Действия</th>
             </tr>
           </thead>
           <tbody>
-            <tr v-if="!rows.length"><td colspan="5">Нащельники не добавлены</td></tr>
+            <tr v-if="!rows.length"><td colspan="4">Нащельники не добавлены</td></tr>
             <tr v-for="(row, index) in rows" :key="index" data-cover-strip-row>
               <template v-if="!showsEditor(row, index)">
-                <td>{{ materialNames[index] }}</td>
-                <td>{{ colorDescription(row) }}</td>
                 <td>
-                  <span v-if="row.note" class="cover-strip-note" data-note-preview :title="row.note">
+                  {{ materialNames[index] }}
+                  <span v-if="row.note" class="cover-strip-note mt-1 text-sm font-normal text-gray-700" data-note-preview :title="row.note">
                     <span aria-hidden="true" class="invisible whitespace-nowrap">{{ Array.from(row.note).slice(0, 10).join('') }}{{ Array.from(row.note).length > 10 ? '…' : '' }}</span>
                     <span class="w-0 min-w-full truncate">{{ row.note }}</span>
                   </span>
-                  <span v-else>—</span>
                 </td>
+                <td>{{ colorDescription(row) }}</td>
                 <td class="text-right whitespace-nowrap">{{ formatMaterialPrice(itemFor(row.materialItemId)?.price) }}</td>
               </template>
-              <td v-show="showsEditor(row, index)" class="cover-strip-editor" :colspan="editing === index ? 5 : 4">
+              <td v-show="showsEditor(row, index)" class="cover-strip-editor" :colspan="editing === index ? 4 : 3">
                 <div class="flex flex-col gap-4">
                   <p v-if="row.unavailable" role="alert">{{ calc.coverStripDescriptions.value[index] ?? `Нащельник #${row.materialItemId}` }}. Сохранённый материал или цвет недоступен. Замените выбор.</p>
                   <div v-if="row.requiresColorConfirmation" role="status" class="flex flex-col items-start gap-2 rounded-lg bg-amber-50 p-3 text-sm text-amber-900">
