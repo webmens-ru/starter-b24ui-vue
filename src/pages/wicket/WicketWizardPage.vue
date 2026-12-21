@@ -680,6 +680,7 @@ async function goBack(): Promise<void> {
             @next="goNext"
             @back="goBack"
             @recover="recoverLouverLayout"
+            @refresh-price="refreshNavigationPrice"
           />
         </main>
       </div>

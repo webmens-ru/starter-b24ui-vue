@@ -223,6 +223,15 @@ it('confirms one identical piece while others remain pending and blocks leaving'
   expect(wrapper.findAll('button').filter(b => b.text() === 'Подтвердить нащельник')).toHaveLength(3)
   expect(recalculate).not.toHaveBeenCalled()
   expect(await (wrapper.vm as unknown as { validateBeforeLeave(): Promise<boolean> }).validateBeforeLeave()).toBe(false)
+  await click(wrapper, 'Подтвердить нащельник')
+  await click(wrapper, 'Подтвердить нащельник')
+  expect(saveWicketData).not.toHaveBeenCalled()
+  expect(wrapper.emitted('refreshPrice')).toBeUndefined()
+  calc.priceRetail.value = ''
+  await click(wrapper, 'Подтвердить нащельник')
+  expect(saveWicketData).toHaveBeenCalledTimes(1)
+  expect(wrapper.emitted('refreshPrice')).toHaveLength(1)
+  expect(wrapper.emitted('next')).toBeUndefined()
   wrapper.unmount()
 })
 it.each([

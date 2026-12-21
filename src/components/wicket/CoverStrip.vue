@@ -11,7 +11,7 @@ import { COVER_STRIP_NOTE_MAX_LENGTH, coverStripError, coverStripSummaryParams, 
 import type { CoverStripDraft } from './coverStripState'
 import { createStepLeaveAttempt } from './stepLeaveAttempt'
 
-const emit = defineEmits<{ next: []; back: [] }>()
+const emit = defineEmits<{ next: []; back: []; refreshPrice: [] }>()
 const calc = useCalculation()
 const items = ref<CoverStripCatalogItem[]>([])
 const selectMenuUi = {
@@ -219,12 +219,16 @@ function acceptCurrentFrame(index: number) {
     row.requiresColorConfirmation = false
   }
 }
-function confirmColor(index: number) {
-  if (!rows.value[index] || rows.value[index].unavailable || !calc.coverStripFrameColor.value) return
+async function confirmColor(index: number): Promise<void> {
+  const row = rows.value[index]
+  if (pendingSaves.value || !row?.requiresColorConfirmation || row.unavailable || !calc.coverStripFrameColor.value) return
   acceptCurrentFrame(index)
   changed()
+  if (editing.value === null && !validation.value && await validateAndSave(false)) {
+    emit('refreshPrice')
+  }
 }
-async function validateAndSave(): Promise<boolean> {
+async function validateAndSave(refreshPrice = true): Promise<boolean> {
   if (pendingSaves.value) return false
   submitted.value = true
   if (editing.value !== null) {
@@ -234,7 +238,7 @@ async function validateAndSave(): Promise<boolean> {
   error.value = validation.value
   if (error.value) return false
   let attempted: number
-  do { attempted = revision; if (!await save()) return false } while (attempted !== revision)
+  do { attempted = revision; if (!await save(refreshPrice)) return false } while (attempted !== revision)
   error.value = validation.value
   if (!error.value) draft.confirmed(draft.snapshot())
   return !error.value
@@ -265,7 +269,7 @@ onMounted(async () => {
     <div class="sticky-header-fill sticky top-0 z-10 pb-2 bg-gray-50 border-b border-gray-200 flex items-center justify-between flex-wrap gap-2">
       <B24Button label="Назад" color="air-secondary" :disabled="pendingSaves > 0" @click="emit('back')" />
       <h2 class="text-2xl font-bold flex-1 text-center">Нащельник</h2>
-      <B24Button label="Далее" :disabled="editing !== null || !!validation" color="air-secondary" @click="next" />
+      <B24Button label="Далее" :disabled="pendingSaves > 0 || editing !== null || !!validation" color="air-secondary" @click="next" />
     </div>
     <p v-if="error && editing === null" role="alert" class="text-sm text-red-600">{{ error }}</p>
     <p v-if="loading">Загрузка...</p>
