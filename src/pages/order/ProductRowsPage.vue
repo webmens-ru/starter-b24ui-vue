@@ -169,6 +169,10 @@ function productRowPdfUrl(productRow: ProductRowSummary): string | undefined {
   return productRowDocumentUrl(productRow, window._PARAMS_?.placementOptions?.params?.productRowPdfUrlTemplate, true)
 }
 
+function productRowGeometryUrl(productRow: ProductRowSummary): string | undefined {
+  return productRowDocumentUrl(productRow, window._PARAMS_?.placementOptions?.params?.productRowGeometryUrlTemplate)
+}
+
 function productRowTechnicalSpecificationUrl(productRow: ProductRowSummary): string | undefined {
   return productRowDocumentUrl(productRow, window._PARAMS_?.placementOptions?.params?.productRowTechnicalSpecificationUrlTemplate)
 }
@@ -856,6 +860,7 @@ watch(orderIdParam, () => {
                   :edit-url="productRowEditUrl(group.root)"
                   :cost-details-url="costDetailsUrl(group.root.id)"
                   :pdf-url="staleView || busyProductRowIds.has(group.root.id) ? undefined : productRowPdfUrl(group.root)"
+                  :geometry-url="staleView || busyProductRowIds.has(group.root.id) ? undefined : productRowGeometryUrl(group.root)"
                   :html-url="staleView || busyProductRowIds.has(group.root.id) ? undefined : productRowHtmlUrl(group.root)"
                   :technical-specification-url="staleView || busyProductRowIds.has(group.root.id) ? undefined : productRowTechnicalSpecificationUrl(group.root)"
                   :can-move-up="canReorder && index > 0"

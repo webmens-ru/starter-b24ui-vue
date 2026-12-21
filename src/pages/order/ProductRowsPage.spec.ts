@@ -722,6 +722,34 @@ describe('ProductRowsPage', () => {
     expect(wrapper.find('[aria-label="Техническое задание PDF товарной позиции 7"]').exists()).toBe(false)
   })
 
+  it('opens geometry for the selected wicket only when the server supplies the template', async () => {
+    const template = '/product-row-geometry?order_id=42&productRowId={productRowId}&model_id={modelId}'
+    const wrapper = mountPage({ placementParams: { productRowGeometryUrlTemplate: template } })
+    await flushPromises()
+    await openProductRowActions(wrapper, 7)
+    const link = wrapper.get('[aria-label="Геометрия товарной позиции 7"]')
+    expect(link.attributes('href')).toBe('/product-row-geometry?order_id=42&productRowId=7&model_id=7')
+    expect(link.attributes('target')).toBe('_blank')
+  })
+
+  it('hides geometry without the administrator link and for catalog rows', async () => {
+    const wrapper = mountPage()
+    await flushPromises()
+    await openProductRowActions(wrapper, 7)
+    expect(wrapper.find('[aria-label="Геометрия товарной позиции 7"]').exists()).toBe(false)
+    wrapper.unmount()
+
+    mocks.listProductRows.mockResolvedValue(makeOrderResponse([makeProductRow(7, { productType: 'material', modelId: null })]))
+    const catalog = mountPage({
+      placementParams: {
+        productRowGeometryUrlTemplate: '/product-row-geometry?order_id=42&productRowId={productRowId}&model_id={modelId}',
+      },
+    })
+    await flushPromises()
+    await openProductRowActions(catalog, 7)
+    expect(catalog.find('[aria-label="Геометрия товарной позиции 7"]').exists()).toBe(false)
+  })
+
   it('renders a PDF action with both template markers replaced for wicket rows', async () => {
     mocks.listProductRows.mockResolvedValue(makeOrderResponse([
       makeProductRow(7, { modelId: '3' }),

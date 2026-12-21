@@ -21,6 +21,7 @@ const props = withDefaults(defineProps<{
   technicalSpecificationUrl?: string
   pdfUrl?: string
   htmlUrl?: string
+  geometryUrl?: string
   canMoveUp: boolean
   canMoveDown: boolean
 }>(), {
@@ -251,6 +252,7 @@ function emitDeadline(): void {
             :pdf-url="pdfUrl"
             :technical-specification-url="technicalSpecificationUrl"
             :html-url="htmlUrl"
+            :geometry-url="geometryUrl"
             :can-move-up="canMoveUp"
             :can-move-down="canMoveDown"
             @edit="emit('edit', productRow)"
