@@ -181,15 +181,11 @@ function showsEditor(row: CoverStripDraft, index: number): boolean {
   return editing.value === index || row.materialItemId === null || !!row.unavailable || !!row.requiresColorConfirmation
 }
 function rowActions(row: CoverStripDraft, index: number) {
-  const actions = []
-  if (row.materialItemId !== null && !row.unavailable && !row.requiresColorConfirmation) {
-    actions.push({
-      label: 'Изменить',
-      onSelect: () => edit(index),
-    })
+  const removeAction = { label: 'Удалить', color: 'air-primary-alert' as const, onSelect: () => remove(index) }
+  if (row.materialItemId === null || row.unavailable || row.requiresColorConfirmation) {
+    return [[removeAction]]
   }
-  actions.push({ label: 'Удалить', onSelect: () => remove(index) })
-  return actions
+  return [[{ label: 'Изменить', onSelect: () => edit(index) }], [removeAction]]
 }
 function materialChanged(index: number, value: unknown) {
   const id = Number(value)
@@ -350,7 +346,12 @@ onMounted(async () => {
               </td>
               <td v-if="editing !== index" class="text-right">
                 <B24DropdownMenu :disabled="editing !== null || pendingSaves > 0" :items="rowActions(row, index)" :content="{ align: 'end' }"
-                  :b24ui="{ content: 'z-[1100]' }">
+                  :b24ui="{
+                    content: 'z-[1100] min-w-56 rounded-lg border border-gray-200 bg-white p-1 shadow-lg',
+                    group: 'p-0',
+                    separator: 'my-1 border-t border-gray-200',
+                    item: 'rounded px-3 py-2 text-sm',
+                  }">
                   <button type="button" :aria-label="`Действия нащельника ${index + 1}`"
                     class="cursor-pointer rounded border border-gray-300 px-2.5 py-1.5 text-lg leading-none text-gray-700 hover:bg-gray-50">⋯</button>
                 </B24DropdownMenu>

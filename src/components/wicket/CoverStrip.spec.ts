@@ -12,7 +12,7 @@ const ButtonStub = defineComponent({ props: ['label'], template: '<button>{{ lab
 const SelectStub = defineComponent({ props: ['modelValue', 'items', 'placeholder'], emits: ['update:modelValue'], template: `<select :value="modelValue ?? ''" @change="$emit('update:modelValue', Number($event.target.value) || undefined)"><option value="">{{ placeholder }}</option><option v-for="item in items" :key="item.id" :value="item.id">{{ item.label }}</option></select>` })
 const DropdownMenuStub = defineComponent({
   props: ['items'],
-  template: '<div><slot /><button v-for="item in items" :key="item.label" @click="item.onSelect()">{{ item.label }}</button></div>',
+  template: '<div><slot /><button v-for="item in items.flat()" :key="item.label" @click="item.onSelect()">{{ item.label }}</button></div>',
 })
 const mountCoverStrip = () => mount(CoverStrip, { global: { stubs: {
   B24Button: ButtonStub, Button: ButtonStub, B24DropdownMenu: DropdownMenuStub, DropdownMenu: DropdownMenuStub, B24SelectMenu: SelectStub, SelectMenu: SelectStub,
