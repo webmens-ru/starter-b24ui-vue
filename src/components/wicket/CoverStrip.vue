@@ -185,7 +185,11 @@ function rowActions(row: CoverStripDraft, index: number) {
   if (row.materialItemId === null || row.unavailable || row.requiresColorConfirmation) {
     return [[removeAction]]
   }
-  return [[{ label: 'Изменить', onSelect: () => edit(index) }], [removeAction]]
+  return [[
+    { label: 'Изменить', onSelect: () => edit(index) },
+    { type: 'separator' as const },
+    removeAction,
+  ]]
 }
 function materialChanged(index: number, value: unknown) {
   const id = Number(value)
@@ -347,7 +351,7 @@ onMounted(async () => {
                   :b24ui="{
                     content: 'z-[1100] min-w-56 rounded-lg border border-gray-200 bg-white p-1 shadow-lg',
                     group: 'p-0',
-                    separator: 'my-1 border-t border-gray-200',
+                    separator: 'my-1 h-px bg-gray-300',
                     item: 'rounded px-3 py-2 text-sm',
                   }">
                   <button type="button" :aria-label="`Действия нащельника ${index + 1}`"
