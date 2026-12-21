@@ -7,16 +7,12 @@ import T3FenceFacadeEdge from '../../components/wicket/type3/T3FenceFacadeEdge.v
 import T3FenceYardEdge from '../../components/wicket/type3/T3FenceYardEdge.vue'
 import T6ZhalyuziFacade from '../../components/wicket/type6/T6ZhalyuziFacade.vue'
 import type9 from './Type9.vue?raw'
-import type10 from './Type10.vue?raw'
-import type11 from './Type11.vue?raw'
 import sidingYard from '../../components/wicket/type1/SidingYard.vue?raw'
 import profnastilYard from '../../components/wicket/type1/ProfnastilYard.vue?raw'
 
 describe('reusable filling components', () => {
   it.each([
     ['type 9', type9],
-    ['type 10', type10],
-    ['type 11', type11],
   ])('reuses the color-aware profnastil component in %s', (_type, source) => {
     expect(source).toContain("components/wicket/type1/ProfnastilFacade.vue")
   })

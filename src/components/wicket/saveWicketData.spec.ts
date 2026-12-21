@@ -12,8 +12,6 @@ import T6FillSide from './type6/T6FillSide.vue'
 import T7FillSide from './type7/T7FillSide.vue'
 import T8FillSide from './type8/T8FillSide.vue'
 import T9FillSide from './type9/T9FillSide.vue'
-import T10FillSide from './type10/T10FillSide.vue'
-import T11FillSide from './type11/T11FillSide.vue'
 import IsTherelock from './IsTherelock.vue'
 import LockType from './LockType.vue'
 import Pen from './Pen.vue'
@@ -133,8 +131,6 @@ describe('saveWicketData — данные передаются на бэк', () 
     ['7', 'siding', T7FillSide],
     ['8', 'sheet', T8FillSide],
     ['9', 'profnastil', T9FillSide],
-    ['10', 'profnastil', T10FillSide],
-    ['11', 'profnastil', T11FillSide],
   ] as const)('sends valid single-side filling for model %s only on Next', async (modelId, group, step) => {
     sessionStorage.clear()
     calc.modelId.value = modelId

@@ -30,7 +30,7 @@ describe('WicketModel', () => {
   beforeEach(() => {
     setActivePinia(createPinia())
     vi.clearAllMocks()
-    mocks.getWicketModelNames.mockResolvedValue(Array.from({ length: 11 }, (_, index) => ({
+    mocks.getWicketModelNames.mockResolvedValue(Array.from({ length: 9 }, (_, index) => ({
       modelId: String(index + 1),
       name: index === 2 ? 'Калитка «Стандарт» 50/50/штакетник' : `Модель ${index + 1}`,
     })))
@@ -173,30 +173,17 @@ describe('WicketModel', () => {
     expect(mocks.push).toHaveBeenCalledWith({ path: '/wicket/type9', query: { orderId: '42', productRowId: '7' } })
   })
 
-  it('opens type 10 after a caption rename without a coming-soon restriction', async () => {
-    mocks.getWicketModelNames.mockResolvedValue([{ modelId: '10', name: 'Переименованная СП40' }])
+  it('omits retired types even if a cached catalog contains them', async () => {
+    mocks.getWicketModelNames.mockResolvedValue([
+      { modelId: '9', name: 'Действующая модель' },
+      { modelId: '10', name: 'Снятый тип 10' },
+      { modelId: '11', name: 'Снятый тип 11' },
+    ])
     const wrapper = mountPage()
     await flushPromises()
-    const button = wrapper.findAll('button').find(item => item.text().includes('Переименованная СП40'))!
-    expect(button.attributes('disabled')).toBeUndefined()
-    expect(button.text()).not.toContain('Скоро')
-    await button.trigger('click')
-    await flushPromises()
-    expect(mocks.createProductRow).toHaveBeenCalledWith(expect.objectContaining({ modelId: '10' }))
-    expect(mocks.push).toHaveBeenCalledWith({ path: '/wicket/type10', query: { orderId: '42', productRowId: '7' } })
-  })
-
-  it('opens type 11 after a caption rename without a coming-soon restriction', async () => {
-    mocks.getWicketModelNames.mockResolvedValue([{ modelId: '11', name: 'Переименованная СП40' }])
-    const wrapper = mountPage()
-    await flushPromises()
-    const button = wrapper.findAll('button').find(item => item.text().includes('Переименованная СП40'))!
-    expect(button.attributes('disabled')).toBeUndefined()
-    expect(button.text()).not.toContain('Скоро')
-    await button.trigger('click')
-    await flushPromises()
-    expect(mocks.createProductRow).toHaveBeenCalledWith(expect.objectContaining({ modelId: '11' }))
-    expect(mocks.push).toHaveBeenCalledWith({ path: '/wicket/type11', query: { orderId: '42', productRowId: '7' } })
+    expect(wrapper.text()).toContain('Действующая модель')
+    expect(wrapper.text()).not.toContain('Снятый тип 10')
+    expect(wrapper.text()).not.toContain('Снятый тип 11')
   })
 
   it('enables model 6 between 5 and 7 and routes by identity after a caption rename', async () => {
@@ -231,12 +218,12 @@ describe('WicketModel', () => {
     expect(mocks.push).toHaveBeenCalledWith({ path: '/wicket/type3', query: { orderId: '42', productRowId: '7' } })
   })
 
-  it('makes all eleven models available', async () => {
-    mocks.getWicketModelNames.mockResolvedValue(Array.from({ length: 11 }, (_, index) => ({ modelId: String(index + 1), name: `Model ${index + 1}` })))
+  it('makes all nine models available', async () => {
+    mocks.getWicketModelNames.mockResolvedValue(Array.from({ length: 9 }, (_, index) => ({ modelId: String(index + 1), name: `Model ${index + 1}` })))
     const wrapper = mountPage()
     await flushPromises()
     const captions = wrapper.findAll('button').map(button => button.text())
-    for (let id = 1; id <= 11; id++) expect(captions).toContain(`Model ${id}`)
+    for (let id = 1; id <= 9; id++) expect(captions).toContain(`Model ${id}`)
     expect(wrapper.findAll('button[title]').every(button => button.attributes('disabled') === undefined)).toBe(true)
   })
 

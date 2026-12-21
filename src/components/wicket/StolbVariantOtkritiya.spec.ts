@@ -596,7 +596,7 @@ describe('StolbVariantOtkritiya navigation', () => {
     expect(recalculate).not.toHaveBeenCalled()
   })
 
-  it.each(Array.from({ length: 11 }, (_, index) => String(index + 1)))('keeps save failures inline without a popup for model %s', async modelId => {
+  it.each(Array.from({ length: 9 }, (_, index) => String(index + 1)))('keeps save failures inline without a popup for model %s', async modelId => {
     const calc = useCalculation()
     calc.modelId.value = modelId
     calc.openingOptionId.value = 819

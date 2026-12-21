@@ -70,7 +70,7 @@ describe('wicketFormStore accessory composition', () => {
     expect(store.providesPaint).toBe('manufacturer')
   })
 
-  it.each(Array.from({ length: 11 }, (_, index) => String(index + 1)))('type %s migrates legacy manufacturing progress and relocates restored summary fields', modelId => {
+  it.each(Array.from({ length: 9 }, (_, index) => String(index + 1)))('type %s migrates legacy manufacturing progress and relocates restored summary fields', modelId => {
     const store = useWicketFormStore()
     const wizard = useWicketWizardStore()
     store.loadFromApi({
@@ -370,7 +370,7 @@ describe('wicketFormStore accessory composition', () => {
     expect(wizard.isPageAccessible('page11')).toBe(false)
   })
 
-  it.each(Array.from({ length: 11 }, (_, index) => String(index + 1)))('type %s completes customer painting without a color', modelId => {
+  it.each(Array.from({ length: 9 }, (_, index) => String(index + 1)))('type %s completes customer painting without a color', modelId => {
     const store = useWicketFormStore()
     const wizard = useWicketWizardStore()
     const payload = {

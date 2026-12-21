@@ -5,8 +5,6 @@ import { mockGetProfnastilFilterOptions, mockGetProfnastilTable } from '../../ap
 
 const components = [
   ['type9/T9ProfnastilFacade.vue', 4],
-  ['type10/T10ProfnastilFacade.vue', 4],
-  ['type11/T11ProfnastilFacade.vue', 4],
 ] as const
 
 const nonProfnastilComponents = [

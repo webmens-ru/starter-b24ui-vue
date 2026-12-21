@@ -13,8 +13,6 @@ import WicketType6 from "../pages/wicket/Type6.vue"
 import WicketType7 from "../pages/wicket/Type7.vue"
 import WicketType8 from "../pages/wicket/Type8.vue"
 import WicketType9 from "../pages/wicket/Type9.vue"
-import WicketType10 from "../pages/wicket/Type10.vue"
-import WicketType11 from "../pages/wicket/Type11.vue"
 import SwingGatesType1 from "../pages/swing-gates/Type1.vue"
 
 const routes: RouteRecordRaw[] = [
@@ -32,8 +30,6 @@ const routes: RouteRecordRaw[] = [
   { path: '/wicket/type7', component: WicketType7 },
   { path: '/wicket/type8', component: WicketType8 },
   { path: '/wicket/type9', component: WicketType9 },
-  { path: '/wicket/type10', component: WicketType10 },
-  { path: '/wicket/type11', component: WicketType11 },
   { path: '/swing-gates/type1', component: SwingGatesType1 },
 ]
 

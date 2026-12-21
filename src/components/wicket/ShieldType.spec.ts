@@ -579,7 +579,7 @@ describe('ShieldType top-only subtype', () => {
 
   it('restores Type 5 upper mesh and uses the shared preview directory for another model', async () => {
     const calc = useCalculation()
-    calc.modelId.value = '11'
+    calc.modelId.value = '9'
     calc.shieldType.value = 'upperNet'
     calc.heightTopPart.value = '150'
     calc.assortmentHeightUpperNetId.value = 31

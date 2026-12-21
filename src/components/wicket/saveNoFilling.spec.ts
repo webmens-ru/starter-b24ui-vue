@@ -16,7 +16,7 @@ beforeEach(() => {
 })
 
 describe('saved no filling price invalidation', () => {
-  it.each(Array.from({ length: 11 }, (_, index) => String(index + 1)))('sends a schema-independent no-filling mutation for model %s', async modelId => {
+  it.each(Array.from({ length: 9 }, (_, index) => String(index + 1)))('sends a schema-independent no-filling mutation for model %s', async modelId => {
     const calc = useCalculation()
     calc.orderId.value = 42
     calc.productRowId.value = 7

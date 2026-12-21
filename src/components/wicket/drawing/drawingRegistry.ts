@@ -9,8 +9,6 @@ import Type6Drawing from './type6/Type6Drawing.vue'
 import Type7Drawing from './type7/Type7Drawing.vue'
 import Type8Drawing from './type8/Type8Drawing.vue'
 import Type9Drawing from './type9/Type9Drawing.vue'
-import Type10Drawing from './type10/Type10Drawing.vue'
-import Type11Drawing from './type11/Type11Drawing.vue'
 
 const drawingComponents: Record<string, Component> = {
   '1': Type1Drawing,
@@ -22,8 +20,6 @@ const drawingComponents: Record<string, Component> = {
   '7': Type7Drawing,
   '8': Type8Drawing,
   '9': Type9Drawing,
-  '10': Type10Drawing,
-  '11': Type11Drawing,
 }
 
 export function resolveDrawingComponent(modelId: string): Component | null {

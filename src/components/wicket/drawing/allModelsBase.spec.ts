@@ -4,8 +4,8 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import { useWicketFormStore } from '../../../stores/wicket/wicketFormStore'
 import { resolveDrawingComponent } from './drawingRegistry'
 
-const profiles = [60, 50, 50, 50, 60, 60, 50, 60, 50, 50, 50]
-describe('shared base for all eleven models', () => {
+const profiles = [60, 50, 50, 50, 60, 60, 50, 60, 50]
+describe('shared base for all nine models', () => {
   beforeEach(() => setActivePinia(createPinia()))
   for (const [index, profile] of profiles.entries()) {
     for (const hingeSide of ['left', 'right'] as const) {

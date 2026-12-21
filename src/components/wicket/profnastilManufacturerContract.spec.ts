@@ -8,8 +8,6 @@ const componentFiles = [
   'type2/T2ProfnastilFacade.vue',
   'type2/T2ProfnastilYard.vue',
   'type9/T9ProfnastilFacade.vue',
-  'type10/T10ProfnastilFacade.vue',
-  'type11/T11ProfnastilFacade.vue',
 ]
 
 describe('shared profnastil contract', () => {

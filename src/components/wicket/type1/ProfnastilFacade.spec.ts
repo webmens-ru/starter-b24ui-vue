@@ -7,8 +7,6 @@ import ProfnastilFacade from './ProfnastilFacade.vue'
 import form from './ProfnastilFacade.vue?raw'
 import ColorSelectMenu from '../shared/ColorSelectMenu.vue'
 import T9ProfnastilFacade from '../type9/T9ProfnastilFacade.vue'
-import T10ProfnastilFacade from '../type10/T10ProfnastilFacade.vue'
-import T11ProfnastilFacade from '../type11/T11ProfnastilFacade.vue'
 
 const apiMocks = vi.hoisted(() => ({
   getProfnastilTable: vi.fn(),
@@ -175,8 +173,6 @@ describe('ProfnastilFacade color contract', () => {
 
   it.each([
     [9, T9ProfnastilFacade],
-    [10, T10ProfnastilFacade],
-    [11, T11ProfnastilFacade],
   ] as const)('keeps the coating preview after confirming a model %i material', async (model, component) => {
     const calc = useCalculation()
     calc.modelId.value = String(model)

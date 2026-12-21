@@ -43,7 +43,7 @@ it('rejects fifth or malformed wire piece and preserves omitted vs explicit empt
 })
 it('registers the shared component for every supported model', () => {
   const pages = import.meta.glob('../../pages/wicket/Type*.vue', { query: '?raw', import: 'default', eager: true })
-  expect(Object.keys(pages)).toHaveLength(11)
+  expect(Object.keys(pages)).toHaveLength(9)
   for (const source of Object.values(pages)) expect(source).toContain('page_cover_strip: CoverStrip')
 })
 it('keeps server-provided unavailable descriptions separately from wire choices', () => {
@@ -82,7 +82,7 @@ it('applies canonical save metadata while preserving newer drafts, old responses
   expect(c.coverStrips.value).toEqual([])
   expect(c.coverStripFrameColor.value?.token).toBe('c'.repeat(64))
 })
-it.each([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11])('blocks pending cover review in type %i shared navigation validations', async modelId => {
+it.each([1, 2, 3, 4, 5, 6, 7, 8, 9])('blocks pending cover review in type %i shared navigation validations', async modelId => {
   const module = await import(`../../pages/wicket/type${modelId}Route.ts`)
   const route = module[`type${modelId}Route`] as typeof type1Route
   const state = { modelId: String(modelId), fillSide: 0 as const, materialFacadeGlob: null, materialYardGlob: null, isThereLock: 0, providesLock: 'manufacturer', availableSections: [], coverStripDrafts: [{ materialItemId: 10, parameters: [{ attributeId: 5, colorId: 2 }], requiresColorConfirmation: true }] }

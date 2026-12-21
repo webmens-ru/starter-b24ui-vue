@@ -15,7 +15,7 @@ describe('resolveDrawingComponent', () => {
     expect(resolveDrawingComponent('3')).not.toBeNull()
   })
 
-  it('не подставляет чертёж другого типа', () => {
-    expect(resolveDrawingComponent('12')).toBeNull()
+  it.each(['10', '11', '12'])('не подставляет чертёж для недоступного типа %s', modelId => {
+    expect(resolveDrawingComponent(modelId)).toBeNull()
   })
 })

@@ -8,13 +8,11 @@ import { type6Route } from './type6Route'
 import { type7Route } from './type7Route'
 import { type8Route } from './type8Route'
 import { type9Route } from './type9Route'
-import { type10Route } from './type10Route'
-import { type11Route } from './type11Route'
 import type { WicketSharedNavState } from './wicketNavTypes'
 
 const routes = Object.entries({
   1: type1Route, 2: type2Route, 3: type3Route, 4: type4Route, 5: type5Route, 6: type6Route,
-  7: type7Route, 8: type8Route, 9: type9Route, 10: type10Route, 11: type11Route,
+  7: type7Route, 8: type8Route, 9: type9Route,
 })
 
 describe.each(routes)('customer-supplied filling for wicket type %s', (modelId, route) => {

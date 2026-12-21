@@ -8,12 +8,10 @@ import { type6Route } from './type6Route'
 import { type7Route } from './type7Route'
 import { type8Route } from './type8Route'
 import { type9Route } from './type9Route'
-import { type10Route } from './type10Route'
-import { type11Route } from './type11Route'
 import type { WicketSharedNavState } from './wicketNavTypes'
 
 describe('primer internal painting step', () => {
-  it.each([type1Route, type2Route, type3Route, type4Route, type5Route, type6Route, type7Route, type8Route, type9Route, type10Route, type11Route])('keeps one painting section and navigates through its primer page', route => {
+  it.each([type1Route, type2Route, type3Route, type4Route, type5Route, type6Route, type7Route, type8Route, type9Route])('keeps one painting section and navigates through its primer page', route => {
     const state: WicketSharedNavState = {
       modelId: '1',
       fillSide: 0,
