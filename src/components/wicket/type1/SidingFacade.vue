@@ -116,6 +116,7 @@ function restoreFromCalc(): SidingRow | null {
     drawingProfileProblem: calc.fillingProfileFacadeProblem.value,
     material:      calc.materialFacade.value,
     form:          calc.formFacade.value,
+    sidingFormTitle: calc.formFacade.value,
     typeOfCoating: calc.typeOfCoatingFacade.value,
     coatingHex:    calc.coatingFacadeHex.value,
     coatingImage:  calc.coatingFacadeImage.value,
@@ -155,7 +156,7 @@ async function save(row: SidingRow): Promise<boolean> {
       materialFacadeGlob:       calc.materialFacadeGlob.value,
       materialSupplierFacade:  row.manufacturerName ?? '',
       materialFacade:           row.material,
-      formFacade:               row.form,
+      formFacade:               row.sidingFormTitle || '—',
       typeOfCoatingFacade:    row.typeOfCoating,
       colorFacade:              colorSelection.name.value,
     })
@@ -177,7 +178,7 @@ async function save(row: SidingRow): Promise<boolean> {
   calc.profileTypeFacadeId.value = null
   calc.idFacade.value                = row.id
   calc.materialFacade.value          = row.material
-  calc.formFacade.value              = row.form
+  calc.formFacade.value              = row.sidingFormTitle || '—'
   calc.typeOfCoatingFacade.value   = row.typeOfCoating
   calc.coatingFacadeHex.value        = row.coatingHex ?? ''
   calc.coatingFacadeImage.value      = row.coatingImage ?? ''
@@ -194,7 +195,7 @@ function updateSummary(row: SidingRow): void {
   calc.updateOrCreateBlock('fillingFacade', [
     { paramCode: 'materialManufacturer', name: 'Производитель материала', value: calc.materialSupplierFacade.value },
     { paramCode: 'material', name: 'Материал',                value: row.material },
-    { paramCode: 'form', name: 'Тип сайдинга',                   value: row.form },
+    { paramCode: 'form', name: 'Форма', value: row.sidingFormTitle || '—' },
     { paramCode: 'coating', name: 'Тип покрытия',            value: row.typeOfCoating },
     { paramCode: 'color', name: 'Цвет',                    value: calc.colorFacade.value },
   ], 'Заполнение (фасад)')

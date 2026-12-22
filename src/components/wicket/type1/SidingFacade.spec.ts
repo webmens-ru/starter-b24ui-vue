@@ -262,7 +262,7 @@ describe('SidingFacade', () => {
       manufacturerFacadeId: 3,
       colorFacadeId: 8,
       materialFacade: 'Бревно',
-      formFacade: 'Гладкая',
+      formFacade: 'Профиль с переименованной подписью',
       typeOfCoatingFacade: 'Глянец',
       materialSupplierFacade: 'Фасад-Профиль',
       colorFacade: 'RAL 8017',

@@ -246,7 +246,7 @@ describe('SidingYard', () => {
       manufacturerYardId: 4,
       colorYardId: 9,
       materialYard: 'Бревно',
-      formYard: 'Гладкая',
+      formYard: 'Профиль с переименованной подписью',
       typeOfCoatingYard: 'Глянец',
       materialSupplierYard: 'Двор-Профиль',
       colorYard: 'RAL 9003',

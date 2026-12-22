@@ -116,6 +116,7 @@ function restoreFromCalc(): SidingRow | null {
     drawingProfileProblem: calc.fillingProfileYardProblem.value,
     material:      calc.materialYard.value,
     form:          calc.formYard.value,
+    sidingFormTitle: calc.formYard.value,
     typeOfCoating: calc.typeOfCoatingYard.value,
     coatingHex:    calc.coatingYardHex.value,
     coatingImage:  calc.coatingYardImage.value,
@@ -154,7 +155,7 @@ async function save(row: SidingRow): Promise<boolean> {
       materialYardGlob:       calc.materialYardGlob.value ?? calc.materialFacadeGlob.value,
       materialSupplierYard:   row.manufacturerName ?? '',
       materialYard:             row.material,
-      formYard:                row.form,
+      formYard:                row.sidingFormTitle || '—',
       typeOfCoatingYard:     row.typeOfCoating,
       colorYard:               colorSelection.name.value,
     })
@@ -176,7 +177,7 @@ async function save(row: SidingRow): Promise<boolean> {
   calc.profileTypeYardId.value = null
   calc.idYard.value                = row.id
   calc.materialYard.value          = row.material
-  calc.formYard.value              = row.form
+  calc.formYard.value              = row.sidingFormTitle || '—'
   calc.typeOfCoatingYard.value   = row.typeOfCoating
   calc.coatingYardHex.value        = row.coatingHex ?? ''
   calc.coatingYardImage.value      = row.coatingImage ?? ''
@@ -193,7 +194,7 @@ function updateSummary(row: SidingRow): void {
   calc.updateOrCreateBlock('fillingYard', [
     { paramCode: 'materialManufacturer', name: 'Производитель материала', value: calc.materialSupplierYard.value },
     { paramCode: 'material', name: 'Материал',                value: row.material },
-    { paramCode: 'form', name: 'Тип сайдинга',                   value: row.form },
+    { paramCode: 'form', name: 'Форма', value: row.sidingFormTitle || '—' },
     { paramCode: 'coating', name: 'Тип покрытия',            value: row.typeOfCoating },
     { paramCode: 'color', name: 'Цвет',                    value: calc.colorYard.value },
   ], 'Заполнение (двор)')
