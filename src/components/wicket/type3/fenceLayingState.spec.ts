@@ -43,3 +43,13 @@ it('defaults an unchosen gapped yard to edge trimming and uses its normalized co
   calc.gapName.value = 28; calc.yardTrimCode.value = 'none'
   expect(await inheritedYardLaying(calc, 'gap', 28)).toMatchObject({ yardTrimCode: 'none', numberOfSticksYard: 7 })
 })
+
+it('loads yard laying options independently of cover strip confirmation', async () => {
+  const calc = useCalculation()
+  calc.coverStripDrafts.value = [{ materialItemId: 5, parameters: [{ attributeId: 1, colorId: 2 }], requiresColorConfirmation: true }]
+  await expect(inheritedYardLaying(calc, 'butt', 0)).resolves.toMatchObject({ numberOfSticksYard: 6 })
+  expect(getFenceGapOptions).toHaveBeenLastCalledWith(expect.objectContaining({
+    orderId: 42, productRowId: 7, idYard: 2, widthFenceYard: '120', side: 'yard',
+  }))
+  expect(vi.mocked(getFenceGapOptions).mock.lastCall?.[0]).not.toHaveProperty('coverStrips')
+})

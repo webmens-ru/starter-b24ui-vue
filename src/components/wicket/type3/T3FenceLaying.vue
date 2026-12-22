@@ -4,7 +4,7 @@ import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useCalculation } from '../../../composables/useCalculation'
 import { getFenceGapOptions, saveWicketData, recalculate } from '../../../app/api/wicket'
 import { useWicketStepDraft } from '../wicketStepDraft'
-import { inheritedYardLaying, applyYardSnapshot } from './fenceLayingState'
+import { fenceLayingPreviewPayload, inheritedYardLaying, applyYardSnapshot } from './fenceLayingState'
 import type { FacadeButtTrimSide, FenceGapOption } from '../../../app/api/wicket.types'
 
 const emit = defineEmits<{ next: []; back: [] }>()
@@ -64,7 +64,7 @@ async function load(): Promise<void> {
   error.value = ''
   try {
     const loadedOptions = await getFenceGapOptions({
-      ...calc.getFullSavePayload(),
+      ...fenceLayingPreviewPayload(calc),
       side: 'facade',
       includeButt: true,
       widthFenceFacade: calc.thicknessFacade.value,

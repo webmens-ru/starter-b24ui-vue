@@ -35,6 +35,19 @@ function page() {
     B24Button: { props: ['label', 'disabled'], template: '<button :disabled="disabled">{{ label }}</button>' },
   } } })
 }
+it('loads facade laying options while the cover strip still needs confirmation', async () => {
+  const calc = useCalculation()
+  calc.coverStripDrafts.value = [{ materialItemId: 5, parameters: [{ attributeId: 1, colorId: 2 }], requiresColorConfirmation: true }]
+  expect(() => calc.getFullSavePayload()).toThrow('Проверьте каждый нащельник')
+  const wrapper = page()
+  await flushPromises()
+  expect(getFenceGapOptions).toHaveBeenLastCalledWith(expect.objectContaining({
+    orderId: 42, productRowId: 7, idFacade: 100, widthFenceFacade: '100', side: 'facade', includeButt: true,
+  }))
+  expect(vi.mocked(getFenceGapOptions).mock.lastCall?.[0]).not.toHaveProperty('coverStrips')
+  expect(wrapper.text()).not.toContain('Не удалось загрузить варианты укладки')
+})
+
 it('restores physical gap despite renamed labels and new option IDs', async () => {
   const calc = useCalculation()
   calc.gapId.value = 1

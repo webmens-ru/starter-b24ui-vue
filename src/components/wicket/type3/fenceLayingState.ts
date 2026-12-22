@@ -1,7 +1,42 @@
 import type { useCalculation } from '../../../composables/useCalculation'
 import { getFenceGapOptions } from '../../../app/api/wicket'
+import { canonicalizeWicketRootSavePayload } from '../../../app/api/wicketRootSavePayload'
 
 type Calculation = ReturnType<typeof useCalculation>
+export function fenceLayingPreviewPayload(calc: Calculation) {
+  return canonicalizeWicketRootSavePayload({
+    ...calc.getCurrentProductRowContext(),
+    widthProyema: calc.widthProyema.value,
+    heightProyema: calc.heightProyema.value,
+    clearanceProyema: calc.clearanceProyema.value,
+    ...(calc.hasStolby.value === null ? {} : { hasStolby: calc.hasStolby.value }),
+    stolbId: calc.stolbId.value || null,
+    peremichkaPolozheniyeId: calc.peremichkaPolozheniyeId.value || null,
+    assortmentJumperId: calc.assortmentJumperId.value || null,
+    shieldType: calc.shieldType.value,
+    raspolozheniyePolotna: calc.raspolozheniyePolotna.value,
+    heightTopPart: calc.heightTopPart.value,
+    heightLowerPart: calc.heightLowerPart.value,
+    widthSidePart: calc.widthSidePart.value,
+    netWidthProviderTop: calc.netWidthProviderTop.value,
+    netWidthProviderLower: calc.netWidthProviderLower.value,
+    netWidthProviderSide: calc.netWidthProviderSide.value,
+    idFacade: calc.idFacade.value || null,
+    idYard: calc.idYard.value || null,
+    widthFenceFacade: calc.thicknessFacade.value,
+    widthFenceYard: calc.thicknessYard.value,
+    gapName: calc.gapName.value,
+    gapYardMm: calc.gapYardMm.value,
+    layingFacadeCode: calc.layingFacadeCode.value,
+    layingYardCode: calc.layingYardCode.value,
+    yardTrimCode: calc.yardTrimCode.value,
+    facadeButtTrimCode: calc.facadeButtTrimCode.value,
+    facadeButtTrimSide: calc.facadeButtTrimSide.value,
+    yardButtTrimCode: calc.yardButtTrimCode.value,
+    yardButtTrimSide: calc.yardButtTrimSide.value,
+  })
+}
+
 export interface FenceYardSnapshot {
   yardButtTrimCode?: 'none' | 'both' | 'single' | null
   yardButtTrimSide?: 'hinge' | 'lock' | 'top' | 'bottom' | null
@@ -71,14 +106,14 @@ export async function inheritedYardLaying(
   }
   if (gap === null) return result
   const owner = calc.getCurrentProductRowContext()
-  const options = await getFenceGapOptions({ ...calc.getFullSavePayload(), side: 'yard', includeButt: true,
+  const options = await getFenceGapOptions({ ...fenceLayingPreviewPayload(calc), side: 'yard', includeButt: true,
     yardTrimCode, layingFacadeCode: mode, gapName: gap, layingYardCode: mode, gapYardMm: gap,
     widthFenceFacade: facadeWidth, widthFenceYard: yardWidth })
   if (calc.orderId.value !== owner.orderId || calc.productRowId.value !== owner.productRowId || String(calc.modelId.value) !== String(owner.modelId)) throw new Error('Расчёт изменился')
   const selected = options.find(option => option.gapMm === gap)
   if (!selected) throw new Error('Материал двора не соответствует укладке фасада')
   if (mode === 'gap' && yardTrimCode === null && selected.yardEdgeTrimAvailable === true) {
-    const trimmedOptions = await getFenceGapOptions({ ...calc.getFullSavePayload(), side: 'yard', includeButt: true,
+    const trimmedOptions = await getFenceGapOptions({ ...fenceLayingPreviewPayload(calc), side: 'yard', includeButt: true,
       yardTrimCode: 'edge', layingFacadeCode: mode, gapName: gap, layingYardCode: mode, gapYardMm: gap,
       widthFenceFacade: facadeWidth, widthFenceYard: yardWidth })
     if (calc.orderId.value !== owner.orderId || calc.productRowId.value !== owner.productRowId || String(calc.modelId.value) !== String(owner.modelId)) throw new Error('Расчёт изменился')
@@ -148,7 +183,7 @@ export async function reconcileFacadeLaying(calc: Calculation, width: string | n
     return
   }
   const owner = calc.getCurrentProductRowContext()
-  const options = await getFenceGapOptions({ ...calc.getFullSavePayload(), side: 'facade', includeButt: true,
+  const options = await getFenceGapOptions({ ...fenceLayingPreviewPayload(calc), side: 'facade', includeButt: true,
     widthFenceFacade: width, widthFenceYard: calc.thicknessYard.value })
   if (calc.orderId.value !== owner.orderId || calc.productRowId.value !== owner.productRowId || String(calc.modelId.value) !== String(owner.modelId)) throw new Error('Расчёт изменился')
   const selected = options.find(option => option.gapMm === gap)

@@ -4,7 +4,7 @@ import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useWicketStepDraft } from '../wicketStepDraft'
 import { useCalculation } from '../../../composables/useCalculation'
 import { getFenceGapOptions, saveWicketData, recalculate } from '../../../app/api/wicket'
-import { applyYardSnapshot } from './fenceLayingState'
+import { applyYardSnapshot, fenceLayingPreviewPayload } from './fenceLayingState'
 const emit = defineEmits<{ next: []; back: [] }>()
 const calc = useCalculation()
 import type { FacadeButtTrim, FacadeButtTrimSide, FenceGapOption } from '../../../app/api/wicket.types'
@@ -49,7 +49,7 @@ async function load(): Promise<void> {
   loading.value = true
   error.value = ''
   try {
-    const options = await getFenceGapOptions({ ...calc.getFullSavePayload(), side: 'yard', includeButt: true, yardTrimCode: 'none', widthFenceFacade: calc.thicknessFacade.value, widthFenceYard: calc.thicknessYard.value })
+    const options = await getFenceGapOptions({ ...fenceLayingPreviewPayload(calc), side: 'yard', includeButt: true, yardTrimCode: 'none', widthFenceFacade: calc.thicknessFacade.value, widthFenceYard: calc.thicknessYard.value })
     if (isCurrent()) {
       const selected = options.find(option => option.gapMm === calc.gapName.value)
       gapOption.value = selected
@@ -68,7 +68,7 @@ async function persist(): Promise<boolean> {
   const previous = { yardTrimCode: calc.yardTrimCode.value, yardButtTrimCode: calc.yardButtTrimCode.value, yardButtTrimSide: calc.yardButtTrimSide.value, yardButtTrim: calc.yardButtTrim.value, numberOfSticksYard: calc.numberOfSticksYard.value, layingYardCode: calc.layingYardCode.value, gapYardMm: calc.gapYardMm.value }
   let staged = false
   try {
-    const options = await getFenceGapOptions({ ...calc.getFullSavePayload(), side: 'yard', includeButt: true, yardTrimCode: code, ...(butt.value ? { yardButtTrimCode: trim.value!.mode, yardButtTrimSide: trim.value!.requiresSide ? trimSide.value : null } : {}), widthFenceFacade: calc.thicknessFacade.value, widthFenceYard: calc.thicknessYard.value })
+    const options = await getFenceGapOptions({ ...fenceLayingPreviewPayload(calc), side: 'yard', includeButt: true, yardTrimCode: code, ...(butt.value ? { yardButtTrimCode: trim.value!.mode, yardButtTrimSide: trim.value!.requiresSide ? trimSide.value : null } : {}), widthFenceFacade: calc.thicknessFacade.value, widthFenceYard: calc.thicknessYard.value })
     if (!isCurrent()) return false
     const selected = options.find(option => option.gapMm === calc.gapName.value)
     if (!selected) throw new Error('Нет укладки')
