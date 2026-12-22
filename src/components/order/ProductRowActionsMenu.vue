@@ -400,10 +400,10 @@ onBeforeUnmount(() => {
           role="menuitem"
           tabindex="-1"
           class="product-row-actions-menu__document-link block w-full rounded px-3 py-2 text-left text-sm hover:bg-gray-50"
-          :aria-label="`Геометрия товарной позиции ${productRow.id}`"
+          :aria-label="`Расчеты товарной позиции ${productRow.id}`"
           @click="closeWithoutRestoringFocus"
         >
-          Геометрия
+          Расчеты
         </a>
 
         <template v-if="isAllowed('product_row.transition')">

@@ -727,7 +727,8 @@ describe('ProductRowsPage', () => {
     const wrapper = mountPage({ placementParams: { productRowGeometryUrlTemplate: template } })
     await flushPromises()
     await openProductRowActions(wrapper, 7)
-    const link = wrapper.get('[aria-label="Геометрия товарной позиции 7"]')
+    const link = wrapper.get('[aria-label="Расчеты товарной позиции 7"]')
+    expect(link.text()).toBe('Расчеты')
     expect(link.attributes('href')).toBe('/product-row-geometry?order_id=42&productRowId=7&model_id=7')
     expect(link.attributes('target')).toBe('_blank')
   })
@@ -736,7 +737,7 @@ describe('ProductRowsPage', () => {
     const wrapper = mountPage()
     await flushPromises()
     await openProductRowActions(wrapper, 7)
-    expect(wrapper.find('[aria-label="Геометрия товарной позиции 7"]').exists()).toBe(false)
+    expect(wrapper.find('[aria-label="Расчеты товарной позиции 7"]').exists()).toBe(false)
     wrapper.unmount()
 
     mocks.listProductRows.mockResolvedValue(makeOrderResponse([makeProductRow(7, { productType: 'material', modelId: null })]))
@@ -747,7 +748,7 @@ describe('ProductRowsPage', () => {
     })
     await flushPromises()
     await openProductRowActions(catalog, 7)
-    expect(catalog.find('[aria-label="Геометрия товарной позиции 7"]').exists()).toBe(false)
+    expect(catalog.find('[aria-label="Расчеты товарной позиции 7"]').exists()).toBe(false)
   })
 
   it('renders a PDF action with both template markers replaced for wicket rows', async () => {
