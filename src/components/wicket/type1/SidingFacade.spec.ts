@@ -232,13 +232,13 @@ describe('SidingFacade', () => {
 
     expect(wrapper.findAll('.filter-stub').map(item => item.text())).toEqual([
       'Наименование',
-      'Форма сайдинга',
+      'Форма',
       'Тип покрытия',
     ])
     expect(wrapper.findAll('thead th').map(item => item.text())).toEqual([
       'Выбор ↕',
       'Наименование ↕',
-      'Форма сайдинга ↕',
+      'Форма ↕',
       'Тип покрытия ↕',
       'Цена за м² ↓',
     ])
