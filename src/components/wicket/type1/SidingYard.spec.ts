@@ -48,7 +48,7 @@ const ButtonStub = defineComponent({
 })
 
 const rows: SidingRow[] = [
-  { id: 17, priceM2: '1250.50', manufacturerId: 4, manufacturerName: 'Двор-Профиль', sidingFormCode: '01', sidingFormTitle: 'Профиль с переименованной подписью', drawingProfile: { kind: 'logSiding' }, drawingProfileProblem: null, material: 'Бревно', form: 'Гладкая', typeOfCoating: 'Глянец' },
+  { id: 17, priceM2: '1250.50', manufacturerId: 4, manufacturerName: 'Двор-Профиль', sidingTypeMarking: 'Маркировка из справочника', sidingFormCode: '01', sidingFormTitle: 'Профиль с переименованной подписью', drawingProfile: { kind: 'logSiding' }, drawingProfileProblem: null, material: '* Бревно', form: 'Гладкая', typeOfCoating: 'Глянец' },
   { id: 21, manufacturerId: 6, manufacturerName: 'New producer', drawingProfile: { kind: 'shipLap' }, drawingProfileProblem: null, material: 'Доска', form: 'Накатка', typeOfCoating: 'Матовый' },
 ]
 
@@ -219,6 +219,9 @@ describe('SidingYard', () => {
     const wrapper = mountYard()
     await flushPromises()
 
+    expect(wrapper.get('tbody').text()).toContain('* Бревно')
+    expect(wrapper.get('tbody').text()).not.toContain('Маркировка из справочника')
+    expect(wrapper.findComponent(MaterialFilterMenuStub).props('dataKey')).toBe('material')
     expect(wrapper.findAll('.filter-stub').map(item => item.text())).toEqual([
       'Наименование',
       'Форма',
@@ -245,7 +248,7 @@ describe('SidingYard', () => {
       idYard: 17,
       manufacturerYardId: 4,
       colorYardId: 9,
-      materialYard: 'Бревно',
+      materialYard: '* Бревно',
       formYard: 'Профиль с переименованной подписью',
       typeOfCoatingYard: 'Глянец',
       materialSupplierYard: 'Двор-Профиль',

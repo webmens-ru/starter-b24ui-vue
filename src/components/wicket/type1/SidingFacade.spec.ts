@@ -53,7 +53,7 @@ const rows: SidingRow[] = [
     sidingFormCode: '01', sidingFormTitle: 'Профиль с переименованной подписью',
     sidingTypeMarking: 'Маркировка из справочника',
     priceM2: '1250.50',
-    material: 'Бревно',
+    material: '* Бревно',
     form: 'Гладкая',
     typeOfCoating: 'Глянец',
     coatingHex: '#AABBCC',
@@ -231,9 +231,10 @@ describe('SidingFacade', () => {
     const wrapper = mountFacade()
     await flushPromises()
 
-    expect(wrapper.get('tbody').text()).toContain('Маркировка из справочника')
-    expect(wrapper.get('tbody').text()).not.toContain('Бревно')
+    expect(wrapper.get('tbody').text()).toContain('* Бревно')
+    expect(wrapper.get('tbody').text()).not.toContain('Маркировка из справочника')
 
+    expect(wrapper.findComponent(MaterialFilterMenuStub).props('dataKey')).toBe('material')
     expect(wrapper.findAll('.filter-stub').map(item => item.text())).toEqual([
       'Наименование',
       'Форма',
@@ -261,7 +262,7 @@ describe('SidingFacade', () => {
       idFacade: 7,
       manufacturerFacadeId: 3,
       colorFacadeId: 8,
-      materialFacade: 'Бревно',
+      materialFacade: '* Бревно',
       formFacade: 'Профиль с переименованной подписью',
       typeOfCoatingFacade: 'Глянец',
       materialSupplierFacade: 'Фасад-Профиль',

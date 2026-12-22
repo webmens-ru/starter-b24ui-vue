@@ -31,7 +31,6 @@ const sidingFilterDataUrl = computed(() => wicketSidingFilterDataUrl(calc.modelI
 
 const filters = reactive({
   materials:      [] as string[],
-  form:           [] as string[],
   sidingForm:     [] as string[],
   typeOfCoating:  [] as string[],
 })
@@ -73,7 +72,7 @@ async function loadTable() {
   tableLoading.value = true
   try {
     const modelId = calc.modelId.value
-    const requestFilters = { ...filters }
+    const requestFilters = { ...filters, form: [] }
     const result = await loadMaterialTable(page => getSidingTable(modelId, requestFilters, page), current)
     if (!current()) return
     rows.value       = result.table
@@ -277,7 +276,7 @@ onMounted(async () => {
 })
 
 function sidingDisplayName(row: SidingRow): string {
-  return (row.sidingTypeMarking === undefined ? row.material : row.sidingTypeMarking) || '—'
+  return row.material || '—'
 }
 
 const columns = [
@@ -316,8 +315,8 @@ const displayedRows = computed(() => {
         label="Наименование"
         search-placeholder="Поиск по наименованию"
         :url="sidingFilterDataUrl"
-        data-key="sidingType"
-        v-model="filters.form"
+        data-key="material"
+        v-model="filters.materials"
       />
       <MaterialFilterMenu
         label="Форма"
