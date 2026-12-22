@@ -273,9 +273,13 @@ onMounted(async () => {
   if (restored) selectedRow.value = restored
 })
 
+function sidingDisplayName(row: SidingRow): string {
+  return (row.sidingTypeMarking === undefined ? row.material : row.sidingTypeMarking) || '—'
+}
+
 const columns = [
   { code: 'selected', label: 'Выбор', value: isSelected },
-  { code: 'material', label: 'Наименование', value: (row: SidingRow) => row.material },
+  { code: 'material', label: 'Наименование', value: (row: SidingRow) => sidingDisplayName(row) },
   { code: 'sidingFormTitle', label: 'Форма', value: (row: SidingRow) => row.sidingFormTitle ?? '—' },
   { code: 'typeOfCoating', label: 'Тип покрытия', value: (row: SidingRow) => row.typeOfCoating },
   { code: 'price', label: 'Цена за м²', value: (row: SidingRow) => numericMaterialValue(row.priceM2) },
@@ -309,8 +313,8 @@ const displayedRows = computed(() => {
         label="Наименование"
         search-placeholder="Поиск по наименованию"
         :url="sidingFilterDataUrl"
-        data-key="material"
-        v-model="filters.materials"
+        data-key="sidingType"
+        v-model="filters.form"
       />
       <MaterialFilterMenu
         label="Форма"
@@ -356,7 +360,7 @@ const displayedRows = computed(() => {
                   @change="selectRequiredTableRow($event, isSelected(row), () => selectRow(row))"
                 />
               </td>
-              <td class="font-semibold">{{ row.material }}</td>
+              <td class="font-semibold">{{ sidingDisplayName(row) }}</td>
               <td>{{ row.sidingFormTitle ?? '—' }}</td>
               <td>{{ row.typeOfCoating }}</td>
               <td class="text-right whitespace-nowrap">{{ formatMaterialPrice(row.priceM2) }}</td>

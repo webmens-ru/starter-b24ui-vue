@@ -243,8 +243,11 @@ function unique(key: keyof SidingRow) {
     .map(v => ({ id: v, name: v }))
 }
 
+const sidingCatalogNames = new Map([...SIDING_ROWS].reverse().map(row => [row.sidingTypeId, row.material]))
+
 const FILTER_SIDING: FilterOptions = {
   material:      unique('material'),
+  sidingType: [...sidingCatalogNames].map(([id, name]) => ({ id: String(id), name })),
   sidingForm: [...new Map(SIDING_ROWS.filter(row => row.sidingFormCode != null).map(row => [row.sidingFormCode, { id: row.sidingFormCode!, name: row.sidingFormTitle ?? '' }])).values()],
   form: [...new Map(SIDING_ROWS.map(row => [row.sidingTypeId, { id: String(row.sidingTypeId), name: row.form }])).values()],
   typeOfCoating: [...new Map(SIDING_ROWS.map(row => [row.typeOfCoatingId, { id: String(row.typeOfCoatingId), name: row.typeOfCoating }])).values()],
@@ -272,6 +275,7 @@ export async function mockGetSidingTable(filters: SidingFilters, page = 1): Prom
   const table      = rows.slice((safePage - 1) * pageSize, safePage * pageSize).map(row => ({
     id: row.id,
     sidingTypeId: row.sidingTypeId,
+    sidingTypeMarking: sidingCatalogNames.get(row.sidingTypeId),
     sidingFormCode: row.sidingFormCode ?? null,
     sidingFormTitle: row.sidingFormTitle ?? null,
     typeOfCoatingId: row.typeOfCoatingId,

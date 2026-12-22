@@ -51,6 +51,7 @@ const rows: SidingRow[] = [
   {
     id: 7, manufacturerId: 3, manufacturerName: 'Фасад-Профиль', drawingProfile: { kind: 'logSiding' }, drawingProfileProblem: null,
     sidingFormCode: '01', sidingFormTitle: 'Профиль с переименованной подписью',
+    sidingTypeMarking: 'Маркировка из справочника',
     priceM2: '1250.50',
     material: 'Бревно',
     form: 'Гладкая',
@@ -229,6 +230,9 @@ describe('SidingFacade', () => {
   it('combines a product-only siding row with optional facade appearance in the save payload', async () => {
     const wrapper = mountFacade()
     await flushPromises()
+
+    expect(wrapper.get('tbody').text()).toContain('Маркировка из справочника')
+    expect(wrapper.get('tbody').text()).not.toContain('Бревно')
 
     expect(wrapper.findAll('.filter-stub').map(item => item.text())).toEqual([
       'Наименование',

@@ -298,6 +298,7 @@ export interface SidingRow extends FillingDrawingMetadata {
   weightMp?: string | number
   id: string | number
   sidingTypeId?: number
+  sidingTypeMarking?: string | null
   sidingFormCode?: string | null
   sidingFormTitle?: string | null
   typeOfCoatingId?: number
