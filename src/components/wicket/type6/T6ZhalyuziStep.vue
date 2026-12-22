@@ -416,7 +416,19 @@ onMounted(async () => {
      <label class="flex flex-col gap-1"><span class="wicket-field-heading">Положение крайнего шага</span> <select class="w-full rounded border border-gray-300 bg-white px-3 py-2" data-test="edge-side" v-model="edgeSide" :disabled="busy" @change="editManual"><option value="top">Вверху</option><option value="bottom">Внизу</option></select></label>
      <label class="flex flex-col gap-1"><span class="wicket-field-heading">Верхний отступ, мм</span> <input class="w-full rounded border border-gray-300 bg-white px-3 py-2" data-test="top-gap" :aria-invalid="draftEdited && manualFieldErrors.top" :class="{ '!border-red-600 text-red-700': draftEdited && manualFieldErrors.top }" v-model.number="top" type="number" step="1" min="0" :max="material.topProfileHeight" :placeholder="topGapRange" :disabled="busy" @input="editManual" /> <span v-if="draftEdited && manualFieldErrors.top" role="alert" class="block text-sm text-red-700">{{ topGapRange ? `Допустимый диапазон: ${topGapRange}` : 'Введите неотрицательное значение' }}</span></label>
      <template v-for="field in edgeSide === 'top' ? ['edge', 'nominal'] : ['nominal', 'edge']" :key="field">
-      <label v-if="field === 'edge'" class="flex flex-col gap-1"><span class="wicket-field-heading">Крайний шаг {{ edgeSide === 'top' ? 'сверху' : 'снизу' }}, мм</span> <input class="w-full rounded border border-gray-300 bg-white px-3 py-2" data-test="edge-step" :aria-invalid="draftEdited && manualFieldErrors.step" :class="{ '!border-red-600 text-red-700': draftEdited && manualFieldErrors.step }" v-model.number="edgeStep" type="number" step="1" :min="material.minInstallationStep" :max="material.installationStep" :disabled="busy" @input="editManual" /> <span v-if="draftEdited && manualFieldErrors.step" role="alert" class="block text-sm text-red-700">Введите значение в допустимом диапазоне</span></label>
+      <label v-if="field === 'edge'" class="flex flex-col gap-1">
+       <span class="wicket-field-heading">Крайний шаг {{ edgeSide === 'top' ? 'сверху' : 'снизу' }}, мм</span>
+       <input v-model.number="edgeStep" class="w-full rounded border border-gray-300 bg-white px-3 py-2"
+              data-test="edge-step" type="number" step="1" :min="material.minInstallationStep" :max="material.installationStep"
+              aria-describedby="louver-edge-step-range" :aria-invalid="draftEdited && manualFieldErrors.step"
+              :class="{ '!border-red-600 text-red-700': draftEdited && manualFieldErrors.step }"
+              :disabled="busy" @input="editManual" />
+       <span id="louver-edge-step-range" class="block text-sm"
+             :class="draftEdited && manualFieldErrors.step ? 'text-red-700' : 'text-gray-600'"
+             :role="draftEdited && manualFieldErrors.step ? 'alert' : undefined">
+        Допустимый диапазон: {{ material.minInstallationStep }}–{{ material.installationStep }} мм
+       </span>
+      </label>
       <label v-else class="flex flex-col gap-1">
        <span class="wicket-field-heading">Шаг между ламелями, мм</span>
        <input class="w-full rounded border border-gray-300 bg-gray-100 text-gray-700 px-3 py-2" data-test="nominal-step" :value="material.installationStep" readonly />

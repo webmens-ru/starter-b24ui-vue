@@ -268,6 +268,28 @@ it('does not treat a failed house preview as an impossible layout and can retry'
  expect(saveWicketData).not.toHaveBeenCalled()
  wrapper.unmount()
 })
+it('shows the selected material range for either extreme step before and after invalid input', async () => {
+ savedSelection()
+ vi.mocked(getLouverCatalog).mockResolvedValue({
+  materials: [{ ...material, layoutCode: 'house', minInstallationStep: 80, installationStep: 110, topProfileHeight: 40 }],
+ })
+ vi.mocked(getLouverLayout).mockResolvedValue({ options: [], selectedCount: null })
+ const wrapper = mountForm('layout')
+ await flushPromises()
+ const range = () => wrapper.get('#louver-edge-step-range')
+ expect(range().text()).toBe('Допустимый диапазон: 80–110 мм')
+ expect(range().attributes('role')).toBeUndefined()
+ expect(wrapper.get('[data-test="edge-step"]').attributes('aria-describedby')).toBe('louver-edge-step-range')
+
+ await wrapper.get('[data-test="edge-step"]').setValue('60')
+ expect(range().attributes('role')).toBe('alert')
+ expect(range().text()).toBe('Допустимый диапазон: 80–110 мм')
+ await wrapper.get('[data-test="edge-side"]').setValue('top')
+ expect(range().attributes('role')).toBe('alert')
+ expect(range().text()).toBe('Допустимый диапазон: 80–110 мм')
+ wrapper.unmount()
+})
+
 it('previews a manual draft without saving and validates it on forward navigation', async () => {
  savedSelection()
  vi.mocked(getLouverCatalog).mockResolvedValue({ materials: [{ ...material, layoutCode: 'house', minInstallationStep: 60, topProfileHeight: 40 }] })
