@@ -9,7 +9,7 @@ import type { FenceRow, SidingPagination } from '../../../app/api/wicket'
 import MaterialFilterMenu from './MaterialFilterMenu.vue'
 import { wicketFenceFilterDataUrl } from './wicketMaterialApiPaths'
 
-type Filters = { profileIds?: string[]; fenceForm?: string[]; typeOfCoating: string[] }
+type Filters = { materials?: string[]; profileIds?: string[]; fenceForm?: string[]; typeOfCoating: string[] }
 const props = defineProps<{
   lockedMaterial?: { id: string; name: string } | null
   selectedFirst?: boolean
@@ -39,12 +39,12 @@ function toggleRow(row: FenceRow, event: Event): void {
 function goToPage(page: number): void { emit('page', page) }
 
 function materialName(row: FenceRow): string {
-  return row.profileMarking ?? row.material ?? ''
+  return row.material || '—'
 }
 
 const columns = [
   { code: 'selected', label: 'Выбор', value: isSelected },
-  { code: 'profileMarking', label: 'Наименование', value: materialName },
+  { code: 'material', label: 'Наименование', value: materialName },
   { code: 'fenceFormName', label: 'Форма', value: (row: FenceRow) => row.fenceFormName },
   { code: 'typeOfCoating', label: 'Тип покрытия', value: (row: FenceRow) => row.typeOfCoating },
   { code: 'price', label: 'Цена за 1 п.м.', value: (row: FenceRow) => numericMaterialValue(row.price) },
@@ -58,7 +58,8 @@ const { sortColumn, sortDirection, sortedRows, sortBy } = useMaterialTableSort(
 )
 const displayedRows = computed(() => {
   const selected = props.selectedRow
-  return selected && !props.filters.profileIds?.length && !sortedRows.value.some(isSelected)
+  const matchesName = !props.filters.materials?.length || (selected !== null && props.filters.materials.includes(materialName(selected)))
+  return selected && matchesName && !props.filters.profileIds?.length && !sortedRows.value.some(isSelected)
     ? [selected, ...sortedRows.value]
     : sortedRows.value
 })
@@ -70,8 +71,8 @@ const displayedRows = computed(() => {
       <MaterialFilterMenu v-if="lockedMaterial" :label="`Материал фасада — ${lockedMaterial.name}`"
         :options="[lockedMaterial]" :model-value="[lockedMaterial.id]" :disabled="true" />
       <template v-else>
-        <MaterialFilterMenu label="Наименование" :url="fenceFilterDataUrl" data-key="profile"
-          :model-value="filters.profileIds ?? []" @update:model-value="updateFilter('profileIds', $event)" />
+        <MaterialFilterMenu label="Наименование" :url="fenceFilterDataUrl" data-key="material"
+          :model-value="filters.materials ?? []" @update:model-value="updateFilter('materials', $event)" />
         <MaterialFilterMenu label="Форма" :url="fenceFilterDataUrl" data-key="fenceForm"
           :model-value="filters.fenceForm ?? []" @update:model-value="updateFilter('fenceForm', $event)" />
         <MaterialFilterMenu

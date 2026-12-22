@@ -333,6 +333,7 @@ export interface ProfnastilFilters {
 }
 
 export interface ProfnastilRow extends FillingDrawingMetadata {
+  materialTitle?: string | null
   profileTypeName?: string | null
   /** Read-only producer inherited through profileTypeId. */
   manufacturerName?: string | null

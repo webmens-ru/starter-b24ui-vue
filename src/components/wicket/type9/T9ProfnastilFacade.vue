@@ -176,9 +176,13 @@ onMounted(async () => {
   confirmation.restore()
 })
 
+function materialName(row: ProfnastilRow): string {
+  return (row.materialTitle === undefined ? (row.material || row.name) : row.materialTitle) || '—'
+}
+
 const columns = [
   { code: 'selected', label: 'Выбор', value: isSelected },
-  { code: 'material', label: 'Наименование', value: (row: ProfnastilRow) => row.material },
+  { code: 'material', label: 'Наименование', value: (row: ProfnastilRow) => materialName(row) },
   { code: 'typeOfCoating', label: 'Тип покрытия', value: (row: ProfnastilRow) => row.typeOfCoating },
   { code: 'price', label: 'Цена за м²', value: (row: ProfnastilRow) => numericMaterialValue(row.priceM2) },
 ]
@@ -199,7 +203,7 @@ const { sortColumn, sortDirection, sortedRows, sortBy } = useMaterialTableSort((
       <MaterialFilterMenu
         label="Материал"
         :url="profnastilFilterDataUrl"
-        data-key="material"
+        data-key="materialTitle"
         v-model="filters.materials"
       />
       <MaterialFilterMenu
@@ -251,7 +255,7 @@ const { sortColumn, sortDirection, sortedRows, sortBy } = useMaterialTableSort((
                 @change="selectRequiredTableRow($event, isSelected(row), () => selectRow(row))"
               />
             </td>
-            <td class="border border-gray-300 px-2 py-1">{{ row.material }}</td>
+            <td class="border border-gray-300 px-2 py-1">{{ materialName(row) }}</td>
             <td class="border border-gray-300 px-2 py-1">{{ row.typeOfCoating }}</td>
             <td class="border border-gray-300 px-2 py-1 text-right whitespace-nowrap">{{ formatMaterialPrice(row.priceM2) }}</td>
           </tr>

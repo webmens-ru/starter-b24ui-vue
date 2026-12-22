@@ -51,8 +51,8 @@ describe('material directory relation requests', () => {
     api.post.mockResolvedValue({ data: { data: { table: [], pagination: { page: 1, pageSize: 100, totalCount: 0, pageCount: 1 } } } })
     await wicket.getSidingTable('2', { materials: ['Текстовый поиск'], form: ['901'], typeOfCoating: ['707'] })
     expect(api.post).toHaveBeenLastCalledWith('/api/wicket/type2/get-filling-siding', { materials: ['Текстовый поиск'], sidingTypeIds: [901], sidingFormCodes: [], typeOfCoatingIds: [707], page: 1 })
-    await wicket.getProfnastilTable('2', { materials: ['602'], typeOfCoating: ['707'] })
-    expect(api.post).toHaveBeenLastCalledWith('/api/wicket/type2/get-filling-profnastil', { profileTypeIds: [602], profnastilFormCodes: [], typeOfCoatingIds: [707], page: 1 })
+    await wicket.getProfnastilTable('2', { materials: ['* Профнастил С-8'], typeOfCoating: ['707'] })
+    expect(api.post).toHaveBeenLastCalledWith('/api/wicket/type2/get-filling-profnastil', { materialTitles: ['* Профнастил С-8'], profnastilFormCodes: [], typeOfCoatingIds: [707], page: 1 })
   })
 
   it('preserves siding form codes including leading zeroes independently from titles', async () => {
@@ -66,9 +66,9 @@ describe('material directory relation requests', () => {
     expect(api.post).toHaveBeenLastCalledWith('/api/wicket/type2/get-filter-data-siding', { type: 'sidingForm' })
   })
 
-  it('rejects display names rather than converting them into numeric identifiers', async () => {
+  it('rejects coating labels rather than converting them into numeric identifiers', async () => {
     const wicket = await import('./wicket')
-    await expect(wicket.getProfnastilTable('2', { materials: ['Профиль'], typeOfCoating: [] })).rejects.toThrow('ID')
+    await expect(wicket.getProfnastilTable('2', { materials: ['* Профнастил'], typeOfCoating: ['Глянец'] })).rejects.toThrow('ID')
   })
 
   it('sends coating references for fence and zhalyuzi without sending labels', async () => {
@@ -422,7 +422,7 @@ describe('profnastil material palettes and forms', () => {
     api.post.mockResolvedValue({ data: { data: { table: [], colors: [] } } })
     const wicket = await import('./wicket')
     await wicket.getProfnastilTable(1, { materials: [], typeOfCoating: [], profnastilForm: ['c8'] })
-    expect(api.post).toHaveBeenLastCalledWith('/api/wicket/type1/get-filling-profnastil', { profileTypeIds: [], typeOfCoatingIds: [], profnastilFormCodes: ['c8'], page: 1 })
+    expect(api.post).toHaveBeenLastCalledWith('/api/wicket/type1/get-filling-profnastil', { materialTitles: [], typeOfCoatingIds: [], profnastilFormCodes: ['c8'], page: 1 })
     await wicket.getProfnastilColors(1, 71)
     expect(api.post).toHaveBeenLastCalledWith('/api/wicket/type1/get-profnastil-colors', { profnastilId: 71 })
   })

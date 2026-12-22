@@ -397,6 +397,7 @@ const PROFNASTIL_ROWS: ProfnastilRow[] = [
 ]
 
 const PROFNASTIL_FILTER: FilterOptions = {
+  materialTitle: [...new Set(PROFNASTIL_ROWS.map(row => row.name))].map(name => ({ id: name, name })),
   profnastilForm: [{ id: '8', name: '8' }, { id: '20', name: '20' }],
   material: [...new Map(PROFNASTIL_ROWS.map(row => [row.profileTypeId, { id: String(row.profileTypeId), name: row.material }])).values()],
   thickness:     [...new Set(PROFNASTIL_ROWS.map(r => r.thickness))].sort().map(v => ({ id: String(v), name: String(v) })),
@@ -410,9 +411,9 @@ const FILTER_MAIN: FilterOptions = {
 
 export async function mockGetProfnastilTable(filters: ProfnastilFilters, page = 1): Promise<Required<ProfnastilTableResponse>> {
   await delay(200)
-  let rows = PROFNASTIL_ROWS.map(row => ({ ...row, manufacturerId: 2, manufacturer: 'Металл Профиль' }))
+  let rows = PROFNASTIL_ROWS.map(row => ({ ...row, materialTitle: row.name, manufacturerId: 2, manufacturer: 'Металл Профиль' }))
   if (filters.profnastilForm?.length) rows = rows.filter(row => filters.profnastilForm!.includes(row.profnastilFormCode ?? ''))
-  if (filters.materials.length) rows = rows.filter(r => filters.materials.includes(String(r.profileTypeId)))
+  if (filters.materials.length) rows = rows.filter(r => filters.materials.includes(r.name))
   if (filters.typeOfCoating.length) rows = rows.filter(r => filters.typeOfCoating.includes(String(r.typeOfCoatingId)))
   const pageSize   = 100
   const totalCount = rows.length

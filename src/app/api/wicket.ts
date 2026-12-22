@@ -331,7 +331,7 @@ export async function getProfnastilTable(
 ): Promise<Required<ProfnastilTableResponse>> {
   const result: ProfnastilTableResponse = isMock ? await mockGetProfnastilTable(filters, page)
     : await api.post(`/api/wicket/type${modelId}/get-filling-profnastil`, {
-    profileTypeIds: directoryFilterIds(filters.materials),
+    materialTitles: filters.materials,
     profnastilFormCodes: filters.profnastilForm ?? [],
     typeOfCoatingIds: directoryFilterIds(filters.typeOfCoating),
     page,

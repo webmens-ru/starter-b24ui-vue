@@ -82,7 +82,7 @@ const lockedMaterial = computed(() => {
   if (!materialLocked.value) return null
   const id = String(calc.idFacade.value)
   const row = rows.value.find(option => String(option.id) === id)
-  return { id, name: row?.profileMarking ?? row?.material ?? calc.materialFacade.value }
+  return { id, name: row?.material ?? calc.materialFacade.value }
 })
 const visibleRows = computed(() => lockedMaterial.value
   ? rows.value.filter(row => String(row.id) === lockedMaterial.value?.id)

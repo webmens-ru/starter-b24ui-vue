@@ -123,7 +123,7 @@ it('inherits manufacturer FK and caption from the selected material and hides ma
   const calc = useCalculation()
   calc.manufacturerYardId.value = 99
   calc.materialSupplierYard.value = 'Старое название'
-  const row = { id: 999, manufacturerId: 37, manufacturerName: 'Переименовано', company: 'Другое имя', material: 'Материал', widthFence: '100', typeOfCoating: 'Покрытие', profileMarking: 'Профиль 100', price: 1250.5 }
+  const row = { id: 999, manufacturerId: 37, manufacturerName: 'Переименовано', company: 'Другое имя', material: '* Штакетник 100', widthFence: '100', typeOfCoating: 'Покрытие', profileMarking: 'Профиль 100', price: 1250.5 }
   vi.mocked(getFenceTable).mockResolvedValueOnce({ table: [row], pagination: { page: 1, pageSize: 100, totalCount: 1, pageCount: 1 } })
   const wrapper = page()
   await flushPromises()
@@ -136,7 +136,8 @@ it('inherits manufacturer FK and caption from the selected material and hides ma
   expect(saveWicketData).toHaveBeenLastCalledWith(expect.objectContaining({ manufacturerYardId: 37, materialSupplierYard: 'Переименовано' }))
   expect(wrapper.findComponent(FillingAppearanceFields).props('showManufacturer')).toBe(false)
   expect(wrapper.find('thead').text()).toContain('Цена за 1 п.м.')
-  expect(wrapper.text()).toContain('Профиль 100')
+  expect(wrapper.text()).toContain('* Штакетник 100')
+  expect(wrapper.text()).not.toContain('Профиль 100')
   wrapper.unmount()
 })
 

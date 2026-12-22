@@ -3,7 +3,7 @@ import { expect, it } from 'vitest'
 import FenceMaterialTable from './FenceMaterialTable.vue'
 
 it('selects by material ID when display names are identical and preserves the saved row outside filters', async () => {
-  const row = { drawingProfile: null, drawingProfileProblem: null, id: 17, name: 'Одинаково', material: 'Переименованный материал', company: 'Поставщик', profileMarking: 'Профиль 100×0,45', widthFence: 100, typeOfCoating: 'Покрытие', thickness: 0.45, price: '1250.50', fenceFormCode: 'c8', fenceFormName: 'Форма С8' }
+  const row = { drawingProfile: null, drawingProfileProblem: null, id: 17, name: 'Одинаково', material: '* Штакетник', company: 'Поставщик', profileMarking: 'Профиль 100×0,45', widthFence: 100, typeOfCoating: 'Покрытие', thickness: 0.45, price: '1250.50', fenceFormCode: 'c8', fenceFormName: 'Форма С8' }
   const saved = { ...row, id: 21 }
   const wrapper = mount(FenceMaterialTable, { props: {
     modelId: '3', rows: [row], selectedRow: saved, loading: false,
@@ -14,7 +14,8 @@ it('selects by material ID when display names are identical and preserves the sa
   expect(wrapper.findAll('thead th')).toHaveLength(5)
   expect(wrapper.find('thead').text()).toContain('Тип покрытия')
   expect(wrapper.text()).toContain('Форма С8')
-  expect(wrapper.text()).not.toContain('Одинаково')
+  expect(wrapper.text()).not.toContain('Профиль 100×0,45')
+  expect(wrapper.text()).toContain('* Штакетник')
   expect(wrapper.find('thead').text()).not.toContain('Материал')
   expect(wrapper.find('thead').text()).toContain('Форма')
   expect(wrapper.find('thead').text()).toContain('Цена за 1 п.м.')
@@ -42,7 +43,7 @@ it('passes model-specific filter URLs and emits coating IDs without using captio
     pagination: { page: 1, pageSize: 100, pageCount: 1, totalCount: 0 },
   }, global: { stubs: ['MaterialFilterMenu'] } })
   const filters = wrapper.findAllComponents({ name: 'MaterialFilterMenu' })
-  expect(filters.map(filter => filter.props('dataKey'))).toEqual(['profile', 'fenceForm', 'typeOfCoating'])
+  expect(filters.map(filter => filter.props('dataKey'))).toEqual(['material', 'fenceForm', 'typeOfCoating'])
   expect(filters[2]!.props('url')).toContain('/type3/')
   filters[2]!.vm.$emit('update:modelValue', ['707'])
   expect(wrapper.emitted('update:filters')?.[0]).toEqual([{ typeOfCoating: ['707'] }])
@@ -70,7 +71,7 @@ it('shows the restored material caption when profile metadata is unavailable', (
   expect(wrapper.get('tbody tr').text()).toContain('Сохранённый профиль')
 })
 
-it('uses profile IDs for the name filter and preserves the saved selection on reset', async () => {
+it('uses material titles for the name filter and preserves the saved selection on reset', async () => {
   const saved = { id: 17, company: '', material: 'Сохранённый профиль', widthFence: 100, typeOfCoating: '', price: '150' }
   const filters = { typeOfCoating: ['707'], fenceForm: ['c8'] }
   const wrapper = mount(FenceMaterialTable, { props: {
@@ -79,14 +80,14 @@ it('uses profile IDs for the name filter and preserves the saved selection on re
   }, global: { stubs: ['MaterialFilterMenu'] } })
 
   const names = wrapper.findAllComponents({ name: 'MaterialFilterMenu' }).find(menu => menu.props('label') === 'Наименование')!
-  expect(names.props('dataKey')).toBe('profile')
-  names.vm.$emit('update:modelValue', ['19', '23'])
-  const selectedFilters = { ...filters, profileIds: ['19', '23'] }
+  expect(names.props('dataKey')).toBe('material')
+  names.vm.$emit('update:modelValue', ['* Первый', '* Второй'])
+  const selectedFilters = { ...filters, materials: ['* Первый', '* Второй'] }
   expect(wrapper.emitted('update:filters')?.[0]).toEqual([selectedFilters])
   await wrapper.setProps({ filters: selectedFilters })
   expect(wrapper.find('tbody tr.selected').exists()).toBe(false)
   names.vm.$emit('update:modelValue', [])
-  expect(wrapper.emitted('update:filters')?.[1]).toEqual([{ ...filters, profileIds: [] }])
+  expect(wrapper.emitted('update:filters')?.[1]).toEqual([{ ...filters, materials: [] }])
   await wrapper.setProps({ filters })
   expect(wrapper.get('tbody tr.selected').text()).toContain('Сохранённый профиль')
   expect(wrapper.emitted('select')).toBeUndefined()

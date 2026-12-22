@@ -33,13 +33,13 @@ function isSelected(row: ProfnastilRow): boolean {
 function selectRow(row: ProfnastilRow): void { emit('select', row) }
 function goToPage(page: number): void { emit('page', page) }
 
-function typeLabel(row: ProfnastilRow): string {
-  return row.profileTypeName || row.material || row.name || '—'
+function materialName(row: ProfnastilRow): string {
+  return (row.materialTitle === undefined ? (row.material || row.name) : row.materialTitle) || '—'
 }
 
 const columns = [
   { code: 'selected', label: 'Выбор', value: isSelected },
-  { code: 'profileTypeName', label: 'Наименование', value: typeLabel },
+  { code: 'materialTitle', label: 'Наименование', value: materialName },
   { code: 'profnastilForm', label: 'Форма', value: (row: ProfnastilRow) => row.profnastilFormTitle ?? '' },
   { code: 'typeOfCoating', label: 'Тип покрытия', value: (row: ProfnastilRow) => row.typeOfCoating },
   { code: 'price', label: 'Цена за м²', value: (row: ProfnastilRow) => numericMaterialValue(row.priceM2) },
@@ -47,8 +47,8 @@ const columns = [
 const { sortColumn, sortDirection, sortedRows, sortBy } = useMaterialTableSort(() => props.rows, columns, () => props.pagination, () => goToPage(1))
 const displayedRows = computed(() => {
   const selected = props.selectedRow
-  const matchesProfile = !props.filters.materials.length || props.filters.materials.includes(String(selected?.profileTypeId))
-  return selected && matchesProfile && !sortedRows.value.some(isSelected)
+  const matchesName = !props.filters.materials.length || (selected !== null && props.filters.materials.includes(materialName(selected)))
+  return selected && matchesName && !sortedRows.value.some(isSelected)
     ? [selected, ...sortedRows.value]
     : sortedRows.value
 })
@@ -57,7 +57,7 @@ const displayedRows = computed(() => {
 <template>
   <div class="flex flex-col gap-3">
     <div :key="profnastilFilterDataUrl" class="flex gap-2 flex-wrap bg-gray-50 py-2 px-1 rounded border border-gray-200">
-      <MaterialFilterMenu label="Наименование" :url="profnastilFilterDataUrl" data-key="material"
+      <MaterialFilterMenu label="Наименование" :url="profnastilFilterDataUrl" data-key="materialTitle"
         :model-value="filters.materials" @update:model-value="updateFilter('materials', $event)" />
       <MaterialFilterMenu label="Форма" :url="profnastilFilterDataUrl" data-key="profnastilForm"
         :model-value="filters.profnastilForm ?? []" @update:model-value="updateFilter('profnastilForm', $event)" />
@@ -97,7 +97,7 @@ const displayedRows = computed(() => {
                   @change="selectRequiredTableRow($event, isSelected(row), () => selectRow(row))"
                 />
               </td>
-              <td class="font-semibold">{{ typeLabel(row) }}</td>
+              <td class="font-semibold">{{ materialName(row) }}</td>
               <td>{{ row.profnastilFormTitle || '—' }}</td>
               <td>{{ row.typeOfCoating }}</td>
               <td class="text-right whitespace-nowrap">{{ formatMaterialPrice(row.priceM2) }}</td>
