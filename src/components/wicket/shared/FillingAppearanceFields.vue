@@ -23,6 +23,7 @@ const props = withDefaults(defineProps<{
   showManufacturer?: boolean
   fullWidth?: boolean
   disabled?: boolean
+  reconcileColorOnLoad?: boolean
 }>(), { showManufacturer: true, disabled: false })
 
 const emit = defineEmits<{
@@ -157,6 +158,8 @@ async function loadOptions(materialChanged: boolean): Promise<void> {
     options.value = loaded
     optionsReady.value = true
     if (materialChanged) reconcileSelection()
+    else if (props.reconcileColorOnLoad
+      && setColor(loaded.colors.find(color => sameValue(color.id, selectedColorId.value)))) emit('change')
   } catch (error) {
     if (!current()) return
     options.value = { manufacturers: [], colors: [] }

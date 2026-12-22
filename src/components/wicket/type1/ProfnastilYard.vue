@@ -191,10 +191,6 @@ function selectRow(row: ProfnastilRow): void {
   selectedRow.value = row
   selectedId.value = String(row.id)
   appearanceSaveFailed.value = false
-  colorSelection.id.value = null
-  colorSelection.name.value = ''
-  colorSelection.hex.value = ''
-  colorSelection.image.value = ''
 }
 
 async function validateStep(): Promise<boolean> {
@@ -296,7 +292,8 @@ onMounted(async () => {
         <FillingAppearanceFields
           v-if="selectedRow" ref="appearanceFields" full-width :model-id="calc.modelId.value"
           :profnastil-id="selectedRow.id" :show-manufacturer="false" material-group="profnastil" side="yard" :color-selection="colorSelection"
-                  :disabled="appearanceSaving"
+          reconcile-color-on-load
+          :disabled="appearanceSaving"
         />
       </template>
     </ProfnastilMaterialTable>

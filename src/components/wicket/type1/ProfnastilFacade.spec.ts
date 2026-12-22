@@ -201,6 +201,38 @@ describe('ProfnastilFacade color contract', () => {
     wrapper.unmount()
   })
 
+  it('retains the color from the current material palette despite a late response for the previous row', async () => {
+    const row = { id: 7, name: 'Профнастил', material: 'С-8', thickness: '0.5', typeOfCoating: 'Полиэстер' }
+    apiMocks.getProfnastilTable.mockResolvedValue({
+      table: [row, { ...row, id: 9, material: 'С-9' }, { ...row, id: 10, material: 'С-10' }],
+      pagination: { page: 1, pageSize: 100, totalCount: 3, pageCount: 1 },
+    })
+    let resolvePrevious!: (palette: { colors: [] }) => void
+    apiMocks.getProfnastilColors.mockImplementation(async (_model, id) => {
+      if (id === 9) return new Promise(resolve => { resolvePrevious = resolve })
+      return { colors: [{ id: 8, name: id === 10 ? 'Новая подпись цвета' : 'RAL 8017' }] }
+    })
+    const wrapper = mountFacade()
+    await flushPromises()
+    const selectRow = async (label: string) => {
+      await wrapper.findAll('tbody tr').find(tr => tr.text().includes(label))!.get('input[type="checkbox"]').setValue(true)
+      await flushPromises()
+    }
+    await selectRow('С-8')
+    await wrapper.get('select').setValue('8')
+    await selectRow('С-9')
+    await selectRow('С-10')
+    resolvePrevious({ colors: [] })
+    await flushPromises()
+
+    expect(wrapper.get('select').element).toHaveProperty('value', '8')
+    await wrapper.findAll('button').find(button => button.text() === 'Далее')!.trigger('click')
+    await flushPromises()
+    expect(apiMocks.saveWicketData).toHaveBeenLastCalledWith(expect.objectContaining({
+      idFacade: 10, colorFacadeId: 8, colorFacade: 'Новая подпись цвета',
+    }))
+  })
+
   it('uses the shared required filling color rule', () => {
     expect(form).toContain("import { hasRequiredFillingColor } from '../shared/fillingColorValidation'")
     expect(form).toContain('hasRequiredFillingColor(selectedColorId.value, selectedColor.value?.name')

@@ -271,7 +271,7 @@ describe('SidingYard', () => {
     })
   })
 
-  it('clears only yard appearance when its siding product changes', async () => {
+  it('keeps the yard color when the new siding palette contains it', async () => {
     const wrapper = mountYard()
     await flushPromises()
     await wrapper.get('tbody input[type="checkbox"]').setValue(true)
@@ -291,9 +291,7 @@ describe('SidingYard', () => {
     await flushPromises()
 
     expect(apiMocks.saveWicketData).not.toHaveBeenCalled()
-    expect((wrapper.get('[data-label="Далее"]').element as HTMLButtonElement).disabled).toBe(true)
-    await wrapper.get('[data-testid="appearance-color"]').setValue('9')
-    await flushPromises()
+    expect(wrapper.get('[data-testid="appearance-color"]').element).toHaveProperty('value', '9')
     await wrapper.get('[data-label="Далее"]').trigger('click')
     await flushPromises()
     expect(apiMocks.saveWicketData).toHaveBeenLastCalledWith(expect.objectContaining({ colorYardId: 9 }))

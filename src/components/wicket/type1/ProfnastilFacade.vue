@@ -109,6 +109,12 @@ async function loadColors() {
     const result = await getProfnastilColors(calc.modelId.value, materialId)
     if (!current()) return
     colors.value = result.colors
+    const retained = result.colors.find(color => color.id === selectedColorId.value)
+    selectedColorId.value = retained?.id ?? null
+    colorSelection.id.value = retained?.id ?? null
+    colorSelection.name.value = retained?.name ?? ''
+    colorSelection.hex.value = retained?.hex ?? ''
+    colorSelection.image.value = retained?.image ?? ''
   } catch (e) {
     if (!current()) return
     console.warn('getProfnastilColors недоступен:', e)
@@ -236,11 +242,6 @@ function selectRow(row: ProfnastilRow): void {
   selectedRow.value = row
   selectedId.value = String(row.id)
   appearanceSaveFailed.value = false
-  colorSelection.id.value = null
-  colorSelection.name.value = ''
-  colorSelection.hex.value = ''
-  colorSelection.image.value = ''
-  selectedColorId.value = null
 }
 
 async function validateStep(): Promise<boolean> {

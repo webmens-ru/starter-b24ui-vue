@@ -221,10 +221,6 @@ function selectRow(row: SidingRow): void {
   selectedRow.value = row
   selectedId.value = String(row.id)
   appearanceSaveFailed.value = false
-  colorSelection.id.value = null
-  colorSelection.name.value = ''
-  colorSelection.hex.value = ''
-  colorSelection.image.value = ''
 }
 
 function isSelected(row: SidingRow) {
@@ -378,6 +374,7 @@ const displayedRows = computed(() => {
                   side="yard"
                   full-width
                   :color-selection="colorSelection"
+                  reconcile-color-on-load
                   :disabled="appearanceSaving"
                 />
               </td>

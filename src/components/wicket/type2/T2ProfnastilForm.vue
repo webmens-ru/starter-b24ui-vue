@@ -219,7 +219,9 @@ async function loadPalette(): Promise<void> {
   options.value.colors = []
   try {
     const result = await getProfnastilColors(calc.modelId.value, materialId)
-    if (current()) options.value.colors = result.colors
+    if (!current()) return
+    options.value.colors = result.colors
+    if (props.tableMode && materialId !== undefined && selectionEditedLocally.value) await onColorChange()
   } catch {
     if (current()) loadError.value = 'Не удалось загрузить палитру материала.'
   } finally {
@@ -360,7 +362,7 @@ const tableSelection = computed<ProfnastilRow | null>(() => {
 function resetTableSelection(): void {
   selectionEdited.value = true
   setDrawingProfile(null)
-  clearColor()
+  if (!hasColorId.value) clearColor()
   applyManufacturer(null, null)
   if (isFacade.value) local.idFacade.value = ''
   else local.idYard.value = ''

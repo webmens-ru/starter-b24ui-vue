@@ -285,6 +285,9 @@ describe('SidingFacade', () => {
     apiMocks.saveWicketData.mockClear()
     apiMocks.recalculate.mockClear()
 
+    apiMocks.getFillingAppearanceOptions.mockResolvedValueOnce({
+      manufacturers: [], colors: [{ id: 9, name: 'RAL 9003' }],
+    })
     await wrapper.findAll('tbody input[type="checkbox"]')[1]!.setValue(true)
     await flushPromises()
 
@@ -296,6 +299,20 @@ describe('SidingFacade', () => {
     await flushPromises()
     expect(apiMocks.saveWicketData).toHaveBeenLastCalledWith(expect.objectContaining({ colorFacadeId: 9 }))
     expect(wrapper.emitted('next')).toHaveLength(2)
+  })
+
+  it('retains the color ID when the new siding row offers it', async () => {
+    const wrapper = mountFacade()
+    await flushPromises()
+    await wrapper.get('tbody input[type="checkbox"]').setValue(true)
+    await flushPromises()
+    await wrapper.get('[data-testid="appearance-color"]').setValue('8')
+    await wrapper.findAll('tbody input[type="checkbox"]')[1]!.setValue(true)
+    await flushPromises()
+    expect(wrapper.get('[data-testid="appearance-color"]').element).toHaveProperty('value', '8')
+    await wrapper.get('[data-label="Далее"]').trigger('click')
+    await flushPromises()
+    expect(apiMocks.saveWicketData).toHaveBeenLastCalledWith(expect.objectContaining({ colorFacadeId: 8 }))
   })
 
   it('exposes the same color guard to wizard menu navigation', async () => {
