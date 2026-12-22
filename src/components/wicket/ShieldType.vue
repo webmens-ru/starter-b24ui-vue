@@ -17,6 +17,7 @@ import { createStepLeaveAttempt } from './stepLeaveAttempt'
 interface GrilleNetItem {
   id: number
   model: string
+  title?: string
   imageUrl: string | null
   sizeA: number
   sizeB: number
@@ -667,10 +668,10 @@ onMounted(async () => {
                 <div class="card-content">
                   <img
                     :src="net.imageUrl || PLACEHOLDER_IMAGE"
-                    :alt="net.model"
+                    :alt="net.title || net.model"
                     class="w-full h-[100px] object-contain mb-2 bg-gray-100 rounded"
                   />
-                  <span class="block text-sm font-semibold text-center">{{ net.model }}</span>
+                  <span class="block text-sm font-semibold text-center">{{ net.title || net.model }}</span>
                   <span class="block text-sm text-gray-600 text-center">Ширина {{ formatMillimeters(net.sizeA) }} мм</span>
                 </div>
               </div>
@@ -744,10 +745,10 @@ onMounted(async () => {
                 <div class="card-content">
                   <img
                     :src="net.imageUrl || PLACEHOLDER_IMAGE"
-                    :alt="net.model"
+                    :alt="net.title || net.model"
                     class="w-full h-[100px] object-contain mb-2 bg-gray-100 rounded"
                   />
-                  <span class="block text-sm font-semibold text-center">{{ net.model }}</span>
+                  <span class="block text-sm font-semibold text-center">{{ net.title || net.model }}</span>
                   <span class="block text-sm text-gray-600 text-center">Ширина {{ formatMillimeters(net.sizeA) }} мм</span>
                 </div>
               </div>
@@ -821,10 +822,10 @@ onMounted(async () => {
                 <div class="card-content">
                   <img
                     :src="net.imageUrl || PLACEHOLDER_IMAGE"
-                    :alt="net.model"
+                    :alt="net.title || net.model"
                     class="w-full h-[100px] object-contain mb-2 bg-gray-100 rounded"
                   />
-                  <span class="block text-sm font-semibold text-center">{{ net.model }}</span>
+                  <span class="block text-sm font-semibold text-center">{{ net.title || net.model }}</span>
                   <span class="block text-sm text-gray-600 text-center">Ширина {{ formatMillimeters(net.sizeA) }} мм</span>
                 </div>
               </div>

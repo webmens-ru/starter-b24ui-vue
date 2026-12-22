@@ -636,7 +636,7 @@ export async function getNets(): ReturnType<typeof getNetsByWidth> {
 
 /** Сетки по ширине (sizeA) — для выбора карточкой. */
 export async function getNetsByWidth(sizeA: number | string): Promise<{
-  items: Array<{ id: number; model: string; imageUrl: string | null; sizeA: number; sizeB: number; thickness: number; price: number }>
+  items: Array<{ id: number; model: string; title?: string; imageUrl: string | null; sizeA: number; sizeB: number; thickness: number; price: number }>
 }> {
   if (isMock) return mockGetNetsByWidth(sizeA)
   const { data } = await api.get('/api/dict/net/get-by-width', { params: { sizeA } })
