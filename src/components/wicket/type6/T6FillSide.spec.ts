@@ -31,6 +31,31 @@ it('initializes a fresh draft with fixed horizontal street-side filling', async 
  wrapper.unmount()
 })
 
+it('shows only the fixed direction for either provider and hides the entire block without filling', async () => {
+  const calc = useCalculation()
+  calc.fillSide.value = 1
+  calc.providesMaterial.value = 'manufacturer'
+  calc.materialFacadeGlob.value = 'louver'
+  const wrapper = mount(Component, {
+    global: { stubs: { B24Button: { props: ['label'], template: '<button>{{ label }}</button>' } } },
+  })
+
+  for (const provider of ['manufacturer', 'none', 'customer']) {
+    await wrapper.get(`input[name="providesMaterial"][value="${provider}"]`).setValue(true)
+    const options = wrapper.findAll<HTMLInputElement>('input[name="fillingOrientation"]')
+    expect(options).toHaveLength(provider === 'none' ? 0 : 1)
+    if (provider === 'none') {
+      expect(wrapper.text()).not.toContain('Расположение полотна')
+    } else {
+      expect(options[0]!.element.checked).toBe(true)
+      expect(options[0]!.element.value).toBe('horizontal')
+      expect(wrapper.text()).not.toContain('Вертикально')
+    }
+  }
+  expect(saveWicketData).not.toHaveBeenCalled()
+  wrapper.unmount()
+})
+
 it('restores a failed no-filling confirmation and applies it only after retry', async () => {
   sessionStorage.clear()
   const calc = useCalculation()

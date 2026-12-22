@@ -20,7 +20,7 @@ const form = props.selection
 const showCustomerFillingNote = computed(() => form.providesMaterial.value === 'customer'
   && isFillingSideCount(form.fillSide.value) && form.fillSide.value !== 0)
 const customerFillingNoteMissing = computed(() => showCustomerFillingNote.value && !form.customerFillingNote.value.trim())
-const showOrientation = computed(() => String(calc.modelId.value) !== '6' || form.fillSide.value === 0)
+const showOrientation = computed(() => String(calc.modelId.value) !== '6')
 
 function selectOrientation(orientation: FillingOrientation): void {
   form.raspolozheniyePolotna.value = orientation
