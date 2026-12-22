@@ -8,6 +8,7 @@ import LouverMaterialTable from '../shared/LouverMaterialTable.vue'
 import ColorSelectMenu from '../shared/ColorSelectMenu.vue'
 const props = defineProps<{ stage: 'material' | 'layout' }>()
 const emit = defineEmits<{ (e: 'next'): void; (e: 'back'): void; (e: 'recover', target: 'material' | 'size'): void }>()
+const WHOLE_HOUSE_LAMELLAS_DO_NOT_FIT = 1001
 const calc = useCalculation()
 const materials = ref<LouverMaterial[]>([])
 const materialId = ref<number | ''>('')
@@ -71,7 +72,15 @@ async function previewManual(): Promise<void> {
   if (!isCurrent() || token !== revision) return
   manualOption.value = result.options.find(item => item.houseOptionCode === `manual_${edgeSide.value}`) ?? null
   if (!manualOption.value) error.value = 'Нет допустимой раскладки для указанных значений.'
- } catch (e) { if (isCurrent() && token === revision) error.value = message(e) }
+ } catch (e) {
+  if (isCurrent() && token === revision) {
+   const code = (e as { response?: { data?: { code?: number } } })?.response?.data?.code
+   error.value = message(e)
+   if (code === WHOLE_HOUSE_LAMELLAS_DO_NOT_FIT && options.value.length > 0) {
+    error.value += ' Можно также выбрать предложенную раскладку.'
+   }
+  }
+ }
  finally { if (isCurrent() && token === revision) validatingManual.value = false }
 }
 const error = ref('')
@@ -400,6 +409,10 @@ onMounted(async () => {
      </div>
     </div>
     <div data-test="manual-fields" class="flex flex-col gap-3">
+     <label class="flex flex-col gap-1">
+      <span class="wicket-field-heading">Количество ламелей, шт</span>
+      <input class="w-full rounded border border-gray-300 bg-gray-100 text-gray-700 px-3 py-2" data-test="lamella-count" :value="(matchingProposal ?? manualOption ?? layout)?.lamellaCount ?? '—'" readonly />
+     </label>
      <label class="flex flex-col gap-1"><span class="wicket-field-heading">Положение крайнего шага</span> <select class="w-full rounded border border-gray-300 bg-white px-3 py-2" data-test="edge-side" v-model="edgeSide" :disabled="busy" @change="editManual"><option value="top">Вверху</option><option value="bottom">Внизу</option></select></label>
      <label class="flex flex-col gap-1"><span class="wicket-field-heading">Верхний отступ, мм</span> <input class="w-full rounded border border-gray-300 bg-white px-3 py-2" data-test="top-gap" :aria-invalid="draftEdited && manualFieldErrors.top" :class="{ '!border-red-600 text-red-700': draftEdited && manualFieldErrors.top }" v-model.number="top" type="number" step="1" min="0" :max="material.topProfileHeight" :placeholder="topGapRange" :disabled="busy" @input="editManual" /> <span v-if="draftEdited && manualFieldErrors.top" role="alert" class="block text-sm text-red-700">{{ topGapRange ? `Допустимый диапазон: ${topGapRange}` : 'Введите неотрицательное значение' }}</span></label>
      <template v-for="field in edgeSide === 'top' ? ['edge', 'nominal'] : ['nominal', 'edge']" :key="field">
