@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import { computed, onMounted, onBeforeUnmount, ref } from 'vue'
+import { computed, onMounted, onBeforeUnmount, reactive, ref } from 'vue'
 import { useWicketDrawingPreview } from '../drawing/wicketDrawingPreview'
 import { useWicketStepDraft } from '../wicketStepDraft'
+import { formatMillimeters, millimeterInputValue, unchangedMillimeters } from '../../../app/millimeterPresentation'
 import { useCalculation } from '../../../composables/useCalculation'
 import { getLouverCatalog, getLouverLayout, saveWicketData, recalculate, type LouverMaterial, type LouverLayoutOption } from '../../../app/api/wicket'
 import LouverMaterialTable from '../shared/LouverMaterialTable.vue'
@@ -22,6 +23,7 @@ const manualOption = ref<LouverLayoutOption | null>(null)
 const draftEdited = ref(false)
 const validatingManual = ref(false)
 const edgeStep = ref<number | string>('')
+const exact = reactive({ bottom: bottom.value, top: top.value, edge: undefined as number | undefined })
 const edgeSide = ref<'top' | 'bottom'>('bottom')
 const matchingProposal = computed(() => options.value.find(item =>
  item.bottomGap === bottom.value && item.topGap === top.value
@@ -38,8 +40,18 @@ function invalidateDraft(): void {
  error.value = ''
  validatingManual.value = false
 }
-function editManual(): void {
- void previewManual()
+function editDimension(field: 'bottom' | 'top' | 'edge', event: Event): void {
+ const input = event.target as HTMLInputElement
+ const value = input.valueAsNumber
+ if (field === 'bottom') bottom.value = value
+ else if (field === 'top') top.value = value
+ else edgeStep.value = input.value === '' ? '' : value
+ if (house.value) void previewManual()
+}
+
+function validDimension(value: number | string, reference: number | undefined, min: number, max: number): boolean {
+ return typeof value === 'number' && value >= min && value <= max
+  && (Number.isInteger(value) || unchangedMillimeters(value, reference))
 }
 function fillDraft(item: LouverLayoutOption): void {
  validatingManual.value = false
@@ -48,13 +60,19 @@ function fillDraft(item: LouverLayoutOption): void {
  top.value = item.topGap
  edgeStep.value = item.edgeStep ?? material.value?.installationStep ?? ''
  edgeSide.value = item.edgeStepSide ?? 'bottom'
+ exact.bottom = bottom.value
+ exact.top = top.value
+ exact.edge = typeof edgeStep.value === 'number' ? edgeStep.value : undefined
 }
-const topGapRange = computed(() => material.value?.topProfileHeight == null ? undefined : `0–${material.value.topProfileHeight} мм`)
+const topGapRange = computed(() => material.value?.topProfileHeight == null ? undefined : `0–${formatMillimeters(material.value.topProfileHeight)} мм`)
 const manualFieldErrors = computed(() => ({
- bottom: !Number.isInteger(bottom.value) || bottom.value < 2 || bottom.value > 10,
- top: !Number.isFinite(top.value) || top.value < 0 || Math.abs(top.value - Math.round(top.value * 100) / 100) > 1e-8 || material.value?.topProfileHeight != null && top.value > material.value.topProfileHeight,
- step: edgeStep.value === '' || !Number.isFinite(Number(edgeStep.value)) || Number(edgeStep.value) < (material.value?.minInstallationStep ?? 0) || Number(edgeStep.value) > (material.value?.installationStep ?? 0),
+ bottom: !validDimension(bottom.value, exact.bottom, 2, 10),
+ top: !validDimension(top.value, exact.top, 0, material.value?.topProfileHeight ?? Infinity),
+ step: !validDimension(edgeStep.value, exact.edge, material.value?.minInstallationStep ?? 0, material.value?.installationStep ?? 0),
 }))
+const plankenOffsetsValid = computed(() =>
+ validDimension(bottom.value, exact.bottom, 2, 30) && validDimension(top.value, exact.top, 0, 30),
+)
 async function previewManual(): Promise<void> {
  if (busy.value || !isCurrent() || !house.value || !material.value) return
  invalidateDraft()
@@ -62,7 +80,7 @@ async function previewManual(): Promise<void> {
  if (proposal) return
  const token = revision
  const step = Number(edgeStep.value)
- if (!Number.isInteger(bottom.value) || bottom.value < 2 || bottom.value > 10 || !Number.isFinite(top.value) || top.value < 0 || Math.abs(top.value - Math.round(top.value * 100) / 100) > 1e-8 || (material.value.topProfileHeight != null && top.value > material.value.topProfileHeight) || edgeStep.value === '' || !Number.isFinite(step) || step < (material.value.minInstallationStep ?? 0) || step > material.value.installationStep) {
+ if (Object.values(manualFieldErrors.value).some(Boolean)) {
   error.value = 'Проверьте отступы и крайний шаг в допустимых пределах.'
   return
  }
@@ -126,7 +144,7 @@ useWicketDrawingPreview(() => {
   colorFacadeImage: sameAppearance ? calc.colorFacadeImage.value : '',
  }
 })
-const ready = computed(() => legacyReadOnly.value || !busy.value && !error.value && (house.value && props.stage === 'material' || !!layout.value) && !!material.value?.colors.some(item => item.id === Number(colorId.value)))
+const ready = computed(() => legacyReadOnly.value || !busy.value && !error.value && (material.value?.layoutCode !== 'planken' || plankenOffsetsValid.value) && (house.value && props.stage === 'material' || !!layout.value) && !!material.value?.colors.some(item => item.id === Number(colorId.value)))
 const valid = computed(() => ready.value && (legacyReadOnly.value || persisted.value))
 let leavingBack = false
 function back(): void {
@@ -157,14 +175,14 @@ function recover(target: 'material' | 'size'): void {
  emit('recover', target)
 }
 function houseProposalRows(item: LouverLayoutOption, installationStep: number) {
- const edge = item.edgeStep == null ? [] : [[`Крайний шаг ${item.edgeStepSide === 'top' ? 'сверху' : 'снизу'}`, `${item.edgeStep} мм`]]
+ const edge = item.edgeStep == null ? [] : [[`Крайний шаг ${item.edgeStepSide === 'top' ? 'сверху' : 'снизу'}`, `${formatMillimeters(item.edgeStep)} мм`]]
  return [
   ['Количество ламелей', `${item.lamellaCount} шт`],
-  ['Верхний отступ', `${item.topGap} мм`],
+  ['Верхний отступ', `${formatMillimeters(item.topGap)} мм`],
   ...(item.edgeStepSide === 'top' ? edge : []),
-  ['Шаг между ламелями', `${installationStep} мм`],
+  ['Шаг между ламелями', `${formatMillimeters(installationStep)} мм`],
   ...(item.edgeStepSide !== 'top' ? edge : []),
-  ['Нижний отступ', `${item.bottomGap} мм`],
+  ['Нижний отступ', `${formatMillimeters(item.bottomGap)} мм`],
  ]
 }
 function accept(item: LouverLayoutOption): void {
@@ -186,7 +204,9 @@ defineExpose({ validateBeforeLeave, canRecoverLouverLayout: () => house.value &&
 function selectMaterial(selected: LouverMaterial): void {
  if (busy.value || Number(materialId.value) === selected.id) return
  materialId.value = selected.id
- bottom.value = 2; top.value = 0
+ bottom.value = exact.bottom = 2
+ top.value = exact.top = 0
+ exact.edge = undefined
  void changeMaterial()
 }
 const colorItems = computed(() => (material.value?.colors ?? []).map(color => ({ id: color.id, label: color.name, hex: color.hex })))
@@ -214,6 +234,10 @@ async function refreshLayout(restore = false) {
   return
  }
  if (material.value.layoutCode === 'classic') { bottom.value = 2; top.value = 0 }
+ if (material.value.layoutCode === 'planken' && !plankenOffsetsValid.value) {
+  error.value = 'Введите целые отступы: нижний 2–30 мм, верхний 0–30 мм.'
+  return
+ }
  if (!Number.isFinite(bottom.value) || bottom.value < 2 || bottom.value > (house.value ? 10 : 30) || !Number.isFinite(top.value) || top.value < 0 || top.value > (house.value ? 10000 : 30)) {
   error.value = 'Нижний отступ: 2–30 мм; верхний отступ: 0–30 мм'; return
  }
@@ -225,7 +249,7 @@ async function refreshLayout(restore = false) {
   if (house.value) {
    const saved = restore && !calc.fillingNeedsRecalculation.value && [...result.options, ...(result.selectedOption ? [result.selectedOption] : [])].find(item => item.houseOptionCode === calc.louverHouseOptionCode.value && item.lamellaCount === calc.louverLamellaCount.value && item.bottomGap === bottom.value && item.topGap === top.value)
    if (saved) { fillDraft(saved); if (saved.houseOptionCode?.startsWith('manual_')) manualOption.value = saved }
-   else edgeStep.value = material.value.installationStep
+   else edgeStep.value = exact.edge = material.value.installationStep
    houseCode.value = saved ? saved.houseOptionCode ?? null : null
    count.value = saved ? saved.lamellaCount : ''
    persisted.value = !!saved && !!material.value.colors.some(item => item.id === Number(colorId.value))
@@ -253,7 +277,7 @@ async function persist(token?: number) {
  const chosen = layout.value
  const color = selected?.colors.find(item => item.id === Number(colorId.value))
  const pendingHouse = house.value && props.stage === 'material'
- if (!selected || (!chosen && !pendingHouse) || !color) return
+ if (!selected || (!chosen && !pendingHouse) || !color || (selected.layoutCode === 'planken' && !plankenOffsetsValid.value)) return
  busy.value = true
  saveInFlight = true
  const values = draft.snapshot()
@@ -284,8 +308,8 @@ async function persist(token?: number) {
   calc.fillSide.value = 1
   calc.materialFacadeGlob.value = 'louver'
   calc.raspolozheniyePolotna.value = 'horizontal'
-  calc.louverBottomGap.value = bottomOffset
-  calc.louverTopGap.value = topOffset
+  calc.louverBottomGap.value = exact.bottom = bottomOffset
+  calc.louverTopGap.value = exact.top = topOffset
   calc.louverLamellaCount.value = pendingHouse ? null : chosen!.lamellaCount
   calc.louverHouseOptionCode.value = house.value && !pendingHouse ? houseCode.value : null
   calc.updateOrCreateBlock('fillingFacade', [
@@ -299,7 +323,7 @@ async function persist(token?: number) {
    ...(chosen && (selected.layoutCode === 'planken' || selected.layoutCode === 'house') ? [
     { paramCode: 'louverBottomGap', name: 'Нижний отступ, мм', value: String(bottomOffset) },
     { paramCode: 'louverTopGap', name: 'Верхний отступ, мм', value: String(topOffset) },
-    ...(selected.layoutCode === 'planken' ? [{ paramCode: 'louverGap', name: 'Зазор между ламелями, мм', value: String(Number(chosen.gap.toFixed(2))) }] : [{ paramCode: 'louverStep', name: 'Шаг, мм', value: String(selected.installationStep) }]),
+    ...(selected.layoutCode === 'planken' ? [{ paramCode: 'louverGap', name: 'Зазор между ламелями, мм', value: String(chosen.gap) }] : [{ paramCode: 'louverStep', name: 'Шаг, мм', value: String(selected.installationStep) }]),
    ] : []),
    ...(chosen?.edgeStep != null ? [
     { paramCode: 'louverEdgeStep', name: 'Крайний шаг, мм', value: String(chosen.edgeStep) },
@@ -387,8 +411,8 @@ onMounted(async () => {
   </template>
   <template v-else-if="material">
    <template v-if="material.layoutCode === 'planken'">
-    <label class="flex flex-col gap-1"><span class="wicket-field-heading">Нижний отступ, мм</span> <input data-test="bottom-gap" :disabled="busy" v-model.number="bottom" class="w-full rounded border border-gray-300 bg-white px-3 py-2" type="number" min="2" max="30" @change="refreshLayout()" /></label>
-    <label class="flex flex-col gap-1"><span class="wicket-field-heading">Верхний отступ, мм</span> <input data-test="top-gap" :disabled="busy" v-model.number="top" class="w-full rounded border border-gray-300 bg-white px-3 py-2" type="number" min="0" max="30" @change="refreshLayout()" /></label>
+    <label class="flex flex-col gap-1"><span class="wicket-field-heading">Нижний отступ, мм</span> <input data-test="bottom-gap" :disabled="busy" @input="editDimension('bottom', $event)" :value="millimeterInputValue(bottom, exact.bottom)" inputmode="numeric" class="w-full rounded border border-gray-300 bg-white px-3 py-2" type="number" min="2" max="30" step="1" @change="refreshLayout()" /></label>
+    <label class="flex flex-col gap-1"><span class="wicket-field-heading">Верхний отступ, мм</span> <input data-test="top-gap" :disabled="busy" @input="editDimension('top', $event)" :value="millimeterInputValue(top, exact.top)" inputmode="numeric" class="w-full rounded border border-gray-300 bg-white px-3 py-2" type="number" min="0" max="30" step="1" @change="refreshLayout()" /></label>
    </template>
    <p v-else-if="material.layoutCode === 'classic'">Нижний зазор 2 мм</p>
    <template v-if="house">
@@ -413,28 +437,31 @@ onMounted(async () => {
       <span class="wicket-field-heading">Количество ламелей, шт</span>
       <input class="w-full rounded border border-gray-300 bg-gray-100 text-gray-700 px-3 py-2" data-test="lamella-count" :value="(matchingProposal ?? manualOption ?? layout)?.lamellaCount ?? '—'" readonly />
      </label>
-     <label class="flex flex-col gap-1"><span class="wicket-field-heading">Положение крайнего шага</span> <select class="w-full rounded border border-gray-300 bg-white px-3 py-2" data-test="edge-side" v-model="edgeSide" :disabled="busy" @change="editManual"><option value="top">Вверху</option><option value="bottom">Внизу</option></select></label>
-     <label class="flex flex-col gap-1"><span class="wicket-field-heading">Верхний отступ, мм</span> <input class="w-full rounded border border-gray-300 bg-white px-3 py-2" data-test="top-gap" :aria-invalid="draftEdited && manualFieldErrors.top" :class="{ '!border-red-600 text-red-700': draftEdited && manualFieldErrors.top }" v-model.number="top" type="number" step="1" min="0" :max="material.topProfileHeight" :placeholder="topGapRange" :disabled="busy" @input="editManual" /> <span v-if="draftEdited && manualFieldErrors.top" role="alert" class="block text-sm text-red-700">{{ topGapRange ? `Допустимый диапазон: ${topGapRange}` : 'Введите неотрицательное значение' }}</span></label>
+     <label class="flex flex-col gap-1"><span class="wicket-field-heading">Положение крайнего шага</span> <select class="w-full rounded border border-gray-300 bg-white px-3 py-2" data-test="edge-side" v-model="edgeSide" :disabled="busy" @change="previewManual()"><option value="top">Вверху</option><option value="bottom">Внизу</option></select></label>
+     <label class="flex flex-col gap-1"><span class="wicket-field-heading">Верхний отступ, мм</span> <input class="w-full rounded border border-gray-300 bg-white px-3 py-2" data-test="top-gap" :aria-invalid="draftEdited && manualFieldErrors.top" :class="{ '!border-red-600 text-red-700': draftEdited && manualFieldErrors.top }" :value="millimeterInputValue(top, exact.top)" inputmode="numeric" type="number" step="1" min="0" :max="material.topProfileHeight" :placeholder="topGapRange" :disabled="busy" @input="editDimension('top', $event)" /> <span v-if="draftEdited && manualFieldErrors.top" role="alert" class="block text-sm text-red-700">{{ topGapRange ? `Введите целое число в диапазоне ${topGapRange}` : 'Введите целое неотрицательное число' }}</span></label>
      <template v-for="field in edgeSide === 'top' ? ['edge', 'nominal'] : ['nominal', 'edge']" :key="field">
       <label v-if="field === 'edge'" class="flex flex-col gap-1">
        <span class="wicket-field-heading">Крайний шаг {{ edgeSide === 'top' ? 'сверху' : 'снизу' }}, мм</span>
-       <input v-model.number="edgeStep" class="w-full rounded border border-gray-300 bg-white px-3 py-2"
+       <input :value="millimeterInputValue(edgeStep, exact.edge)" inputmode="numeric" class="w-full rounded border border-gray-300 bg-white px-3 py-2"
               data-test="edge-step" type="number" step="1" :min="material.minInstallationStep" :max="material.installationStep"
               aria-describedby="louver-edge-step-range" :aria-invalid="draftEdited && manualFieldErrors.step"
               :class="{ '!border-red-600 text-red-700': draftEdited && manualFieldErrors.step }"
-              :disabled="busy" @input="editManual" />
+              :disabled="busy" @input="editDimension('edge', $event)" />
        <span id="louver-edge-step-range" class="block text-sm"
              :class="draftEdited && manualFieldErrors.step ? 'text-red-700' : 'text-gray-600'"
              :role="draftEdited && manualFieldErrors.step ? 'alert' : undefined">
-        Допустимый диапазон: {{ material.minInstallationStep }}–{{ material.installationStep }} мм
+        Допустимый диапазон: {{ formatMillimeters(material.minInstallationStep) }}–{{ formatMillimeters(material.installationStep) }} мм
+        <template v-if="draftEdited && manualFieldErrors.step && typeof edgeStep === 'number' && !Number.isInteger(edgeStep)">
+          Введите целое число.
+        </template>
        </span>
       </label>
       <label v-else class="flex flex-col gap-1">
        <span class="wicket-field-heading">Шаг между ламелями, мм</span>
-       <input class="w-full rounded border border-gray-300 bg-gray-100 text-gray-700 px-3 py-2" data-test="nominal-step" :value="material.installationStep" readonly />
+       <input class="w-full rounded border border-gray-300 bg-gray-100 text-gray-700 px-3 py-2" data-test="nominal-step" :value="formatMillimeters(material.installationStep)" readonly />
       </label>
      </template>
-     <label class="flex flex-col gap-1"><span class="wicket-field-heading">Нижний отступ, мм</span> <input class="w-full rounded border border-gray-300 bg-white px-3 py-2" data-test="bottom-gap" :aria-invalid="draftEdited && manualFieldErrors.bottom" :class="{ '!border-red-600 text-red-700': draftEdited && manualFieldErrors.bottom }" v-model.number="bottom" type="number" min="2" max="10" placeholder="2–10 мм" step="1" :disabled="busy" @input="editManual" /> <span v-if="draftEdited && manualFieldErrors.bottom" role="alert" class="block text-sm text-red-700">Введите целое число от 2 до 10 мм</span></label>
+     <label class="flex flex-col gap-1"><span class="wicket-field-heading">Нижний отступ, мм</span> <input class="w-full rounded border border-gray-300 bg-white px-3 py-2" data-test="bottom-gap" :aria-invalid="draftEdited && manualFieldErrors.bottom" :class="{ '!border-red-600 text-red-700': draftEdited && manualFieldErrors.bottom }" :value="millimeterInputValue(bottom, exact.bottom)" inputmode="numeric" type="number" min="2" max="10" placeholder="2–10 мм" step="1" :disabled="busy" @input="editDimension('bottom', $event)" /> <span v-if="draftEdited && manualFieldErrors.bottom" role="alert" class="block text-sm text-red-700">Введите целое число от 2 до 10 мм</span></label>
      <p v-if="validatingManual" role="status">Проверка раскладки…</p>
     </div>
     <div v-if="!busy && !error && !draftEdited && !options.length">
@@ -445,7 +472,7 @@ onMounted(async () => {
    </template>
    <label v-else-if="options.length" class="flex flex-col gap-1">Раскладка
     <select data-test="layout" v-model.number="count" class="w-full rounded border border-gray-300 bg-white px-3 py-2" :disabled="busy" @change="persisted = false; error = ''">
-     <option v-for="item in options" :key="item.lamellaCount" :value="item.lamellaCount">{{ item.lamellaCount }} ламелей · {{ material.layoutCode === 'classic' ? 'шаг' : 'зазор' }} {{ Number((material.layoutCode === 'classic' ? material.installationStep : item.gap).toFixed(2)) }} мм{{ item.notRecommended ? ' (не рекомендуется)' : '' }}</option>
+     <option v-for="item in options" :key="item.lamellaCount" :value="item.lamellaCount">{{ item.lamellaCount }} ламелей · {{ material.layoutCode === 'classic' ? 'шаг' : 'зазор' }} {{ formatMillimeters(material.layoutCode === 'classic' ? material.installationStep : item.gap) }} мм{{ item.notRecommended ? ' (не рекомендуется)' : '' }}</option>
     </select>
    </label>
    <p v-if="!house && layout?.note">{{ layout.note }}</p>

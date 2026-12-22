@@ -60,6 +60,39 @@ it('restores layout on its own page without a material or color chooser', async 
  expect(wrapper.emitted('next')).toHaveLength(1)
  wrapper.unmount()
 })
+it('displays fractional planken values in whole millimeters and rejects a new fractional offset', async () => {
+ savedSelection()
+ useCalculation().louverTopGap.value = 3.6
+ const wrapper = mountForm('layout'); await flushPromises()
+ expect(wrapper.get('[data-test="top-gap"]').element).toHaveProperty('value', '4')
+ expect(wrapper.get('[data-test="layout"]').text()).toContain('зазор 12 мм')
+ expect(getLouverLayout).toHaveBeenLastCalledWith(expect.objectContaining({ louverTopGap: 3.6 }))
+ vi.mocked(getLouverLayout).mockClear()
+ await wrapper.get('[data-test="bottom-gap"]').setValue('7.4'); await flushPromises()
+ expect(getLouverLayout).not.toHaveBeenCalled()
+ expect(await wrapper.vm.validateBeforeLeave()).toBe(false)
+ wrapper.unmount()
+})
+
+it('preserves fractional values from a house proposal and rejects a new fractional edge step', async () => {
+ savedSelection()
+ vi.mocked(getLouverCatalog).mockResolvedValue({ materials: [{ ...material, layoutCode: 'house', minInstallationStep: 65 }] })
+ const proposed = { ...option, houseOptionCode: 'edge_top', topGap: 5.48, edgeStep: 70.53, edgeStepSide: 'top' as const }
+ vi.mocked(getLouverLayout).mockResolvedValue({ options: [proposed], selectedCount: 17 })
+ const wrapper = mountForm('layout'); await flushPromises()
+ expect(wrapper.get('[data-test="house-proposals"]').text()).toContain('Крайний шаг сверху71 мм')
+ await wrapper.get('[data-test="accept-edge_top"]').trigger('click'); await flushPromises()
+ expect(wrapper.get('[data-test="edge-step"]').element).toHaveProperty('value', '71')
+ await next(wrapper)
+ expect(saveWicketData).toHaveBeenLastCalledWith(expect.objectContaining({ louverHouseOptionCode: 'edge_top', louverTopGap: 5.48 }))
+ expect(useCalculation().louverTopGap.value).toBe(5.48)
+ vi.mocked(getLouverLayout).mockClear()
+ await wrapper.get('[data-test="edge-step"]').setValue('72.4'); await flushPromises()
+ expect(getLouverLayout).not.toHaveBeenCalled()
+ expect(wrapper.get('[data-test="edge-step"]').attributes('aria-invalid')).toBe('true')
+ wrapper.unmount()
+})
+
 it('saves a new count after geometry invalidated the old layout when advancing', async () => {
  savedSelection(); useCalculation().louverLamellaCount.value = null
  const wrapper = mountForm('layout'); await flushPromises()

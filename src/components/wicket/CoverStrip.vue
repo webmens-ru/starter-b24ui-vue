@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { formatMillimeters } from '../../app/millimeterPresentation'
 import { useWicketStepDraft } from './wicketStepDraft'
 import './shared/catalogTable.css'
 import ColorSelectMenu from './shared/ColorSelectMenu.vue'
@@ -279,7 +280,7 @@ onMounted(async () => {
         <B24Button label="Добавить нащельник" color="air-primary" :disabled="rows.length >= 4 || editing !== null || pendingSaves > 0" @click="add" />
         <div class="ml-auto space-y-1 text-right text-lg font-semibold text-black">
           <p data-frame-color>Текущий цвет каркаса — {{ frameDescription }}</p>
-          <p>Высота проёма — {{ Number(calc.heightProyema.value) > 0 ? `${calc.heightProyema.value} мм` : '—' }}</p>
+          <p>Высота проёма — {{ Number(calc.heightProyema.value) > 0 ? `${formatMillimeters(calc.heightProyema.value)} мм` : '—' }}</p>
         </div>
       </div>
       <div class="catalog-table-container">

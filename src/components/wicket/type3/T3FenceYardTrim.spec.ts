@@ -26,10 +26,10 @@ it('defaults missing choice to saved edge trimming and refreshes normalized coun
 it('shows the spacing and the dimension for the selected trim option', async () => {
   const wrapper = page(); await flushPromises()
   expect(wrapper.findAll('dt').map(term => term.text())).toEqual(['Расстояние между планками', 'Расстояние от неподрезанной планки до каркаса'])
-  expect(wrapper.findAll('dd').map(value => value.text())).toEqual(['28 мм', '68,5 мм'])
+  expect(wrapper.findAll('dd').map(value => value.text())).toEqual(['28 мм', '69 мм'])
   await wrapper.get('[data-testid="trim-edge"]').setValue(); await flushPromises()
   expect(wrapper.findAll('dt').map(term => term.text())).toEqual(['Расстояние между планками', 'Ширина планки после подрезки'])
-  expect(wrapper.findAll('dd').map(value => value.text())).toEqual(['28 мм', '40,5 мм'])
+  expect(wrapper.findAll('dd').map(value => value.text())).toEqual(['28 мм', '41 мм'])
 })
 it('retains an unsaved choice and blocks leaving until retry succeeds', async () => {
   useCalculation().yardTrimCode.value = 'edge'

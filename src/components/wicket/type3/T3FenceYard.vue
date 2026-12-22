@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { formatMillimeters } from '../../../app/millimeterPresentation'
 import { useWicketDrawingPreview } from '../drawing/wicketDrawingPreview'
 import { captureWicketFields } from '../shared/captureWicketFields'
 import { useWicketStepDraft } from '../wicketStepDraft'
@@ -311,8 +312,8 @@ onMounted(async () => {
     </div>
 
     <p class="text-center text-sm" data-testid="inherited-laying">
-      Укладка как на фасаде: {{ inheritedMode === 'butt' ? 'встык' : `с зазором ${inheritedGap} мм` }}.
-      <template v-if="widthLocked">Ширина штакетника {{ calc.thicknessFacade.value }} мм.</template>
+      Укладка как на фасаде: {{ inheritedMode === 'butt' ? 'встык' : `с зазором ${formatMillimeters(inheritedGap)} мм` }}.
+      <template v-if="widthLocked">Ширина штакетника {{ formatMillimeters(calc.thicknessFacade.value) }} мм.</template>
       <template v-else>Ширину штакетника можно выбрать другую.</template>
     </p>
     <p v-if="saveError" role="alert" class="text-red-700">{{ saveError }}</p>

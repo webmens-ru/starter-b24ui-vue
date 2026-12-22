@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { formatMaterialThickness, formatMillimeters } from '../../../app/millimeterPresentation'
 import { ref } from 'vue'
 import { getFilterOptions, type FilterOptionItem } from '../../../app/api/wicket'
 
@@ -28,9 +29,11 @@ async function loadOptions(open: boolean) {
   loadFailed.value = false
   try {
     const data = await getFilterOptions(props.url, props.dataKey)
+    const displayValue = props.dataKey === 'width' ? formatMillimeters
+      : props.dataKey === 'thickness' ? formatMaterialThickness : null
     options.value = (data[props.dataKey] ?? []).map(({ id, name }) => ({
       id: String(id),
-      name: String(name ?? ''),
+      name: displayValue ? displayValue(id) : String(name ?? ''),
     }))
     loaded.value = true
   } catch {

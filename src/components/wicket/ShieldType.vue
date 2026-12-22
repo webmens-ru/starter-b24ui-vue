@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { formatMillimeters, millimeterInputValue, unchangedMillimeters } from '../../app/millimeterPresentation'
 import { useWicketDrawingPreview } from './drawing/wicketDrawingPreview'
 import { ref, computed, onMounted, onBeforeUnmount } from 'vue'
 
@@ -59,9 +60,9 @@ const providerOptions = [
   { value: '', label: 'Оставляем незаполненным' },
 ]
 
-function validSideNetWidth(value: string | number): boolean {
+function validSideNetWidth(value: string | number, reference?: string | number): boolean {
   const width = Number(value)
-  return Number.isInteger(width) && width > 0 && width <= MAX_SIDE_NET_WIDTH
+  return (Number.isInteger(width) || unchangedMillimeters(value, reference)) && width > 0 && width <= MAX_SIDE_NET_WIDTH
 }
 
 const grilleLocationOptions = grilleSideOptions()
@@ -99,25 +100,34 @@ const customerNetNote = ref('')
 const customerNetNoteInvalid = ref(false)
 
 // ─── Размеры ─────────────────────────────────────────────────────────────────
-const heightTopPart   = ref<string>('')
-const heightLowerPart = ref<string>('')
-const widthSidePart   = ref<string>('')
+const heightTopPart = ref<string | number>('')
+const heightLowerPart = ref<string | number>('')
+const widthSidePart = ref<string | number>('')
 
 const MIN_NET_HEIGHT = 50
 const MAX_NET_HEIGHT = 500
 const MAX_SIDE_NET_WIDTH = 500
 const netHeightRange = `${MIN_NET_HEIGHT}–${MAX_NET_HEIGHT} мм`
 
-function validNetHeight(value: string | number): boolean {
+function enteredMillimeters(event: Event): number | string {
+  const input = event.target as HTMLInputElement
+  return input.value === '' ? '' : input.valueAsNumber
+}
+
+function validNetHeight(value: string | number, reference?: string | number): boolean {
   const height = Number(value)
-  return Number.isInteger(height) && height >= MIN_NET_HEIGHT && height <= MAX_NET_HEIGHT
+  return (Number.isInteger(height) || unchangedMillimeters(value, reference)) && height >= MIN_NET_HEIGHT && height <= MAX_NET_HEIGHT
 }
 
 const grilleLocation   = ref<GrilleSideSelection>(null)
 
 const netItems = ref<GrilleNetItem[]>([])
-const horizontalNetItems = computed(() => netItems.value.filter(net => validNetHeight(net.sizeA)))
-const sideNetItems = computed(() => netItems.value.filter(net => validSideNetWidth(net.sizeA)))
+const horizontalNetItems = computed(() => netItems.value.filter(net => validNetHeight(net.sizeA, net.sizeA)))
+const sideNetItems = computed(() => netItems.value.filter(net => validSideNetWidth(net.sizeA, net.sizeA)))
+function catalogMeshWidth(id: number | null): number | undefined {
+  return netItems.value.find(net => net.id === id)?.sizeA
+}
+
 const netsLoading = ref(false)
 const netsLoadFailed = ref(false)
 const assortmentSideGrilleNetId = ref<number | null>(null)
@@ -436,9 +446,9 @@ async function save(): Promise<boolean> {
 }
 
 // ─── Валидация ───────────────────────────────────────────────────────────────
-const invalidTopDimension = computed(() => showHeightTop.value && !validNetHeight(heightTopPart.value))
-const invalidLowerDimension = computed(() => showHeightLower.value && !validNetHeight(heightLowerPart.value))
-const invalidSideDimension = computed(() => showSidePart.value && !validSideNetWidth(widthSidePart.value))
+const invalidTopDimension = computed(() => showHeightTop.value && !validNetHeight(heightTopPart.value, catalogMeshWidth(assortmentHeightUpperNetId.value) ?? calc.heightTopPart.value))
+const invalidLowerDimension = computed(() => showHeightLower.value && !validNetHeight(heightLowerPart.value, catalogMeshWidth(assortmentHeightLowerNetId.value) ?? calc.heightLowerPart.value))
+const invalidSideDimension = computed(() => showSidePart.value && !validSideNetWidth(widthSidePart.value, catalogMeshWidth(assortmentSideGrilleNetId.value) ?? calc.widthSidePart.value))
 const missingCustomerNetNote = computed(() => showCustomerNetNote.value && !customerNetNote.value.trim())
 const stepValid = computed(() => isFrameSubtypeCode(shieldType.value)
   && (!showSidePart.value || isGrilleSide(grilleLocation.value))
@@ -621,7 +631,7 @@ onMounted(async () => {
             </label>
             <input
               id="heightTopPartCustom"
-              v-model="heightTopPart"
+              :value="millimeterInputValue(heightTopPart, calc.heightTopPart.value)"
               type="number"
               :min="MIN_NET_HEIGHT"
               :max="MAX_NET_HEIGHT"
@@ -631,7 +641,8 @@ onMounted(async () => {
               :placeholder="netHeightRange"
               :aria-invalid="invalidTopDimension"
               :aria-describedby="invalidTopDimension ? 'heightTopPartCustom-error' : undefined"
-              @input="errHeightTop = false"
+              inputmode="numeric"
+              @input="heightTopPart = enteredMillimeters($event); errHeightTop = false"
             />
             <p v-if="invalidTopDimension" id="heightTopPartCustom-error" role="alert" class="text-sm text-red-700">Введите целое число от 50 до 500 мм</p>
           </div>
@@ -660,7 +671,7 @@ onMounted(async () => {
                     class="w-full h-[100px] object-contain mb-2 bg-gray-100 rounded"
                   />
                   <span class="block text-sm font-semibold text-center">{{ net.model }}</span>
-                  <span class="block text-sm text-gray-600 text-center">Ширина {{ net.sizeA }} мм</span>
+                  <span class="block text-sm text-gray-600 text-center">Ширина {{ formatMillimeters(net.sizeA) }} мм</span>
                 </div>
               </div>
             </div>
@@ -698,7 +709,7 @@ onMounted(async () => {
             </label>
             <input
               id="heightLowerPartCustom"
-              v-model="heightLowerPart"
+              :value="millimeterInputValue(heightLowerPart, calc.heightLowerPart.value)"
               type="number"
               :min="MIN_NET_HEIGHT"
               :max="MAX_NET_HEIGHT"
@@ -708,7 +719,8 @@ onMounted(async () => {
               :placeholder="netHeightRange"
               :aria-invalid="invalidLowerDimension"
               :aria-describedby="invalidLowerDimension ? 'heightLowerPartCustom-error' : undefined"
-              @input="errHeightLower = false"
+              inputmode="numeric"
+              @input="heightLowerPart = enteredMillimeters($event); errHeightLower = false"
             />
             <p v-if="invalidLowerDimension" id="heightLowerPartCustom-error" role="alert" class="text-sm text-red-700">Введите целое число от 50 до 500 мм</p>
           </div>
@@ -736,7 +748,7 @@ onMounted(async () => {
                     class="w-full h-[100px] object-contain mb-2 bg-gray-100 rounded"
                   />
                   <span class="block text-sm font-semibold text-center">{{ net.model }}</span>
-                  <span class="block text-sm text-gray-600 text-center">Ширина {{ net.sizeA }} мм</span>
+                  <span class="block text-sm text-gray-600 text-center">Ширина {{ formatMillimeters(net.sizeA) }} мм</span>
                 </div>
               </div>
             </div>
@@ -774,7 +786,7 @@ onMounted(async () => {
             </label>
             <input
               id="widthSidePartCustom"
-              v-model="widthSidePart"
+              :value="millimeterInputValue(widthSidePart, calc.widthSidePart.value)"
               type="number"
               min="1"
               :max="MAX_SIDE_NET_WIDTH"
@@ -784,7 +796,8 @@ onMounted(async () => {
               :placeholder="`1–${MAX_SIDE_NET_WIDTH} мм`"
               :aria-invalid="invalidSideDimension"
               :aria-describedby="invalidSideDimension ? 'widthSidePartCustom-error' : undefined"
-              @input="errWidthSide = false"
+              inputmode="numeric"
+              @input="widthSidePart = enteredMillimeters($event); errWidthSide = false"
             />
             <p v-if="invalidSideDimension" id="widthSidePartCustom-error" role="alert" class="text-sm text-red-700">Введите целое число от 1 до {{ MAX_SIDE_NET_WIDTH }} мм</p>
           </div>
@@ -812,7 +825,7 @@ onMounted(async () => {
                     class="w-full h-[100px] object-contain mb-2 bg-gray-100 rounded"
                   />
                   <span class="block text-sm font-semibold text-center">{{ net.model }}</span>
-                  <span class="block text-sm text-gray-600 text-center">Ширина {{ net.sizeA }} мм</span>
+                  <span class="block text-sm text-gray-600 text-center">Ширина {{ formatMillimeters(net.sizeA) }} мм</span>
                 </div>
               </div>
             </div>

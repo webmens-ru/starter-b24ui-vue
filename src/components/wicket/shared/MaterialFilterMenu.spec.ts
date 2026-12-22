@@ -38,3 +38,23 @@ it('loads options on open, selects multiple stable IDs and clears them', async (
   await wrapper.get('[data-testid="filter-reset"]').trigger('click')
   expect(wrapper.emitted('update:modelValue')?.[1]).toEqual([[]])
 })
+
+it('formats width labels while sending the original numeric filter values', async () => {
+  const B24SelectMenu = defineComponent({
+    props: { items: Array },
+    emits: ['update:open', 'update:modelValue'],
+    template: '<div><slot /></div>',
+  })
+  const { getFilterOptions } = await import('../../../app/api/wicket')
+  vi.mocked(getFilterOptions).mockResolvedValueOnce({ width: [{ id: '1080.5', name: '1080.5' }] })
+  const wrapper = mount(MaterialFilterMenu, {
+    props: { label: 'Ширина', url: '/api/filter', dataKey: 'width', modelValue: [] },
+    global: { stubs: { B24SelectMenu, SelectMenu: B24SelectMenu } },
+  })
+  const menu = wrapper.getComponent(B24SelectMenu)
+  menu.vm.$emit('update:open', true)
+  await flushPromises()
+  expect(menu.props('items')).toEqual([{ id: '1080.5', name: '1081' }])
+  menu.vm.$emit('update:modelValue', ['1080.5'])
+  expect(wrapper.emitted('update:modelValue')).toEqual([[['1080.5']]])
+})

@@ -87,6 +87,24 @@ describe('CalculateTable summary accordion', () => {
     expect(data.value.map(block => block.blockCode)).toEqual(originalCodes)
   })
 
+  it('formats millimeter fields by code and retains values in the snapshot', async () => {
+    data.value = [
+      { blockCode: 'opening', blockName: 'Проём', params: [
+        { paramCode: 'width', name: 'Переименованное поле', value: '1000.6' },
+        { paramCode: 'openingNote', name: 'Примечание', value: '1000.6' },
+      ] },
+      { blockCode: 'fillingFacade', blockName: 'Фасад', params: [
+        { paramCode: 'louverGap', name: 'Зазор', value: '8,49 мм' },
+      ] },
+    ]
+    const wrapper = mountTable()
+    await wrapper.get('[data-testid="calculation-summary-toggle"]').trigger('click')
+    expect(wrapper.findAll('td:not([colspan])').map(cell => cell.text()).filter((_, index) => index % 2)).toEqual([
+      '1001', '1000.6', '8 мм',
+    ])
+    expect(data.value[0]?.params[0]?.value).toBe('1000.6')
+  })
+
   it('shows multiline customer notes under their coded sections', async () => {
     data.value = [{ blockCode: 'lock', blockName: 'Другой заголовок', params: [] }]
     customerLockNote.value = 'Замок заказчика\nПередать комплект'

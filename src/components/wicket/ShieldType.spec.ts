@@ -68,6 +68,25 @@ describe('ShieldType top-only subtype', () => {
     vi.mocked(recalculate).mockClear()
   })
 
+  it('keeps an existing fractional size but rejects a new fractional edit', async () => {
+    const calc = useCalculation()
+    calc.shieldType.value = 'lowerNet'
+    calc.heightLowerPart.value = '275.6'
+    calc.netWidthProviderLower.value = 'customer'
+    calc.customerNetNote.value = 'Сетка заказчика'
+    const wrapper = mountShieldType()
+    await flushPromises()
+    const field = wrapper.get<HTMLInputElement>('#heightLowerPartCustom')
+    expect(field.element.value).toBe('276')
+    expect(await validateBeforeLeave(wrapper)).toBe(true)
+    expect(saveWicketData).toHaveBeenLastCalledWith(expect.objectContaining({ heightLowerPart: '275.6' }))
+    vi.mocked(saveWicketData).mockClear()
+    await field.setValue('277.3')
+    expect(await validateBeforeLeave(wrapper)).toBe(false)
+    expect(saveWicketData).not.toHaveBeenCalled()
+    wrapper.unmount()
+  })
+
   it('shows and saves a multiline note only for customer mesh', async () => {
     const calc = useCalculation()
     calc.shieldType.value = 'lowerNet'

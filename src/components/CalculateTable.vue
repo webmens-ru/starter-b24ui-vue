@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import type { CalcBlock } from '../composables/useCalculation'
+import { formatMillimeters } from '../app/millimeterPresentation'
 import { OPENING_LABELS } from '../app/openingLabels'
 import { useCalculation } from '../composables/useCalculation'
 
@@ -19,6 +20,22 @@ const embeddedSchema = document.getElementById('wicket-summary-presentation')?.t
 const presentation: Record<string, BlockPresentation> = embeddedSchema
   ? JSON.parse(embeddedSchema)
   : { opening: { label: 'Проём', fields: OPENING_LABELS } }
+const fillingDimensions = ['width', 'fenceWidth', 'lamellaWidth', 'lamellaLength', 'thickness', 'sheetThickness',
+  'louverBottomGap', 'louverTopGap', 'louverGap', 'louverStep', 'louverEdgeStep']
+const dimensionFields: Record<string, string[]> = {
+  opening: ['width', 'height', 'clearance'],
+  frameSubtype: ['upperHeight', 'upperDecorationHeight', 'lowerHeight', 'sideWidth'],
+  fillingFacade: fillingDimensions,
+  fillingYard: fillingDimensions,
+  fenceLayingFacade: ['gapMm'],
+  fenceLayingYard: ['gapMm'],
+}
+
+function summaryValue(blockCode: string | undefined, param: CalcBlock['params'][number]) {
+  const isDimension = blockCode && param.paramCode && dimensionFields[blockCode]?.includes(param.paramCode)
+  return isDimension ? formatMillimeters(param.value) : param.value
+}
+
 const blocksWithNotes = computed(() => {
   const blocks = data.value.filter(block => block.blockCode !== 'price')
   const hasCustomNet = [netWidthProviderTop.value, netWidthProviderLower.value, netWidthProviderSide.value].includes('customExecutor')
@@ -133,7 +150,7 @@ const orderedBlocks = computed(() => {
             </tr>
             <tr v-for="(param, paramIndex) in block.params" :key="param.paramCode ?? paramIndex">
               <td class="text-(--ui-color-text-secondary) px-3 py-1.5">{{ param.name }}</td>
-              <td class="px-3 py-1.5 whitespace-pre-line [overflow-wrap:anywhere]">{{ param.value }}</td>
+              <td class="px-3 py-1.5 whitespace-pre-line [overflow-wrap:anywhere]">{{ summaryValue(block.blockCode, param) }}</td>
             </tr>
           </template>
 

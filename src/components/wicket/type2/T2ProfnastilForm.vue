@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { formatMaterialThickness } from '../../../app/millimeterPresentation'
 import { useWicketDrawingPreview } from '../drawing/wicketDrawingPreview'
 import { loadMaterialTable } from '../shared/materialTableSort'
 import { useWicketStepDraft } from '../wicketStepDraft'
@@ -248,7 +249,7 @@ const profileSelectItems = computed(() =>
   options.value.profiles.map(item => ({ id: item.id, label: item.name })),
 )
 const coatingSelectItems = computed(() =>
-  options.value.coatings.map(item => ({ id: item.profnastilId, label: `${item.name} — ${item.thickness} мм` })),
+  options.value.coatings.map(item => ({ id: item.profnastilId, label: `${item.name} — ${formatMaterialThickness(item.thickness)} мм` })),
 )
 const colorSelectItems = computed(() => {
   const items = options.value.colors.map(item => ({ id: item.id, label: item.label ?? item.name, hex: item.hex }))

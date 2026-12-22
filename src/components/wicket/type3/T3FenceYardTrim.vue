@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { formatMillimeters } from '../../../app/millimeterPresentation'
 import { useWicketDrawingPreview } from '../drawing/wicketDrawingPreview'
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useWicketStepDraft } from '../wicketStepDraft'
@@ -18,7 +19,6 @@ const gapOption = ref<FenceGapOption>()
 const available = computed(() => gapOption.value?.yardEdgeTrimAvailable === true)
 const trimmedWidth = computed(() => available.value ? gapOption.value?.yardEdgeTrimWidthMm : null)
 const untrimmedFrameGap = computed(() => gapOption.value?.yardUntrimmedFrameGapMm)
-const formatMm = new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 2 }).format
 const loading = ref(true)
 const saving = ref(false)
 const error = ref('')
@@ -142,8 +142,8 @@ onMounted(() => {
     <div v-if="error" role="alert" class="rounded border border-red-300 bg-red-50 p-3 text-red-700">{{ error }} <button v-if="!saving" class="underline" @click="load">Повторить загрузку</button></div>
     <div v-if="butt && !loading" class="space-y-4 text-center">
       <p v-if="trim?.mode === 'none'">Планки укладываются без подрезки.</p>
-      <p v-else-if="trim?.mode === 'both'">Две крайние планки одинаковой ширины {{ trim.widthMm }} мм.</p>
-      <p v-else-if="trim?.mode === 'single'">Одна крайняя планка шириной {{ trim.widthMm }} мм. Выберите сторону подрезки.</p>
+      <p v-else-if="trim?.mode === 'both'">Две крайние планки одинаковой ширины {{ formatMillimeters(trim.widthMm) }} мм.</p>
+      <p v-else-if="trim?.mode === 'single'">Одна крайняя планка шириной {{ formatMillimeters(trim.widthMm) }} мм. Выберите сторону подрезки.</p>
       <div v-if="trim?.requiresSide" class="flex justify-center gap-4">
         <label v-for="side in sides" :key="side.code"><input :checked="trimSide === side.code" @change="selectTrimSide(side.code)" type="radio" name="yardButtSide" :value="side.code" :disabled="saving" /> {{ side.label }}</label>
       </div>
@@ -159,15 +159,15 @@ onMounted(() => {
     <dl v-if="!loading && gapOption" class="text-center">
       <div>
         <dt class="inline">Расстояние между планками</dt>
-        <dd class="ms-2 inline font-semibold">{{ formatMm(gapOption.gapMm) }} мм</dd>
+        <dd class="ms-2 inline font-semibold">{{ formatMillimeters(gapOption.gapMm) }} мм</dd>
       </div>
       <div v-if="!butt && choice === 'edge' && trimmedWidth != null">
         <dt class="inline">Ширина планки после подрезки</dt>
-        <dd class="ms-2 inline font-semibold">{{ formatMm(trimmedWidth) }} мм</dd>
+        <dd class="ms-2 inline font-semibold">{{ formatMillimeters(trimmedWidth) }} мм</dd>
       </div>
       <div v-else-if="!butt && choice === 'none' && untrimmedFrameGap != null">
         <dt class="inline">Расстояние от неподрезанной планки до каркаса</dt>
-        <dd class="ms-2 inline font-semibold">{{ formatMm(untrimmedFrameGap) }} мм</dd>
+        <dd class="ms-2 inline font-semibold">{{ formatMillimeters(untrimmedFrameGap) }} мм</dd>
       </div>
     </dl>
   </div>

@@ -78,6 +78,32 @@ describe('RazmeryProyema', () => {
     wrapper.unmount()
   })
 
+  it('displays saved fractional dimensions as whole millimeters and keeps their exact values on save', async () => {
+    const calc = useCalculation()
+    calc.loadFromApi({ orderId: 42, productRowId: 7, modelId: '3', widthProyema: '1000.4',
+      heightProyema: '2000.6', clearanceProyema: '50.2' })
+    const wrapper = mountComponent()
+    await flushPromises()
+    expect(wrapper.get<HTMLInputElement>('#width').element.value).toBe('1000')
+    expect(wrapper.get<HTMLInputElement>('#height').element.value).toBe('2001')
+    await wrapper.get('#clearance').setValue('55')
+    expect(await validateBeforeLeave(wrapper)).toBe(true)
+    expect(saveWicketData).toHaveBeenLastCalledWith(expect.objectContaining({
+      widthProyema: '1000.4', heightProyema: '2000.6', clearanceProyema: '55',
+    }))
+    wrapper.unmount()
+  })
+
+  it('rejects a newly entered fractional millimeter value', async () => {
+    const wrapper = mountComponent()
+    await fillValidOpening(wrapper)
+    await wrapper.get('#width').setValue('1000.4')
+    expect(await validateBeforeLeave(wrapper)).toBe(false)
+    expect(saveWicketData).not.toHaveBeenCalled()
+    expect(wrapper.text()).toContain('Введите целое число в миллиметрах')
+    wrapper.unmount()
+  })
+
   it('rejects height 1499 before saving and accepts 1500', async () => {
     const wrapper = mountComponent()
     await flushPromises()

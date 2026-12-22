@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { formatMillimeters } from '../../../app/millimeterPresentation'
 import { useWicketDrawingPreview } from '../drawing/wicketDrawingPreview'
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useCalculation } from '../../../composables/useCalculation'
@@ -191,11 +192,11 @@ onMounted(async () => {
         <span class="font-semibold wicket-field-heading">Зазор между штакетинами</span>
         <select class="rounded border border-gray-300 bg-white px-3 py-2" data-testid="type3-gap-select" :value="selectedId ?? ''" @change="changeGap">
           <option value="">Выберите зазор</option>
-          <option v-for="option in positiveOptions" :key="option.id" :value="option.id">{{ option.label }} — {{ option.quantity }} шт.</option>
+          <option v-for="option in positiveOptions" :key="option.id" :value="option.id">{{ formatMillimeters(option.gapMm) }} мм — {{ option.quantity }} шт.</option>
         </select>
       </label>
-      <p v-if="buttTrim?.mode === 'both'" class="text-center">Подрезка с двух сторон по {{ buttTrim.widthMm }} мм</p>
-      <p v-if="buttTrim?.mode === 'single'" class="text-center">Подрезка с одной стороны {{ buttTrim.widthMm }} мм. Выберите сторону.</p>
+      <p v-if="buttTrim?.mode === 'both'" class="text-center">Подрезка с двух сторон по {{ formatMillimeters(buttTrim.widthMm) }} мм</p>
+      <p v-if="buttTrim?.mode === 'single'" class="text-center">Подрезка с одной стороны {{ formatMillimeters(buttTrim.widthMm) }} мм. Выберите сторону.</p>
       <div v-if="buttTrim?.requiresSide" class="flex justify-center gap-4">
         <label v-for="side in sideOptions" :key="side.code"><input type="radio" name="buttTrimSide" :data-testid="`butt-side-${side.code}`" :checked="trimSide === side.code" @change="changeTrimSide(side.code)" /> {{ side.label }}</label>
       </div>

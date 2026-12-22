@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { useWicketDrawingPreview } from './drawing/wicketDrawingPreview'
 import { computed, ref, watch, onMounted, onBeforeUnmount } from 'vue'
+import { millimeterInputValue, unchangedMillimeters } from '../../app/millimeterPresentation'
 import { OPENING_LABELS } from '../../app/openingLabels'
 import { useCalculation } from '../../composables/useCalculation'
 import { saveWicketData, recalculate } from '../../app/api/wicket'
@@ -45,13 +46,27 @@ const errHeight    = ref('')
 const errClearance = ref('')
 
 // ─── Yup схема ───────────────────────────────────────────────────────────────
+type FieldName = 'width' | 'height' | 'clearance'
+const savedDimensions = {
+  width: calc.widthProyema,
+  height: calc.heightProyema,
+  clearance: calc.clearanceProyema,
+}
+
+function openingDimension(field: FieldName, min: number, max: number) {
+  const range = `От ${min} до ${max} мм`
+  return yup.number().typeError('Только числа').required('Обязательное поле')
+    .min(min, range).max(max, range)
+    .test('whole-millimeters', 'Введите целое число в миллиметрах', value =>
+      Number.isInteger(value) || unchangedMillimeters(value, savedDimensions[field].value))
+}
+
 const schema = yup.object({
-  width:     yup.number().typeError('Только числа').required('Обязательное поле').min(700,  'От 700 до 1200 мм').max(1200, 'От 700 до 1200 мм'),
-  height:    yup.number().typeError('Только числа').required('Обязательное поле').min(1500, 'От 1500 до 2500 мм').max(2500, 'От 1500 до 2500 мм'),
-  clearance: yup.number().typeError('Только числа').required('Обязательное поле').min(10,   'От 10 до 100 мм').max(100,  'От 10 до 100 мм'),
+  width: openingDimension('width', 700, 1200),
+  height: openingDimension('height', 1500, 2500),
+  clearance: openingDimension('clearance', 10, 100),
 })
 
-type FieldName = 'width' | 'height' | 'clearance'
 const errRefs: Record<FieldName, typeof errWidth> = { width: errWidth, height: errHeight, clearance: errClearance }
 
 async function validateField(field: FieldName, raw: string | number) {
@@ -77,7 +92,7 @@ function openingValues() {
   }
 }
 
-useWicketDrawingPreview(() => initialized.value ? {
+useWicketDrawingPreview(() => initialized.value && stepValid.value ? {
   widthProyema: width.value,
   heightProyema: height.value,
   clearanceProyema: clearance.value,
@@ -251,14 +266,15 @@ onMounted(() => {
           <label class="font-semibold text-sm wicket-field-heading" for="width">{{ OPENING_LABELS.width }}</label>
           <input
             id="width"
-            v-model="width"
+            :value="millimeterInputValue(width, savedDimensions.width.value)"
             :aria-invalid="!!errWidth || !String(width ?? '').trim()"
             type="text"
             placeholder="Введите ширину (700–1200)"
             class="w-full border rounded bg-white px-3 py-2 text-base focus:outline-none focus:ring-2 focus:ring-blue-400"
             :class="errWidth ? 'border-red-500' : 'border-gray-300'"
             @blur="validateField('width', width)"
-            @input="validateField('width', width)"
+            inputmode="numeric"
+            @input="width = ($event.target as HTMLInputElement).value; validateField('width', width)"
           />
           <span v-if="errWidth" class="text-xs text-red-500">{{ errWidth }}</span>
         </div>
@@ -268,14 +284,15 @@ onMounted(() => {
           <label class="font-semibold text-sm wicket-field-heading" for="height">{{ OPENING_LABELS.height }}</label>
           <input
             id="height"
-            v-model="height"
+            :value="millimeterInputValue(height, savedDimensions.height.value)"
             :aria-invalid="!!errHeight || !String(height ?? '').trim()"
             type="text"
             placeholder="Введите высоту (1500–2500)"
             class="w-full border rounded bg-white px-3 py-2 text-base focus:outline-none focus:ring-2 focus:ring-blue-400"
             :class="errHeight ? 'border-red-500' : 'border-gray-300'"
             @blur="validateField('height', height)"
-            @input="validateField('height', height)"
+            inputmode="numeric"
+            @input="height = ($event.target as HTMLInputElement).value; validateField('height', height)"
           />
           <span v-if="errHeight" class="text-xs text-red-500">{{ errHeight }}</span>
         </div>
@@ -285,14 +302,15 @@ onMounted(() => {
           <label class="font-semibold text-sm wicket-field-heading" for="clearance">{{ OPENING_LABELS.clearance }}</label>
           <input
             id="clearance"
-            v-model="clearance"
+            :value="millimeterInputValue(clearance, savedDimensions.clearance.value)"
             :aria-invalid="!!errClearance || !String(clearance ?? '').trim()"
             type="text"
             placeholder="Введите просвет (10–100)"
             class="w-full border rounded bg-white px-3 py-2 text-base focus:outline-none focus:ring-2 focus:ring-blue-400"
             :class="errClearance ? 'border-red-500' : 'border-gray-300'"
             @blur="validateField('clearance', clearance)"
-            @input="validateField('clearance', clearance)"
+            inputmode="numeric"
+            @input="clearance = ($event.target as HTMLInputElement).value; validateField('clearance', clearance)"
           />
           <span v-if="errClearance" class="text-xs text-red-500">{{ errClearance }}</span>
         </div>

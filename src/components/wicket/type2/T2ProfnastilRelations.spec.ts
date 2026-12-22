@@ -92,7 +92,7 @@ it('restores profile and thickness variant by IDs despite stale or duplicate nam
   expect(selects[0]?.props('modelValue')).toBe(901)
   expect(selects[1]?.props('modelValue')).toBe(22)
   expect(selects[1]?.props('items')).toEqual([
-    { id: 21, label: 'Любое покрытие — 0.45 мм' }, { id: 22, label: 'Любое покрытие — 0.50 мм' },
+    { id: 21, label: 'Любое покрытие — 0,45 мм' }, { id: 22, label: 'Любое покрытие — 0,50 мм' },
   ])
 })
 

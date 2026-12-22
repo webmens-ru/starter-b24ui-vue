@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { formatMaterialThickness, formatMillimeters } from '../../../app/millimeterPresentation'
 import { useWicketDrawingPreview } from '../drawing/wicketDrawingPreview'
 import { useMaterialStepConfirmation } from '../shared/useMaterialStepConfirmation'
 import { selectRequiredTableRow } from '../shared/requiredTableSelection'
@@ -270,8 +271,8 @@ const displayedRows = computed(() => {
               </td>
               <td class="border border-gray-300 px-2 py-1">{{ row.material }}</td>
               <td class="border border-gray-300 px-2 py-1">{{ row.company }}</td>
-              <td class="border border-gray-300 px-2 py-1">{{ row.thickness }}</td>
-              <td class="border border-gray-300 px-2 py-1">{{ row.width }}</td>
+              <td class="border border-gray-300 px-2 py-1">{{ formatMaterialThickness(row.thickness) }}</td>
+              <td class="border border-gray-300 px-2 py-1">{{ formatMillimeters(row.width) }}</td>
               <td class="border border-gray-300 px-2 py-1">{{ row.color }}</td>
               <td class="border border-gray-300 px-2 py-1">{{ row.typeOfCoating }}</td>
               <td class="border border-gray-300 px-2 py-1">{{ row.priceM2 ?? '' }}</td>
