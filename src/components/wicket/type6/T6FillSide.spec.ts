@@ -18,6 +18,11 @@ it('initializes a fresh draft with fixed horizontal street-side filling', async 
  const calc = useCalculation(); calc.fillSide.value = null; calc.materialFacadeGlob.value = 'louver'
  const wrapper = mount(Component, { global: { stubs: { B24Button: { props: ['label'], template: '<button>{{ label }}</button>' }, MaterialProvider: true } } }); await flushPromises()
  expect(saveWicketData).not.toHaveBeenCalled()
+ const options = wrapper.findAll<HTMLInputElement>('input[name="fillingOrientation"]')
+ expect(options).toHaveLength(1)
+ expect(options[0]!.element.checked).toBe(true)
+ expect(options[0]!.element.value).toBe('horizontal')
+ expect(wrapper.text()).toContain('Горизонтально')
  const next = wrapper.findAll('button').find(button => button.text() === 'Далее')!
  await next.trigger('click')
  await flushPromises()
@@ -37,6 +42,7 @@ it('restores a failed no-filling confirmation and applies it only after retry', 
   })
   const before = mountStep()
   await before.get('input[name="providesMaterial"][value="none"]').setValue(true)
+  expect(before.find('input[name="fillingOrientation"]').exists()).toBe(false)
   expect(saveWicketData).not.toHaveBeenCalled()
   vi.mocked(saveWicketData).mockRejectedValueOnce(new Error('offline'))
   await before.findAll('button').find(button => button.text() === 'Далее')!.trigger('click')

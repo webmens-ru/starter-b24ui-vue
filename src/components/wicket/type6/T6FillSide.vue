@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { fillingOrientationLabel } from '../../../app/fillingOrientations'
 import { fillingSideCountLabel } from '../../../app/fillingSideCounts'
 import { fillingMaterialGroupLabel } from '../../../app/fillingMaterialGroups'
 import MaterialProvider from '../MaterialProvider.vue'
@@ -46,6 +47,18 @@ defineExpose({ validateBeforeLeave })
             <input v-model="selection.materialFacadeGlob.value" type="radio" name="materialFacadeGroup" value="louver" class="sr-only" @click="chooseMaterialGroup" />
             <div class="card-content">
               <span class="block text-center text-[14px] font-semibold">{{ fillingMaterialGroupLabel('louver') }}</span>
+            </div>
+          </label>
+        </div>
+      </div>
+
+      <div>
+        <h2 class="text-center text-xl font-semibold mb-3 wicket-field-heading">Расположение полотна</h2>
+        <div class="wicket-choice-group">
+          <label class="lock-card block selected">
+            <input type="radio" name="fillingOrientation" value="horizontal" class="sr-only" checked disabled />
+            <div class="card-content">
+              <span class="block text-center text-[14px] font-semibold">{{ fillingOrientationLabel('horizontal') }}</span>
             </div>
           </label>
         </div>
