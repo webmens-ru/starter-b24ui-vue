@@ -42,6 +42,7 @@ const materialLocked = computed(() => widthLocked.value && calc.fillSide.value =
 const inheritedMode = computed(() => calc.layingFacadeCode.value ?? (inheritedGap.value === 0 ? 'butt' : inheritedGap.value === null ? null : 'gap'))
 
 const filters = reactive({
+  profileIds: [] as string[],
   companies:     [] as string[],
   fenceForm: [] as string[],
   manufacturers: [] as string[],

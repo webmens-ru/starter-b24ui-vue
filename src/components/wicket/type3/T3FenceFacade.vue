@@ -38,6 +38,7 @@ defineExpose({ validateBeforeLeave })
 const selectionAttempted = ref(false)
 
 const filters = reactive({
+  profileIds: [] as string[],
   companies:     [] as string[],
   fenceForm: [] as string[],
   manufacturers: [] as string[],

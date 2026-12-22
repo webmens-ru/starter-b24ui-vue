@@ -17,7 +17,7 @@ it('selects by material ID when display names are identical and preserves the sa
   expect(wrapper.text()).not.toContain('Одинаково')
   expect(wrapper.find('thead').text()).not.toContain('Материал')
   expect(wrapper.find('thead').text()).toContain('Форма')
-  expect(wrapper.find('thead').text()).toContain('Цена за пог. м')
+  expect(wrapper.find('thead').text()).toContain('Цена за 1 п.м.')
   expect(wrapper.findAll('tbody tr').map(row => row.findAll('td')[4]!.text().replace(/\s/g, ' '))).toEqual(['1 250,50 ₽', '1 250,50 ₽'])
   expect(wrapper.find('thead').text()).not.toContain('Толщина')
   await wrapper.findAll('tbody input')[1]!.setValue(true)
@@ -42,12 +42,12 @@ it('passes model-specific filter URLs and emits coating IDs without using captio
     pagination: { page: 1, pageSize: 100, pageCount: 1, totalCount: 0 },
   }, global: { stubs: ['MaterialFilterMenu'] } })
   const filters = wrapper.findAllComponents({ name: 'MaterialFilterMenu' })
-  expect(filters.map(filter => filter.props('dataKey'))).toEqual(['fenceForm', 'typeOfCoating'])
-  expect(filters[1]!.props('url')).toContain('/type3/')
-  filters[1]!.vm.$emit('update:modelValue', ['707'])
+  expect(filters.map(filter => filter.props('dataKey'))).toEqual(['profile', 'fenceForm', 'typeOfCoating'])
+  expect(filters[2]!.props('url')).toContain('/type3/')
+  filters[2]!.vm.$emit('update:modelValue', ['707'])
   expect(wrapper.emitted('update:filters')?.[0]).toEqual([{ typeOfCoating: ['707'] }])
   await wrapper.setProps({ modelId: '1' })
-  expect(filters[1]!.props('url')).toContain('/type1/')
+  expect(filters[2]!.props('url')).toContain('/type1/')
 })
 
 it('spans all five columns for loading and empty states', async () => {
@@ -70,21 +70,24 @@ it('shows the restored material caption when profile metadata is unavailable', (
   expect(wrapper.get('tbody tr').text()).toContain('Сохранённый профиль')
 })
 
-it('searches displayed names across pages without changing the saved selection', async () => {
+it('uses profile IDs for the name filter and preserves the saved selection on reset', async () => {
   const saved = { id: 17, company: '', material: 'Сохранённый профиль', widthFence: 100, typeOfCoating: '', price: '150' }
-  const trapeze = { ...saved, id: 18, profileMarking: 'Металл Профиль — МП TRAPEZE 118', price: '100' }
+  const filters = { typeOfCoating: ['707'], fenceForm: ['c8'] }
   const wrapper = mount(FenceMaterialTable, { props: {
-    modelId: '3', rows: [saved, trapeze], selectedRow: saved, loading: false,
-    filters: { typeOfCoating: [] }, pagination: { page: 2, pageSize: 1, pageCount: 2, totalCount: 2 },
+    modelId: '3', rows: [], selectedRow: saved, loading: false, filters,
+    pagination: { page: 1, pageSize: 100, pageCount: 1, totalCount: 0 },
   }, global: { stubs: ['MaterialFilterMenu'] } })
 
-  const search = wrapper.get('input[aria-label="Наименование"]')
-  await search.setValue('  trapeze  ')
-  expect(wrapper.findAll('tbody tr').map(row => row.text())).toEqual([expect.stringContaining('МП TRAPEZE 118')])
-  expect(wrapper.emitted('page')?.[0]).toEqual([1])
-  await search.setValue('профиль из другого каталога')
-  expect(wrapper.get('tbody').text()).toBe('Нет данных')
-  await search.setValue('')
+  const names = wrapper.findAllComponents({ name: 'MaterialFilterMenu' }).find(menu => menu.props('label') === 'Наименование')!
+  expect(names.props('dataKey')).toBe('profile')
+  names.vm.$emit('update:modelValue', ['19', '23'])
+  const selectedFilters = { ...filters, profileIds: ['19', '23'] }
+  expect(wrapper.emitted('update:filters')?.[0]).toEqual([selectedFilters])
+  await wrapper.setProps({ filters: selectedFilters })
+  expect(wrapper.find('tbody tr.selected').exists()).toBe(false)
+  names.vm.$emit('update:modelValue', [])
+  expect(wrapper.emitted('update:filters')?.[1]).toEqual([{ ...filters, profileIds: [] }])
+  await wrapper.setProps({ filters })
   expect(wrapper.get('tbody tr.selected').text()).toContain('Сохранённый профиль')
   expect(wrapper.emitted('select')).toBeUndefined()
 })

@@ -135,7 +135,7 @@ it('inherits manufacturer FK and caption from the selected material and hides ma
   expect(calc.materialSupplierYard.value).toBe('Переименовано')
   expect(saveWicketData).toHaveBeenLastCalledWith(expect.objectContaining({ manufacturerYardId: 37, materialSupplierYard: 'Переименовано' }))
   expect(wrapper.findComponent(FillingAppearanceFields).props('showManufacturer')).toBe(false)
-  expect(wrapper.find('thead').text()).toContain('Цена за пог. м')
+  expect(wrapper.find('thead').text()).toContain('Цена за 1 п.м.')
   expect(wrapper.text()).toContain('Профиль 100')
   wrapper.unmount()
 })
