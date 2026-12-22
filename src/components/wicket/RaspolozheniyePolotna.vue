@@ -1,13 +1,15 @@
 <script setup lang="ts">
+import { computed } from 'vue'
 import { fillingOrientationOptions, isFillingOrientation, type FillingOrientation, type FillingOrientationSelection } from '../../app/fillingOrientations'
 
-defineProps<{ selected: FillingOrientationSelection; saving: boolean }>()
+const props = defineProps<{ selected: FillingOrientationSelection; saving: boolean; fixed?: boolean }>()
 const emit = defineEmits<{ select: [orientation: FillingOrientation] }>()
 
 const IMG_BASE = 'https://test-lk.doorhan-krd.ru/img/wicket/type1'
 const options = fillingOrientationOptions().map(option => ({ ...option,
   img: `${IMG_BASE}/${option.value === 'vertical' ? 'w_v_1.1.png' : 'w_g_1.1.png'}`,
 }))
+const visibleOptions = computed(() => props.fixed ? options.filter(option => option.value === props.selected) : options)
 </script>
 
 <template>
@@ -17,13 +19,13 @@ const options = fillingOrientationOptions().map(option => ({ ...option,
     <!-- Варианты -->
     <div class="polotno-grid">
       <label
-        v-for="opt in options"
+        v-for="opt in visibleOptions"
         :key="opt.value"
         class="lock-card"
       >
         <input
           :checked="selected === opt.value"
-          :disabled="saving"
+          :disabled="saving || fixed"
           type="radio"
           name="fillingOrientationCode"
           :value="opt.value"

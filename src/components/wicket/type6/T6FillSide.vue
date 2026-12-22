@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { fillingOrientationLabel } from '../../../app/fillingOrientations'
 import { fillingSideCountLabel } from '../../../app/fillingSideCounts'
 import { fillingMaterialGroupLabel } from '../../../app/fillingMaterialGroups'
 import MaterialProvider from '../MaterialProvider.vue'
+import RaspolozheniyePolotna from '../RaspolozheniyePolotna.vue'
 import { useSingleSideFillingConfirmation } from '../useSingleSideFillingConfirmation'
 
 const emit = defineEmits<{ next: []; back: [] }>()
@@ -21,6 +21,7 @@ defineExpose({ validateBeforeLeave })
     </div>
 
     <p v-if="error" role="alert" class="text-red-500">{{ error }}</p>
+    <RaspolozheniyePolotna v-if="selection.fillSide.value !== 0" selected="horizontal" :saving="saving" fixed />
     <MaterialProvider :selection="selection" :saving="saving" default-facade-group="louver" />
 
     <!-- Группы карточек -->
@@ -52,17 +53,6 @@ defineExpose({ validateBeforeLeave })
         </div>
       </div>
 
-      <div>
-        <h2 class="text-center text-xl font-semibold mb-3 wicket-field-heading">Расположение полотна</h2>
-        <div class="wicket-choice-group">
-          <label class="lock-card block selected">
-            <input type="radio" name="fillingOrientation" value="horizontal" class="sr-only" checked disabled />
-            <div class="card-content">
-              <span class="block text-center text-[14px] font-semibold">{{ fillingOrientationLabel('horizontal') }}</span>
-            </div>
-          </label>
-        </div>
-      </div>
 
     </div>
   </div>
